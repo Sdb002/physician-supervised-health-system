@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "engine-0.7-improvements": false
+    }
+  },
   "services": {
     "dashboard": {
       "root": "dashboard/",
