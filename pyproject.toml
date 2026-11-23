@@ -37,6 +37,12 @@ dev = [
 # limit (with this, it was 549 MB). Without it, photos are read by Claude when
 # ANTHROPIC_API_KEY is set, a lab's text PDF is still read, and the form is
 # filled in by hand otherwise. Install with: pip install -e ".[dev,ocr]"
+# Figures for the thesis and paper (scripts/plot_evaluation.py,
+# notebooks/03_results_figures.ipynb); the app never imports it. Install
+# with: pip install -e ".[analysis]"
+analysis = [
+    "matplotlib>=3.9",
+]
 ocr = [
     "rapidocr>=3.10,<4",
     "onnxruntime>=1.20",

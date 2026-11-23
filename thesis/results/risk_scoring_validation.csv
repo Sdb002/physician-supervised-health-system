@@ -1,0 +1,69 @@
+biomarker,value,expected_label,expected_risk,engine_agrees
+fasting_glucose,65,hypoglycemia,high,True
+fasting_glucose,70,normal,none,True
+fasting_glucose,99.9,normal,none,True
+fasting_glucose,100,prediabetes,moderate,True
+fasting_glucose,125.9,prediabetes,moderate,True
+fasting_glucose,126,diabetes_range,high,True
+fasting_glucose,300,diabetes_range,high,True
+systolic_bp,110,normal,none,True
+systolic_bp,119.9,normal,none,True
+systolic_bp,120,elevated,low,True
+systolic_bp,129.9,elevated,low,True
+systolic_bp,130,hypertension_stage1,moderate,True
+systolic_bp,140,hypertension_stage2,high,True
+systolic_bp,179.9,hypertension_stage2,high,True
+systolic_bp,180,hypertensive_crisis,critical,True
+diastolic_bp,70,normal,none,True
+diastolic_bp,80,hypertension_stage1,moderate,True
+diastolic_bp,90,hypertension_stage2,high,True
+diastolic_bp,120,hypertensive_crisis,critical,True
+hemoglobin (male),14.0,normal,none,True
+hemoglobin (male),12.5,mild_anemia,moderate,True
+hemoglobin (male),10.0,moderate_anemia,high,True
+hemoglobin (male),7.9,severe_anemia,critical,True
+hemoglobin (female),12.0,normal,none,True
+hemoglobin (female),11.5,mild_anemia,moderate,True
+"hemoglobin (female, pregnant)",11.0,normal,none,True
+"hemoglobin (female, pregnant)",10.5,mild_anemia,moderate,True
+"hemoglobin (female, pregnant)",9.0,moderate_anemia,high,True
+"hemoglobin (female, pregnant)",6.9,severe_anemia,critical,True
+hba1c,5.6,normal,none,True
+hba1c,5.7,prediabetes,moderate,True
+hba1c,6.4,prediabetes,moderate,True
+hba1c,6.5,diabetes_range,high,True
+egfr,95,normal,none,True
+egfr,90,normal,none,True
+egfr,89.9,mildly_decreased,none,True
+egfr,60,mildly_decreased,none,True
+egfr,59.9,ckd_g3a,moderate,True
+egfr,45,ckd_g3a,moderate,True
+egfr,44.9,ckd_g3b,high,True
+egfr,30,ckd_g3b,high,True
+egfr,29.9,ckd_g4,critical,True
+egfr,15,ckd_g4,critical,True
+egfr,14.9,kidney_failure,critical,True
+potassium,3.2,normal,none,True
+potassium,5.0,normal,none,True
+potassium,5.1,hyperkalemia,moderate,True
+potassium,5.5,hyperkalemia,moderate,True
+potassium,5.6,hyperkalemia_over_5_5,high,True
+total_cholesterol,199,desirable,none,True
+total_cholesterol,200,borderline_high,low,True
+total_cholesterol,239,borderline_high,low,True
+total_cholesterol,240,high_total_cholesterol,moderate,True
+ldl_cholesterol,99,optimal,none,True
+ldl_cholesterol,100,near_optimal,none,True
+ldl_cholesterol,130,borderline_high,low,True
+ldl_cholesterol,159,borderline_high,low,True
+ldl_cholesterol,160,high_ldl,moderate,True
+ldl_cholesterol,189,high_ldl,moderate,True
+ldl_cholesterol,190,very_high_ldl,high,True
+hdl_cholesterol,39,low_hdl,low,True
+hdl_cholesterol,40,normal,none,True
+hdl_cholesterol,60,high_hdl,none,True
+triglycerides,149,normal,none,True
+triglycerides,150,borderline_high,low,True
+triglycerides,200,high_triglycerides,moderate,True
+triglycerides,499,high_triglycerides,moderate,True
+triglycerides,500,very_high_triglycerides,high,True

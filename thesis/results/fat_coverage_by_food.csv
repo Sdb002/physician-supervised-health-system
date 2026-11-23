@@ -1,0 +1,673 @@
+food_id,name_en,food_group,fat_g,bangladeshi,animal,sfa_source,chol_source
+F001,Bajra,grain,5.43,False,False,own,own
+F002,"Barley, whole-grain, raw",grain,2.2,True,False,IFCT same species,plant (zero)
+F003,"Biscuit, sweet",grain,10,True,False,none,plant (zero)
+F004,"Bread, bun/roll",grain,2.8,True,False,own,plant (zero)
+F005,"Bread, white, for toasting",grain,1.4,True,False,none,plant (zero)
+F006,Jowar,grain,1.73,False,False,own,own
+F007,"Maize/corn flour, whole, white",grain,3.9,True,False,own,plant (zero)
+F008,"Maize/corn, yellow, dried, raw",grain,3.4,True,False,own,plant (zero)
+F009,"Millet, Foxtail, raw",grain,4.3,True,False,IFCT same species,plant (zero)
+F010,"Millet, Proso, whole-grain, raw",grain,4.2,True,False,USDA same species,plant (zero)
+F011,"Pear millet, whole-grain, raw",grain,5,True,False,IFCT same species,plant (zero)
+F012,Plain Khichuri,grain,7.4,True,False,none,plant (zero)
+F013,Plain pulao,grain,2.3,True,False,none,plant (zero)
+F014,"Popcorn, maize (salt added)",grain,3.1,True,False,IFCT same species,plant (zero)
+F015,Quinoa,grain,5.5,False,False,own,own
+F016,Ragi,grain,1.92,False,False,own,own
+F017,Rice flaked,grain,1.1,True,False,IFCT same species,plant (zero)
+F018,"Rice flakes, white grain, water-soaked",grain,0.3,True,False,IFCT same species,plant (zero)
+F019,"Rice, BR-11, parboiled, milled, raw",grain,0.3,True,False,IFCT same species,plant (zero)
+F020,"Rice, BR-16, parboiled, milled, raw",grain,0.3,True,False,IFCT same species,plant (zero)
+F021,"Rice, BR-26, parboiled, milled, raw",grain,0.4,True,False,IFCT same species,plant (zero)
+F022,"Rice, BR-28, boiled (without salt)",grain,0.1,True,False,IFCT same species,plant (zero)
+F023,"Rice, BR-28, parboiled, milled, raw",grain,0.4,True,False,own,plant (zero)
+F024,"Rice, BR-3, parboiled, milled, raw",grain,0.2,True,False,IFCT same species,plant (zero)
+F025,"Rice, BRRI Dhan-30, parboiled, milled, raw",grain,0.3,True,False,IFCT same species,plant (zero)
+F026,"Rice, BRRI Dhan-40, parboiled, milled, raw",grain,0.3,True,False,IFCT same species,plant (zero)
+F027,"Rice, bran, raw",grain,20.9,True,False,IFCT same species,plant (zero)
+F028,"Rice, brown, home-pounded, boiled (without salt)",grain,0.7,True,False,IFCT same species,plant (zero)
+F029,"Rice, brown, parboiled, home-pounded, raw",grain,2.3,True,False,own,plant (zero)
+F030,"Rice, brown, parboiled, milled, boiled (without salt)",grain,0.8,True,False,IFCT same species,plant (zero)
+F031,"Rice, brown, parboiled, milled, raw",grain,2.4,True,False,IFCT same species,plant (zero)
+F032,"Rice, popped",grain,0.1,True,False,IFCT same species,plant (zero)
+F033,"Rice, puffed, salted",grain,0.1,True,False,IFCT same species,plant (zero)
+F034,"Rice, white, sunned, aromatic, boiled (without salt)",grain,0.2,True,False,IFCT same species,plant (zero)
+F035,"Rice, white, sunned, aromatic, raw",grain,0.7,True,False,own,plant (zero)
+F036,"Rice, white, sunned, polished, milled, boiled (without salt)",grain,0.1,True,False,IFCT same species,plant (zero)
+F037,"Rice, white, sunned, polished, milled, raw",grain,0.3,True,False,own,plant (zero)
+F038,Ruti,grain,1.2,True,False,none,plant (zero)
+F039,Samai,grain,3.89,False,False,own,own
+F040,"Semolina, wheat, raw",grain,1.4,True,False,own,plant (zero)
+F041,"Sorghum, raw",grain,3.3,True,False,none,plant (zero)
+F042,"Sweet corn, yellow, on the cob, raw",grain,1.4,True,False,own,plant (zero)
+F043,Varagu,grain,2.55,False,False,own,own
+F044,"Vermicelli, boiled (without salt)",grain,0.3,True,False,IFCT same species,plant (zero)
+F045,"Vermicelli, wheat, raw",grain,0.6,True,False,IFCT same species,plant (zero)
+F046,"Wheat flour, brown, whole grain, raw",grain,2.1,True,False,IFCT same species,plant (zero)
+F047,"Wheat flour, white, refined",grain,1,True,False,IFCT same species,plant (zero)
+F048,"Wheat, flour, white",grain,1.6,True,False,own,plant (zero)
+F049,"Wheat, whole, raw",grain,2.9,True,False,IFCT same species,plant (zero)
+F050,"Bengal gram, dehulled, split, dried, raw",legume,6,True,False,IFCT same species,plant (zero)
+F051,"Bengal gram, whole, boiled (without salt)",legume,3.1,True,False,IFCT same species,plant (zero)
+F052,"Bengal gram, whole, dried, raw",legume,6,True,False,IFCT same species,plant (zero)
+F053,"Black gram, dehulled, dried, raw",legume,1.7,True,False,USDA same species,plant (zero)
+F054,"Black gram, split, dried, raw",legume,1.2,True,False,USDA same species,plant (zero)
+F055,"Field bean, black",legume,0.92,False,False,own,own
+F056,"Field bean, brown",legume,0.98,False,False,own,own
+F057,"Field bean, white",legume,0.94,False,False,own,own
+F058,"Grass pea, split, boiled (without salt)",legume,0.4,True,False,none,plant (zero)
+F059,"Grass pea, split, dried, raw",legume,0.9,True,False,none,plant (zero)
+F060,"Green gram, split, boiled (without salt)",legume,0.5,True,False,IFCT same species,plant (zero)
+F061,"Green gram, split, dried, raw",legume,1.2,True,False,IFCT same species,plant (zero)
+F062,"Green gram, whole, dried, raw",legume,1.3,True,False,IFCT same species,plant (zero)
+F063,"Lentil, boiled (without salt)",legume,0.4,True,False,IFCT same species,plant (zero)
+F064,"Lentil, dried, raw",legume,0.8,True,False,own,plant (zero)
+F065,Moth bean,legume,1.76,False,False,own,own
+F066,"Pea, boiled (without salt)",legume,1.1,True,False,IFCT same species,plant (zero)
+F067,"Pea, dried, raw",legume,2.1,True,False,IFCT same species,plant (zero)
+F068,"Rajmah, black",legume,1.62,False,False,own,own
+F069,"Rajmah, brown",legume,1.68,False,False,own,own
+F070,"Rajmah, red",legume,1.77,False,False,own,own
+F071,"Red gram, split, dried, raw",legume,1.5,True,False,IFCT same species,plant (zero)
+F072,Ricebean,legume,0.74,False,False,own,own
+F073,"Soya bean, brown",legume,19.82,False,False,own,own
+F074,"Soya bean, white",legume,19.42,False,False,own,own
+F075,"Soybean, dried, raw",legume,19.9,True,False,IFCT same species,plant (zero)
+F076,"Amaranth, stem, raw",vegetable,0.1,True,False,IFCT same species,plant (zero)
+F077,"Bamboo shoot, tender",vegetable,0.35,True,False,own,own
+F078,"Bean scarlet, tender",vegetable,0.99,False,False,own,own
+F079,"Bean, scarlet runner, raw",vegetable,0.1,True,False,IFCT same species,plant (zero)
+F080,"Bean, seeds and pods, raw",vegetable,0.1,True,False,USDA same species,plant (zero)
+F081,"Beet root, red, raw",vegetable,0.1,True,False,USDA same species,plant (zero)
+F082,"Bitter gourd, jagged, smooth ridges, elongate",vegetable,0.26,False,False,own,own
+F083,"Bitter gourd, jagged, teeth ridges, elongate",vegetable,0.24,False,False,own,own
+F084,"Bitter gourd, jagged, teeth ridges, short",vegetable,0.24,False,False,own,own
+F085,"Bottle gourd, elongate, dark green",vegetable,0.13,False,False,own,own
+F086,"Bottle gourd, elongate, pale green",vegetable,0.13,False,False,own,own
+F087,"Bottle gourd, round, pale green",vegetable,0.12,False,False,own,own
+F088,"Brinjal, purple, long, boiled (without salt)",vegetable,0.1,True,False,IFCT same species,plant (zero)
+F089,"Brinjal, purple, long, raw",vegetable,0.1,True,False,IFCT same species,plant (zero)
+F111,"Broad beans, raw",vegetable,0.6,True,False,IFCT same species,plant (zero)
+F112,"Button mushroom, fresh",vegetable,0.42,False,False,own,own
+F113,"Cabbage, boiled (without salt)",vegetable,0.4,True,False,IFCT same species,plant (zero)
+F114,"Cabbage, raw",vegetable,0.3,True,False,IFCT same species,plant (zero)
+F115,"Capsicum, green",vegetable,0.34,True,False,own,own
+F116,"Capsicum, red",vegetable,0.47,False,False,own,own
+F117,"Capsicum, yellow",vegetable,0.41,False,False,own,own
+F118,"Carrot, boiled (without salt)",vegetable,0.3,True,False,USDA same species,plant (zero)
+F119,"Carrot, raw",vegetable,0.3,True,False,USDA same species,plant (zero)
+F120,"Cauliflower, boiled (without salt)",vegetable,0.3,True,False,IFCT same species,plant (zero)
+F121,"Cauliflower, raw",vegetable,0.3,True,False,IFCT same species,plant (zero)
+F122,Celery stalk,vegetable,0.24,False,False,own,own
+F123,"Chicken mushroom, fresh",vegetable,0.25,False,False,own,own
+F124,"Chilli, green, with seeds, raw",vegetable,0.1,True,False,IFCT same species,plant (zero)
+F125,Cho-cho-marrow,vegetable,0.15,False,False,own,own
+F126,Cluster beans,vegetable,0.37,False,False,own,own
+F127,"Corn, Baby",vegetable,1.33,False,False,own,own
+F128,"Cowpea, boiled (without salt)",vegetable,0.4,True,False,USDA same species,plant (zero)
+F129,"Cowpea, pods and seeds, raw",vegetable,0.4,True,False,USDA same species,plant (zero)
+F130,"Cucumber, peeled, raw",vegetable,0.1,True,False,IFCT same species,plant (zero)
+F131,"Drumstick, pods, raw",vegetable,0.2,True,False,IFCT same species,plant (zero)
+F132,"French beans, country",vegetable,0.26,False,False,own,own
+F133,"French beans, hybrid",vegetable,0.19,False,False,own,own
+F134,"Garlic, raw",vegetable,0.6,True,False,IFCT same species,plant (zero)
+F135,"Gourd, ash, raw",vegetable,0.1,True,False,IFCT same species,plant (zero)
+F136,"Gourd, bitter, boiled (without salt)",vegetable,0.4,True,False,IFCT same species,plant (zero)
+F137,"Gourd, bitter, fry",vegetable,9.1,True,False,IFCT same species,plant (zero)
+F138,"Gourd, bitter, raw",vegetable,0.3,True,False,IFCT same species,plant (zero)
+F139,"Gourd, bottle, raw",vegetable,0.1,True,False,USDA same species,plant (zero)
+F140,"Gourd, pointed, boiled (without salt)",vegetable,0.4,True,False,IFCT same species,plant (zero)
+F141,"Gourd, pointed, raw",vegetable,0.3,True,False,IFCT same species,plant (zero)
+F142,"Gourd, ridge, raw",vegetable,0.4,True,False,IFCT same species,plant (zero)
+F143,"Gourd, snake, raw",vegetable,0.3,True,False,IFCT same species,plant (zero)
+F144,"Gourd, sponge, raw",vegetable,0.2,True,False,none,plant (zero)
+F145,"Gourd, teasle, boiled (without salt)",vegetable,0.5,True,False,none,plant (zero)
+F146,"Gourd, teasle, raw",vegetable,0.5,True,False,none,plant (zero)
+F147,Knol - Khol,vegetable,0.35,True,False,own,own
+F148,"Kovai, big",vegetable,0.24,False,False,own,own
+F149,"Kovai, small",vegetable,0.24,False,False,own,own
+F150,Lady’s finger-tomato bhuna,vegetable,7.4,True,False,IFCT same species,plant (zero)
+F151,"Okra/ladies finger, boiled (without salt)",vegetable,0.1,True,False,IFCT same species,plant (zero)
+F152,"Okra/ladies finger, raw",vegetable,0.2,True,False,IFCT same species,plant (zero)
+F153,"Onion, raw",vegetable,0.1,True,False,IFCT same species,plant (zero)
+F154,"Oyster mushroom, dried",vegetable,2.86,False,False,own,own
+F155,"Papaya, unripe, boiled (without salt)",vegetable,0.1,True,False,IFCT same species,plant (zero)
+F156,"Papaya, unripe, raw",vegetable,0.1,True,False,IFCT same species,plant (zero)
+F157,Parwar,vegetable,0.3,False,False,own,own
+F158,"Peas, raw",vegetable,0.4,True,False,IFCT same species,plant (zero)
+F159,"Plantain, boiled (without salt)",vegetable,0.3,True,False,IFCT same species,plant (zero)
+F160,"Plantain, raw",vegetable,0.3,True,False,IFCT same species,plant (zero)
+F161,"Pumpkin, boiled (without salt)",vegetable,0.5,True,False,IFCT same species,plant (zero)
+F162,"Pumpkin, raw",vegetable,0.3,True,False,IFCT same species,plant (zero)
+F163,"Radish, boiled (without salt)",vegetable,0.1,True,False,IFCT same species,plant (zero)
+F164,"Radish, raw",vegetable,0.1,True,False,IFCT same species,plant (zero)
+F165,"Shiitake mushroom, fresh",vegetable,0.76,False,False,own,own
+F166,"Tinda, tender",vegetable,0.17,False,False,own,own
+F167,"Tomato, green, raw",vegetable,0.2,True,False,none,plant (zero)
+F168,"Tomato, red, ripe, boiled (without salt)",vegetable,0.5,True,False,none,plant (zero)
+F169,"Tomato, red, ripe, raw",vegetable,0.2,True,False,none,plant (zero)
+F170,"Turnip, raw",vegetable,0.2,True,False,IFCT same species,plant (zero)
+F171,"Zucchini, green",vegetable,0.51,False,False,own,own
+F172,"Zucchini, yellow",vegetable,0.44,False,False,own,own
+F173,"Agathi, raw",vegetable,1.8,True,False,IFCT same species,plant (zero)
+F174,"Alligator weed, raw",vegetable,0,True,False,none,plant (zero)
+F175,"Amaranth spinosus, leaves, green mix",vegetable,0.36,False,False,own,own
+F176,"Amaranth spinosus, leaves, red and green mix",vegetable,0.34,False,False,own,own
+F177,"Amaranth, leaves, green, boiled (without salt)",vegetable,0.3,True,False,IFCT same species,plant (zero)
+F178,"Amaranth, leaves, green, raw",vegetable,0.3,True,False,IFCT same species,plant (zero)
+F179,"Amaranth, leaves, red, boiled (without salt)",vegetable,0.4,True,False,IFCT same species,plant (zero)
+F180,"Amaranth, leaves, red, raw",vegetable,0.3,True,False,IFCT same species,plant (zero)
+F181,"Amaranth, leaves, spiney, raw",vegetable,0.3,True,False,none,plant (zero)
+F182,Basella leaves,vegetable,0.45,False,False,own,own
+F183,Bathua leaves,vegetable,0.44,True,False,own,own
+F184,Beet greens leaves,vegetable,0.5,True,False,IFCT same species,plant (zero)
+F185,"Bengal dayflower, leaves, raw",vegetable,0.3,True,False,none,plant (zero)
+F186,"Bitter gourd leaves, green, raw",vegetable,0.5,True,False,IFCT same species,plant (zero)
+F187,"Bottle gourd leaves, raw",vegetable,0.6,True,False,USDA same species,plant (zero)
+F188,Brussels sprouts,vegetable,0.5,False,False,own,own
+F189,"Bugleweed, raw",vegetable,1.3,True,False,none,plant (zero)
+F190,"Cassava, leaves, raw",vegetable,1.2,True,False,IFCT same species,plant (zero)
+F191,"Colocasia leaves, black, raw",vegetable,1.2,True,False,IFCT same species,plant (zero)
+F192,"Colocasia leaves, green, raw",vegetable,1.1,True,False,IFCT same species,plant (zero)
+F193,"Cowpea, leaves, raw",vegetable,0.7,True,False,USDA same species,plant (zero)
+F194,"Dima leaves, raw",vegetable,1,True,False,none,plant (zero)
+F195,"Dock leaves, raw",vegetable,0.7,True,False,none,plant (zero)
+F196,"Drumstick, leaves, raw",vegetable,1.8,True,False,IFCT same species,plant (zero)
+F197,"Fenugreek, leaves, raw",vegetable,0.9,True,False,IFCT same species,plant (zero)
+F198,"Fern, leaves, raw",vegetable,0.6,True,False,none,plant (zero)
+F199,Garden cress,vegetable,0.8,False,False,own,own
+F200,"Gogu leaves, green",vegetable,1.09,False,False,own,own
+F201,"Gogu leaves, red",vegetable,1.07,False,False,own,own
+F202,"Indian spinach, boiled (without salt)",vegetable,0.4,True,False,IFCT same species,plant (zero)
+F203,"Indian spinach, raw",vegetable,0.3,True,False,IFCT same species,plant (zero)
+F204,"Jute leaves, raw",vegetable,0.3,True,False,none,plant (zero)
+F205,"Knol-Khol, leaves",vegetable,0.35,False,False,own,own
+F206,Lettuce,vegetable,0.27,False,False,own,own
+F207,Pak Choi leaves,vegetable,0.25,False,False,own,own
+F208,Parsley,vegetable,1.14,False,False,own,own
+F209,Ponnaganni,vegetable,0.71,False,False,own,own
+F210,"Pumpkin leaves, raw",vegetable,0.4,True,False,IFCT same species,plant (zero)
+F211,"Radish leaves, raw",vegetable,0.7,True,False,IFCT same species,plant (zero)
+F212,Rumex leaves,vegetable,0.33,False,False,own,own
+F213,"Slender amaranth leaves, boiled (without salt)",vegetable,0.6,True,False,none,plant (zero)
+F214,"Slender amaranth leaves, raw",vegetable,0.5,True,False,none,plant (zero)
+F215,"Spinach, boiled (without salt)",vegetable,0.9,True,False,IFCT same species,plant (zero)
+F216,"Spinach, raw",vegetable,0.5,True,False,IFCT same species,plant (zero)
+F217,"Sweet potato leaves, SP4, dark green, mature, raw",vegetable,0.4,True,False,IFCT same species,plant (zero)
+F218,"Sweet potato leaves, SP7, dark green, mature, raw",vegetable,0.3,True,False,IFCT same species,plant (zero)
+F219,"Sweet potato leaves, SP8, light green, mature, raw",vegetable,0.4,True,False,IFCT same species,plant (zero)
+F220,"Sweet potato leaves, raw",vegetable,0.8,True,False,IFCT same species,plant (zero)
+F221,"Tamarind leaves, tender",vegetable,0.49,False,False,own,own
+F222,"Water spinach, raw",vegetable,0.4,True,False,none,plant (zero)
+F223,"Watercress, raw",vegetable,0.5,True,False,none,plant (zero)
+F224,"Colocasia/Taro, boiled (without salt)",vegetable,0.2,True,False,IFCT same species,plant (zero)
+F225,"Colocasia/Taro, corm, raw",vegetable,0.2,True,False,IFCT same species,plant (zero)
+F226,"Colocasia/Taro/Tannia, cormel, boiled (without salt)",vegetable,0.2,True,False,none,plant (zero)
+F227,"Colocasia/Taro/Tannia, cormel, raw",vegetable,0.2,True,False,none,plant (zero)
+F228,"Elephant foot, corm, boiled (without salt)",vegetable,0.1,True,False,none,plant (zero)
+F229,"Elephant foot, corm, raw",vegetable,0.1,True,False,none,plant (zero)
+F230,"Giant taro, corm, boiled (without salt)",vegetable,0.2,True,False,none,plant (zero)
+F231,"Giant taro, corm, raw",vegetable,0.2,True,False,none,plant (zero)
+F232,Potato Mash,vegetable,0.8,True,False,none,plant (zero)
+F233,"Potato, Diamond, boiled (without salt)",vegetable,0.2,True,False,IFCT same species,plant (zero)
+F234,"Potato, Diamond, raw",vegetable,0.2,True,False,IFCT same species,plant (zero)
+F235,"Sweet potato, Komola Sundori, orange flesh, boiled (without salt)",vegetable,0.3,True,False,none,plant (zero)
+F236,"Sweet potato, Komola Sundori, orange flesh, raw",vegetable,0.3,True,False,none,plant (zero)
+F237,"Sweet potato, pale-yellow flesh, boiled (without salt)",vegetable,0.3,True,False,none,plant (zero)
+F238,"Sweet potato, pale-yellow flesh, raw",vegetable,0.3,True,False,none,plant (zero)
+F239,"Sweet potato, skin purple, flesh pale-yellow, boiled (without salt)",vegetable,0.3,True,False,none,plant (zero)
+F240,"Sweet potato, skin purple, flesh pale-yellow, raw (without skin)",vegetable,0.3,True,False,none,plant (zero)
+F241,"Sweet potato, white flesh, boiled (without salt)",vegetable,0.3,True,False,none,plant (zero)
+F242,"Sweet potato, white flesh, raw",vegetable,0.3,True,False,none,plant (zero)
+F243,Tapioca,vegetable,0.2,False,False,own,own
+F244,Water Chestnut,vegetable,0.37,False,False,own,own
+F245,"Yam, tuber, boiled (without salt)",vegetable,0.2,True,False,none,plant (zero)
+F246,"Yam, tuber, raw",vegetable,0.2,True,False,none,plant (zero)
+F247,Almond,other,58.49,True,False,own,own
+F248,"Arecanut, dried, brown",other,4.35,False,False,own,own
+F249,"Arecanut, dried, red color",other,4.46,False,False,own,own
+F250,"Arecanut, fresh",other,5.51,False,False,own,own
+F251,Cashew nut,other,45.2,False,False,own,own
+F252,"Cashew nuts, raw",other,46.9,True,False,IFCT same species,plant (zero)
+F253,"Chilgoza pine, dried",other,68.4,True,False,none,plant (zero)
+F254,Coconut milk,other,21.7,True,False,IFCT same species,plant (zero)
+F255,"Coconut, desiccated",other,62.2,True,False,IFCT same species,plant (zero)
+F256,"Coconut, mature kernel",other,36.7,True,False,IFCT same species,plant (zero)
+F257,"Garden cress, seeds",other,23.74,False,False,own,own
+F258,"Gingelly seeds, black",other,43.1,False,False,own,own
+F259,"Gingelly seeds, brown",other,43.22,False,False,own,own
+F260,"Gingelly seeds, white",other,43.05,False,False,own,own
+F261,Ground nut,other,39.63,False,False,own,own
+F262,"Groundnuts/Peanut, raw",other,46.6,True,False,own,plant (zero)
+F263,"Jackfruit seeds, raw",other,0.4,True,False,IFCT same species,plant (zero)
+F264,"Linseed, raw",other,39.1,True,False,own,plant (zero)
+F265,Linseeds,other,35.67,False,False,own,own
+F266,"Lotus seeds, dried",other,2.2,True,False,USDA same species,plant (zero)
+F267,"Lotus seeds, green",other,0.6,True,False,USDA same species,plant (zero)
+F268,"Mustard seeds, dried",other,35,True,False,IFCT same species,plant (zero)
+F269,"Niger seeds, black",other,38.61,False,False,own,own
+F270,"Niger seeds, gray",other,39.53,False,False,own,own
+F271,"Pistachio nuts, dried",other,44.9,True,False,IFCT same species,plant (zero)
+F272,"Pumpkin seeds, dried",other,47.3,True,False,IFCT same species,plant (zero)
+F273,Safflower seeds,other,30.87,False,False,own,own
+F274,"Sesame seeds, whole, dried",other,45.8,True,False,own,plant (zero)
+F275,"Sunflower seeds, dried",other,40.1,True,False,IFCT same species,plant (zero)
+F276,Walnut,other,64.27,False,False,own,own
+F277,Walnuts,other,64.5,True,False,IFCT same species,plant (zero)
+F278,"Allspice, ground",spice,8.69,False,False,own,own
+F279,Anise seed,spice,15.9,False,False,own,own
+F280,Asafoetida,spice,1.26,False,False,own,own
+F281,"Basil, sweet, dried",spice,4.07,False,False,own,own
+F282,"Basil, sweet, fresh",spice,0.64,False,False,own,own
+F283,"Bay leaf, dried",spice,8.4,True,False,USDA same species,plant (zero)
+F284,Caraway seed,spice,14.59,False,False,own,own
+F285,Cardamom,spice,2.2,True,False,IFCT same species,plant (zero)
+F286,Celery seed,spice,25.27,False,False,own,own
+F287,"Chilli, red, dry",spice,6.2,True,False,USDA same species,plant (zero)
+F288,"Chillies, green - all varieties",spice,0.72,False,False,own,own
+F296,"Chillies, red",spice,6.4,False,False,own,own
+F297,"Cinnamon, ground",spice,1.2,True,False,none,plant (zero)
+F298,"Cloves, dried",spice,8.9,True,False,IFCT same species,plant (zero)
+F299,"Coriander leaves, raw",spice,0.5,True,False,IFCT same species,plant (zero)
+F300,"Coriander seed, dry",spice,16.1,True,False,IFCT same species,plant (zero)
+F301,Cumin seeds,spice,17.6,True,False,IFCT same species,plant (zero)
+F302,Curry leaves,spice,1.06,False,False,own,own
+F303,Dill seed,spice,14.5,False,False,own,own
+F304,"Dill weed, dried",spice,4.4,False,False,own,own
+F305,Fennel seeds,spice,14.9,True,False,USDA same species,plant (zero)
+F306,Fenugreek seeds,spice,6.9,True,False,IFCT same species,plant (zero)
+F307,"Garlic, single clove, Kashmir",spice,0.16,False,False,own,own
+F308,"Ginger root, raw",spice,0.8,True,False,USDA same species,plant (zero)
+F309,"Ginger, dried, ground",spice,4.24,False,False,own,own
+F310,"Indian pennywort, raw",spice,0.5,True,False,none,plant (zero)
+F311,"Lemon grass, raw",spice,0,True,False,none,plant (zero)
+F312,"Lemon peel, raw",spice,0.4,True,False,none,plant (zero)
+F313,"Mace, ground",spice,24.4,True,False,IFCT same species,plant (zero)
+F314,Mango ginger,spice,0.7,False,False,own,own
+F315,"Marjoram, dried",spice,0,False,False,own,own
+F316,Mint leaves,spice,0.65,True,False,own,own
+F317,"Mustard seed, ground",spice,36.24,True,False,own,own
+F318,Nigella seed / black cumin,spice,45.4,True,False,none,plant (zero)
+F319,"Nutmeg, dried",spice,36.4,True,False,IFCT same species,plant (zero)
+F320,Omum,spice,21.11,False,False,own,own
+F321,"Onion, spring / scallion, raw",spice,0.19,True,False,own,own
+F322,"Oregano, dried",spice,0,False,False,own,own
+F323,Paprika,spice,12.89,False,False,own,own
+F324,"Pepper, black",spice,3.3,True,False,IFCT same species,plant (zero)
+F325,"Pepper, white",spice,2.12,False,False,own,own
+F326,Pippali,spice,2.27,False,False,own,own
+F327,Poppy seeds,spice,43.1,True,False,IFCT same species,plant (zero)
+F328,"Rosemary, dried",spice,0,False,False,own,own
+F329,Saffron,spice,5.85,False,False,own,own
+F330,"Sage, ground",spice,0,False,False,own,own
+F331,"Shallot, raw",spice,0.1,False,False,own,own
+F332,"Spearmint leaves, fresh",spice,0.7,True,False,IFCT same species,plant (zero)
+F333,Star anise,spice,7.65,True,False,none,plant (zero)
+F334,"Tamarind, pulp, raw",spice,0.6,True,False,own,own
+F335,"Thyme, dried",spice,0,False,False,own,own
+F336,"Turmeric, dried",spice,8.4,True,False,USDA same species,plant (zero)
+F337,"Vinegar, cider",spice,0,False,False,own,own
+F338,"Vinegar, distilled",spice,0,True,False,own,own
+F339,"Apple, small, Kashmir",fruit,0.6,False,False,own,own
+F340,"Apple, with skin, raw",fruit,0.2,True,False,IFCT same species,plant (zero)
+F341,"Apple, without skin, raw",fruit,0.1,True,False,IFCT same species,plant (zero)
+F342,"Apricot, dried",fruit,0.74,False,False,own,own
+F343,"Apricot, processed",fruit,0.64,False,False,own,own
+F344,"Asian pears, raw",fruit,0.3,True,False,USDA same species,plant (zero)
+F345,Avocado fruit,fruit,13.86,False,False,own,own
+F346,Bael fruit,fruit,0.57,True,False,own,own
+F347,"Banana, Sagar, ripe, raw",fruit,0.8,True,False,IFCT same species,plant (zero)
+F348,"Banana, ripe, montham",fruit,0.32,False,False,own,own
+F349,"Banana, ripe, poovam",fruit,0.35,False,False,own,own
+F350,"Banana, ripe, red",fruit,0.29,False,False,own,own
+F351,"Banana, ripe, robusta",fruit,0.33,False,False,own,own
+F352,Black berry,fruit,0.63,False,False,own,own
+F353,"Breadfruit, raw",fruit,0.2,True,False,USDA same species,plant (zero)
+F354,"Bullocks Heart, ripe, raw",fruit,0.2,True,False,USDA same species,plant (zero)
+F355,"Carambola, raw",fruit,0.7,True,False,IFCT same species,plant (zero)
+F356,"Cherries, red",fruit,0.46,False,False,own,own
+F357,"Currants, black",fruit,0.53,False,False,own,own
+F358,"Custard apple, raw",fruit,0.3,True,False,IFCT same species,plant (zero)
+F359,"Dates, dried",fruit,0.6,True,False,IFCT same species,plant (zero)
+F360,"Dates, raw",fruit,0.4,True,False,none,plant (zero)
+F361,"Elephant apple, ripe, raw",fruit,0.4,True,False,IFCT same species,plant (zero)
+F362,"Emblic, raw",fruit,0.1,True,False,none,plant (zero)
+F363,"Fig, ripe, raw",fruit,0.2,True,False,IFCT same species,plant (zero)
+F364,Goosberry,fruit,0.16,False,False,own,own
+F365,"Grapes, green, raw",fruit,0.6,True,False,IFCT same species,plant (zero)
+F366,"Guava, green, raw",fruit,0.5,True,False,IFCT same species,plant (zero)
+F367,"Hog plum, raw",fruit,0.8,True,False,none,plant (zero)
+F368,"Jackfruit, ripe, raw",fruit,0.2,True,False,IFCT same species,plant (zero)
+F369,"Jambolan, raw",fruit,0.5,True,False,none,plant (zero)
+F370,"Jambos, raw",fruit,0.3,True,False,none,plant (zero)
+F371,"Jambu fruit, ripe",fruit,0.17,False,False,own,own
+F372,"Java apple, raw",fruit,0.2,True,False,IFCT same species,plant (zero)
+F373,"Jujube, raw",fruit,0,True,False,none,plant (zero)
+F374,Karonda fruit,fruit,1.67,False,False,own,own
+F375,"Lemon, Kagoji, raw",fruit,1,True,False,none,plant (zero)
+F376,"Lime, sweet, raw",fruit,0.5,True,False,IFCT same species,plant (zero)
+F377,Litchi,fruit,0.26,False,False,own,own
+F378,"Lychee, raw",fruit,0.5,True,False,IFCT same species,plant (zero)
+F379,"Mango, Fazli, orange flesh, ripe, raw",fruit,0.5,True,False,IFCT same species,plant (zero)
+F380,"Mango, Langra, yellow flesh, ripe, raw",fruit,0.4,True,False,IFCT same species,plant (zero)
+F381,Mangosteen,fruit,0.24,False,False,own,own
+F382,Manila tamarind,fruit,1.14,False,False,own,own
+F383,"Melon, Futi, orange flesh, ripe, raw",fruit,0.2,True,False,IFCT same species,plant (zero)
+F384,"Monkey-jack, yellowish-orange flesh, raw",fruit,0.7,True,False,none,plant (zero)
+F385,"Muskmelon, Bangee, light orange flesh, ripe, raw",fruit,0.2,True,False,IFCT same species,plant (zero)
+F386,"Orange juice, raw (unsweetened)",fruit,0.1,True,False,USDA same species,plant (zero)
+F387,"Orange, raw",fruit,0.2,True,False,USDA same species,plant (zero)
+F388,"Orange, sweet, ripe, raw",fruit,0.1,True,False,USDA same species,plant (zero)
+F389,"Palm fruit, tender",fruit,0.12,False,False,own,own
+F390,"Palmyra palm, cotyledon, raw",fruit,0.1,True,False,IFCT same species,plant (zero)
+F391,"Palmyra palm, pulp, orange flesh, ripe, raw",fruit,0.4,True,False,IFCT same species,plant (zero)
+F392,"Papaya, ripe, raw",fruit,0.1,True,False,IFCT same species,plant (zero)
+F393,Peach,fruit,0.37,False,False,own,own
+F394,"Persimmon, ripe, raw",fruit,0.2,True,False,USDA same species,plant (zero)
+F395,Phalsa,fruit,0.14,False,False,own,own
+F396,"Pineapple, Joldugee, ripe, raw",fruit,0.4,True,False,IFCT same species,plant (zero)
+F397,"Pineapple, ripe, raw",fruit,0.1,True,False,IFCT same species,plant (zero)
+F398,"Pomegranate, ripe, with seed, raw",fruit,0.2,True,False,IFCT same species,plant (zero)
+F399,"Pomelo, raw",fruit,0.3,True,False,IFCT same species,plant (zero)
+F400,Pummelo,fruit,0.42,False,False,own,own
+F401,Rambutan,fruit,0.16,False,False,own,own
+F402,Sapota,fruit,1.26,False,False,own,own
+F403,Soursop,fruit,0.94,False,False,own,own
+F404,Star fruit,fruit,0.39,False,False,own,own
+F405,Strawberry,fruit,0.56,False,False,own,own
+F406,"Tamarind, pulp, ripe, raw",fruit,0.4,True,False,USDA same species,plant (zero)
+F407,"Watermelon, ripe, raw",fruit,0.2,True,False,IFCT same species,plant (zero)
+F408,"Wood apple, ripe, raw",fruit,0.3,True,False,IFCT same species,plant (zero)
+F409,Zizyphus,fruit,0.35,False,False,own,own
+F410,Allathi,fish,0.98,False,True,own,own
+F411,Aluva,fish,1.8,False,True,own,own
+F412,"Anchovy, Gangetic hairfin, dried",fish,4.9,True,True,none,none
+F413,"Anchovy, Gangetic hairfin, raw",fish,3.8,True,True,none,none
+F414,"Anchovy, Gold spotted grebadier, raw",fish,2.1,True,True,none,none
+F415,"Anchovy, Scaly hairfin, raw",fish,2.7,True,True,none,none
+F416,Ari fish,fish,1.11,False,True,own,own
+F417,"Barb, Olive, raw",fish,11.7,True,True,none,none
+F418,"Barb, Olive, without bones, raw",fish,11.7,True,True,none,none
+F419,"Barb, Pool barb, eyes included, raw",fish,7.6,True,True,none,none
+F420,"Barb, Pool barb, without bones, eyes included, raw",fish,2.6,True,True,none,none
+F421,"Bata, raw",fish,4.7,True,True,none,none
+F422,Betki,fish,0.29,False,True,own,own
+F423,Black snapper,fish,1.24,False,True,own,own
+F424,"Boal, without bones, raw",fish,2.1,True,True,none,none
+F425,Bombay duck,fish,1.03,True,True,own,own
+F426,Bommuralu,fish,2.87,False,True,own,own
+F427,"Bronze feather back, raw",fish,1,True,True,none,none
+F428,"Calbasu, without bones, raw",fish,3,True,True,none,none
+F429,"Catfish, Bacha, raw",fish,6.4,True,True,none,none
+F430,"Catfish, Pabda, raw",fish,2.8,True,True,none,none
+F431,"Catla, raw",fish,2.6,True,True,IFCT same species,IFCT same species
+F432,Chakla,fish,1.68,False,True,own,own
+F433,"Chanda, Indian glaasy fish, eyes included, raw",fish,5.9,True,True,none,none
+F434,Chappal,fish,0.67,False,True,own,own
+F435,Chelu,fish,0.7,False,True,own,own
+F436,Chembali,fish,1.77,False,True,own,own
+F437,"Clam, green shell",fish,0.98,False,True,own,own
+F438,"Climbing perch, Thai, without bones, eyes included, raw",fish,7.7,True,True,none,none
+F439,"Climbing perch, indigenous, eyes included, raw",fish,6.6,True,True,none,none
+F440,"Clown knife fish, without bones, raw",fish,2.8,True,True,none,none
+F441,"Common carp, without bones, raw",fish,1.5,True,True,USDA same species,USDA same species
+F442,"Crab, freshwater",fish,0.89,True,True,own,own
+F443,"Crab, marine",fish,1.41,False,True,own,own
+F444,"Crab, sea",fish,0.6,False,True,own,own
+F445,"Croaker, Black spotted, without bones, raw",fish,2.9,True,True,own,none
+F446,"Day's mystus, combined species, eyes included, raw",fish,4.6,True,True,none,none
+F447,"Eggs, Cat fish",fish,5.28,False,True,own,own
+F448,Eri meen,fish,2.02,False,True,own,own
+F449,"Fish (Catla, Mrigal, Rohu), dorsal with skin, raw",fish,2.8,True,True,own,IFCT same species
+F450,"Fish (Catla, Mrigal, Rohu), ventral with skin, raw",fish,4.9,True,True,own,IFCT same species
+F451,Fish ball,fish,6.7,True,True,none,none
+F452,Freshwater Eel,fish,2.63,True,True,own,own
+F453,"Ganges river sprat, combined species, raw",fish,3.2,True,True,none,none
+F454,"Gangetic ailia, raw",fish,6.2,True,True,none,none
+F455,"Gangetic mystus, raw",fish,2.7,True,True,none,none
+F456,"Giant river-catfish, raw",fish,1.3,True,True,none,none
+F457,"Giant sea perch, whole, dried",fish,8.6,True,True,IFCT same species,IFCT same species
+F458,"Giant sea perch, without bones, raw",fish,2.5,True,True,IFCT same species,IFCT same species
+F459,Gobro,fish,0.88,False,True,own,own
+F460,"Goby, Tank goby, raw",fish,2.5,True,True,none,none
+F461,Gold fish,fish,2.94,False,True,own,own
+F462,"Gourami, Banded gourami, eyes included, raw",fish,4.6,True,True,none,none
+F463,Guitar fish,fish,0.44,False,True,own,own
+F464,Hilsa,fish,18.49,False,True,own,own
+F465,"Hilsha, without bones, raw",fish,16.8,True,True,IFCT same species,IFCT same species
+F466,"Indian river shad, raw",fish,4.9,True,True,none,none
+F467,"Indian threadfin, without bones, raw",fish,2.1,True,True,IFCT same species,IFCT same species
+F468,"Indo-pacific king mackerel, without bones, raw",fish,2,True,True,none,none
+F469,Jallal,fish,1.46,False,True,own,own
+F470,Jathi vela meen,fish,1.92,False,True,own,own
+F471,Kadal bral,fish,1.34,False,True,own,own
+F472,Kadali,fish,4.2,False,True,own,own
+F473,Kalamaara,fish,4.54,False,True,own,own
+F474,Kalava,fish,1.2,False,True,own,own
+F475,Kanamayya,fish,0.65,False,True,own,own
+F476,Kannadi paarai,fish,1.27,False,True,own,own
+F477,Karimeen,fish,1.38,False,True,own,own
+F478,Karnagawala,fish,0.84,False,True,own,own
+F479,Kayrai,fish,3,False,True,own,own
+F480,Kiriyan,fish,4.7,False,True,own,own
+F481,Kite fish,fish,0.56,False,True,own,own
+F482,Korka,fish,3.36,False,True,own,own
+F483,Kulam paarai,fish,3.6,False,True,own,own
+F484,"Kuria labeo, without bones, raw",fish,4.3,True,True,none,none
+F485,"Lobster, brown",fish,0.56,False,True,own,own
+F486,"Lobster, king size",fish,0.78,False,True,own,own
+F487,"Long-whiskered catfish, without bones, raw",fish,2.3,True,True,none,none
+F488,Maagaa,fish,0.67,False,True,own,own
+F489,"Mackerel, narrow-barred Spanish, raw",fish,3.6,True,True,IFCT same species,IFCT same species
+F490,Manda clathi,fish,1,False,True,own,own
+F491,Matha,fish,0.79,False,True,own,own
+F492,Milk fish,fish,1.09,False,True,own,own
+F493,"Minnow, Finescale razorbelly, dried",fish,17,True,True,none,none
+F494,"Minnow, Finescale razorbelly, raw",fish,3.7,True,True,none,none
+F495,"Minnow, Large scale razorbelly, raw",fish,5.2,True,True,none,none
+F496,"Mola carplet, whole, eyes included, raw",fish,4.4,True,True,none,none
+F497,Moon fish,fish,4.69,False,True,own,own
+F498,"Mrigal carp, eyes included, raw",fish,3,True,True,none,none
+F499,Mud crab,fish,0.55,False,True,own,own
+F500,"Mullet, Gold spot, raw",fish,5,True,True,none,none
+F501,Mural,fish,0.58,False,True,own,own
+F502,"Mussel/Clam, mixed species, raw",fish,1.5,True,True,none,none
+F503,Myil meen,fish,0.56,False,True,own,own
+F504,Nalla bontha,fish,0.72,False,True,own,own
+F505,Narba,fish,1.6,False,True,own,own
+F506,Octopus,fish,1.12,False,True,own,own
+F507,Oyster,fish,2.44,False,True,own,own
+F508,Paarai,fish,1.84,False,True,own,own
+F509,Padayappa,fish,0.69,False,True,own,own
+F510,Pali kora,fish,1.81,False,True,own,own
+F511,Pambada,fish,4.44,False,True,own,own
+F512,Pandukopa,fish,0.65,False,True,own,own
+F513,"Pangas, without bones, raw",fish,11,True,True,own,none
+F514,Parava,fish,2.74,False,True,own,own
+F515,Parcus,fish,0.62,False,True,own,own
+F516,Parrot fish,fish,0.57,False,True,own,own
+F517,"Perch, Mud, raw",fish,4,True,True,none,none
+F518,Perinkilichai,fish,0.87,False,True,own,own
+F519,Phopat,fish,1.33,False,True,own,own
+F520,Piranha,fish,5.43,False,True,own,own
+F521,"Pomfret, Black, raw",fish,3.7,True,True,none,none
+F522,"Pomfret, Chinese Silver, raw",fish,4.4,True,True,none,none
+F523,"Pomfret, Silver, dried",fish,11.2,True,True,IFCT same species,IFCT same species
+F524,"Pomfret, Silver, without bones, raw",fish,4,True,True,IFCT same species,IFCT same species
+F525,Pranel,fish,1.89,False,True,own,own
+F526,"Prawn, Birma river prawn, raw",fish,1.3,True,True,none,none
+F527,"Prawn, Giant river prawn, raw",fish,2,True,True,IFCT same species,IFCT same species
+F528,"Prawn, Giant tiger prawn, raw",fish,2.9,True,True,IFCT same species,IFCT same species
+F529,"Prawn, Hairy river prawn, raw",fish,0.6,True,True,none,none
+F530,"Prawn, Indian white prawn, raw",fish,3.3,True,True,none,none
+F531,"Prawn, Monsoon river prawn, raw",fish,0.7,True,True,none,none
+F532,"Prawns, big",fish,0.52,False,True,own,own
+F533,"Prawns, small",fish,0.78,False,True,own,own
+F534,Pulli paarai,fish,1.55,False,True,own,own
+F535,Queen fish,fish,1.17,False,True,own,own
+F536,Raai fish,fish,1.69,False,True,own,own
+F537,Raai vanthu,fish,2.17,False,True,own,own
+F538,Rani,fish,1.49,False,True,own,own
+F539,Red snapper,fish,1.34,False,True,own,own
+F540,"Red snapper, small",fish,2.3,False,True,own,own
+F541,"Rohu, river, raw",fish,2.7,True,True,IFCT same species,IFCT same species
+F542,"Rohu, without bones, raw",fish,2.6,True,True,own,IFCT same species
+F543,Sadaya,fish,2.97,False,True,own,own
+F544,Salmon,fish,9.86,False,True,own,own
+F545,Sangada,fish,2.67,False,True,own,own
+F546,Sankata paarai,fish,1.68,False,True,own,own
+F547,Sardine,fish,8.99,False,True,own,own
+F548,Shark,fish,0.83,False,True,own,own
+F549,"Shark, hammer head",fish,0.8,False,True,own,own
+F550,"Shark, spotted",fish,0.75,False,True,own,own
+F551,Shelavu,fish,1.74,False,True,own,own
+F552,"Shrimp, Speckled, raw",fish,1.4,True,True,none,none
+F553,Silan,fish,6.68,False,True,own,own
+F554,Silk fish,fish,1.53,False,True,own,own
+F555,"Silver carp, without bones, raw",fish,6,True,True,IFCT same species,IFCT same species
+F556,"Silver needle fish, eyes included, raw",fish,3.1,True,True,none,none
+F557,Small fish fry,fish,6.1,True,True,none,none
+F558,Sole fish,fish,1.18,False,True,own,own
+F559,"Spotted snakehead, raw",fish,2.4,True,True,none,none
+F560,"Squid, black",fish,1.07,False,True,own,own
+F561,"Squid, hard shell",fish,0.93,False,True,own,own
+F562,"Squid, red",fish,1.44,False,True,own,own
+F563,"Stinging catfish, raw",fish,3.5,True,True,none,none
+F564,Stingray,fish,0.68,False,True,own,own
+F565,"Stone roller, raw",fish,3.9,True,True,none,none
+F566,"Striped snake-head, raw",fish,3.3,True,True,none,none
+F567,Tarlava,fish,1.2,False,True,own,own
+F568,Tholam,fish,2.13,False,True,own,own
+F569,Tiger prawns,fish,0.66,False,True,own,own
+F570,"Tiger prawns, brown",fish,0.56,False,True,own,own
+F571,"Tilapia, without bones, raw",fish,3,True,True,own,none
+F572,"Tuna, without bones, raw",fish,2,True,True,own,IFCT same species
+F573,Valava,fish,1.06,False,True,own,own
+F574,Vanjaram,fish,5.18,False,True,own,own
+F575,Vela meen,fish,4.34,False,True,own,own
+F576,Vora,fish,2.14,False,True,own,own
+F577,"Walking catfish, without bones, raw",fish,4.6,True,True,none,none
+F578,Whale shark,fish,0.82,False,True,own,own
+F579,Xiphinis,fish,0.88,False,True,own,own
+F580,Beef handi kabab,meat,16.9,True,True,none,none
+F581,"Beef liver, raw",meat,3.6,True,True,own,USDA same species
+F582,"Beef, meat, 15-20% fat, boneless, raw",meat,14.2,True,True,USDA same species,USDA same species
+F583,"Beef, meat, lean, boneless, raw",meat,2.3,True,True,own,USDA same species
+F584,"Beef, mince, lean, raw",meat,5,True,True,USDA same species,USDA same species
+F585,"Buffalo meat, raw",meat,1.9,True,True,USDA same species,USDA same species
+F586,"Calf, brain",meat,7.6,False,True,own,own
+F587,"Calf, chops",meat,3.85,False,True,own,own
+F588,"Calf, heart",meat,3.75,False,True,own,own
+F589,"Calf, kidneys",meat,3.5,False,True,own,own
+F590,"Calf, liver",meat,3.95,False,True,own,own
+F591,"Calf, round (leg)",meat,6.92,False,True,own,own
+F592,"Calf, shoulder",meat,7.47,False,True,own,own
+F593,"Calf, spleen",meat,2.12,False,True,own,own
+F594,"Calf, tongue",meat,11.76,False,True,own,own
+F595,"Chicken breast, without skin, raw",meat,1.8,True,True,own,USDA same species
+F596,"Chicken leg, without skin, raw",meat,5.7,True,True,own,USDA same species
+F597,"Chicken liver, raw",meat,4.8,True,True,USDA same species,USDA same species
+F598,"Chicken, poultry, breast, skinless",meat,9,False,True,own,own
+F599,"Chicken, poultry, leg, skinless",meat,12.64,False,True,own,own
+F600,"Duck, meat, raw",meat,4.8,True,True,USDA same species,USDA same species
+F601,"Frog, legs, raw",meat,0.3,True,True,none,none
+F602,"Goat meat, lean, raw",meat,3.6,True,True,none,none
+F603,"Goat, brain",meat,8.06,False,True,own,own
+F604,"Goat, chops",meat,5.98,False,True,own,own
+F605,"Goat, heart",meat,4.4,False,True,own,own
+F606,"Goat, kidneys",meat,2.93,False,True,own,own
+F607,"Goat, legs",meat,7.94,True,True,own,own
+F608,"Goat, liver",meat,4.88,False,True,own,own
+F609,"Goat, lungs",meat,3.09,False,True,own,own
+F610,"Goat, spleen",meat,2.37,False,True,own,own
+F611,"Goat, testis",meat,2.39,False,True,own,own
+F612,"Goat, tongue",meat,13.68,False,True,own,own
+F613,"Goat, tripe",meat,3.36,False,True,own,own
+F614,"Goat, tube (small intestine)",meat,8.26,False,True,own,own
+F615,"Hare, chops",meat,2.55,False,True,own,own
+F616,"Hare, leg",meat,4.16,False,True,own,own
+F617,"Hare, shoulder",meat,6.58,False,True,own,own
+F618,"Lamb/Mutton, liver, raw",meat,7.5,True,True,USDA same species,USDA same species
+F619,"Lamb/mutton, meat, moderately fat, raw",meat,13.5,True,True,own,none
+F620,"Mithun, chops",meat,6.12,False,True,own,own
+F621,"Mithun, round (leg)",meat,4.1,False,True,own,own
+F622,"Mithun, shoulder",meat,11.14,False,True,own,own
+F623,"Pigeon meat, raw",meat,4.9,True,True,none,none
+F624,"Pork, meat, <5 % fat, raw",meat,4.4,True,True,own,none
+F625,"Rabbit, chops",meat,4.88,False,True,own,own
+F626,"Rabbit, leg",meat,5.99,False,True,own,own
+F627,"Rabbit, shoulder",meat,7.96,False,True,own,own
+F628,"Sheep, brain",meat,7.29,False,True,own,own
+F629,"Sheep, chops",meat,5.15,False,True,own,own
+F630,"Sheep, heart",meat,3.66,False,True,own,own
+F631,"Sheep, kidneys",meat,2.92,False,True,own,own
+F632,"Sheep, leg",meat,8.69,False,True,own,own
+F633,"Sheep, liver",meat,4.87,False,True,own,own
+F634,"Sheep, lungs",meat,2.41,False,True,own,own
+F635,"Sheep, shoulder",meat,14.31,False,True,own,own
+F636,"Sheep, spleen",meat,3.02,False,True,own,own
+F637,"Sheep, tongue",meat,13.53,False,True,own,own
+F638,"Sheep, tripe",meat,4.05,False,True,own,own
+F639,"Egg, chicken, farmed, boiled (without salt)",egg,10.2,True,True,USDA same species,USDA same species
+F640,"Egg, chicken, farmed, raw",egg,9,True,True,own,USDA same species
+F641,"Egg, chicken, native, boiled (without salt)",egg,13.2,True,True,USDA same species,USDA same species
+F642,"Egg, chicken, native, raw",egg,11.6,True,True,own,USDA same species
+F643,"Egg, chicken, native, yolk, raw",egg,27.8,True,True,own,USDA same species
+F644,"Egg, duck, whole, boiled (without salt)",egg,16.2,True,True,USDA same species,USDA same species
+F645,"Egg, duck, whole, raw",egg,14.3,True,True,own,USDA same species
+F646,"Buttermilk, fluid, low fat",dairy,0.7,True,True,none,none
+F647,"Cheese, cottage, 25% fat",dairy,25.1,True,True,none,none
+F648,"Curd, sweetened, whole milk",dairy,4,True,True,none,none
+F649,Khoa,dairy,20.62,True,True,own,own
+F650,"Milk, buffalo, whole fat",dairy,7.5,True,True,USDA same species,USDA same species
+F651,"Milk, cow, powder, skimmed",dairy,1,True,True,USDA same species,USDA same species
+F652,"Milk, cow, powder, whole",dairy,26.7,True,True,USDA same species,USDA same species
+F653,"Milk, cow, skimmed",dairy,0.1,True,True,own,USDA same species
+F654,"Milk, cow, whole fat (pasteurized, UTH)",dairy,3.7,True,True,own,USDA same species
+F655,"Milk, cow, whole, condensed, sweetened",dairy,9.4,True,True,USDA same species,USDA same species
+F656,"Milk, goat, combined breeds",dairy,4.1,True,True,own,none
+F657,"Milk, human, colostrum, raw",dairy,2.6,True,True,none,none
+F658,"Milk, human, mature, raw",dairy,4,True,True,none,none
+F659,Paneer,dairy,14.78,True,True,own,own
+F660,Payesh,dairy,4.7,True,True,none,none
+F661,"Butter, salted",oil,81,True,True,own,none
+F662,Coconut oil,oil,100,False,False,own,own
+F663,Corn oil,oil,100.01,False,False,own,own
+F664,Cottonseed oil,oil,100,True,False,own,plant (zero)
+F665,"Fish oil, cod liver",oil,100,True,False,USDA same species,plant (zero)
+F666,"Ghee, cow",oil,99.8,True,True,USDA same species,USDA same species
+F667,"Ghee, vegetable",oil,100,True,True,none,none
+F668,Gingelly oil,oil,100,False,False,own,own
+F669,Groundnut oil,oil,100,False,False,own,own
+F670,Margarine,oil,83.3,True,False,own,plant (zero)
+F671,"Mayonnaise, salted",oil,80.6,True,False,own,plant (zero)
+F672,Mustard oil,oil,100,True,False,IFCT same species,plant (zero)
+F673,Palm oil,oil,100,True,False,own,plant (zero)
+F674,Peanut oil,oil,100,True,False,own,plant (zero)
+F675,Safflower oil,oil,100.01,False,False,own,own
+F676,Safflower oil (blended),oil,100,False,False,own,own
+F677,Sesame oil,oil,100,True,False,own,plant (zero)
+F678,Soyabean oil,oil,100,False,False,own,own
+F679,Soybean oil,oil,100,True,False,own,plant (zero)
+F680,Vanaspati,oil,100,False,False,own,own
+F681,Coconut water,other,0.3,True,False,IFCT same species,plant (zero)
+F682,"Coffee infusion (instant with sugar and milk powder, whole fat)",other,0.8,True,False,none,plant (zero)
+F683,"Coffee, powder",other,0.5,True,False,none,plant (zero)
+F684,"Soft drinks, carbonated",other,0,True,False,none,plant (zero)
+F685,Soya milk (not sweetened),other,2.4,True,False,none,plant (zero)
+F686,Sugar cane Juice,other,0,True,False,IFCT same species,plant (zero)
+F687,"Tea infusion (with sugar and milk powder, whole fat)",other,0.8,True,False,none,plant (zero)
+F688,"Tea, infusion (with sugar)",other,0,True,False,none,plant (zero)
+F689,"Tea, powder",other,0,True,False,none,plant (zero)
+F690,"Water, drinking",other,0,True,False,none,plant (zero)
+F691,Baking powder,other,0,True,False,none,plant (zero)
+F692,"Betel leaves, raw",other,0.4,True,False,none,plant (zero)
+F693,Honey,sweet,0,True,False,none,plant (zero)
+F694,"Jaggery, sugarcane, solid",sweet,0.1,True,False,IFCT same species,plant (zero)
+F695,"Jaggery/Panela, date palm",sweet,0.3,True,False,none,plant (zero)
+F696,"Jaggery liquid, date palm",sweet,0.1,True,False,none,plant (zero)
+F697,Salt,other,0,True,False,none,plant (zero)
+F698,"Sugar, white",sweet,0,True,False,IFCT same species,plant (zero)
+F699,"Sugarcane, juice",sweet,0.4,False,False,own,own
+F700,Toddy,other,0.03,False,False,own,own

@@ -1,0 +1,38 @@
+scope,measure,value,of
+all foods,sfa foods: own,331,672
+all foods,sfa foods: IFCT same species,163,672
+all foods,sfa foods: USDA same species,43,672
+all foods,sfa foods: none,135,672
+all foods,chol foods: own,289,672
+all foods,chol foods: plant (zero),272,672
+all foods,chol foods: IFCT same species,16,672
+all foods,chol foods: USDA same species,25,672
+all foods,chol foods: none,70,672
+bangladeshi pool,sfa foods: own,59,400
+bangladeshi pool,sfa foods: IFCT same species,163,400
+bangladeshi pool,sfa foods: USDA same species,43,400
+bangladeshi pool,sfa foods: none,135,400
+bangladeshi pool,chol foods: own,17,400
+bangladeshi pool,chol foods: plant (zero),272,400
+bangladeshi pool,chol foods: IFCT same species,16,400
+bangladeshi pool,chol foods: USDA same species,25,400
+bangladeshi pool,chol foods: none,70,400
+fat >= 3 g/100 g,sfa foods: own,122,222
+fat >= 3 g/100 g,sfa foods: IFCT same species,34,222
+fat >= 3 g/100 g,sfa foods: USDA same species,18,222
+fat >= 3 g/100 g,sfa foods: none,48,222
+fat >= 3 g/100 g,chol foods: own,96,222
+fat >= 3 g/100 g,chol foods: plant (zero),52,222
+fat >= 3 g/100 g,chol foods: IFCT same species,7,222
+fat >= 3 g/100 g,chol foods: USDA same species,19,222
+fat >= 3 g/100 g,chol foods: none,48,222
+animal foods,sfa foods: own,164,254
+animal foods,sfa foods: IFCT same species,12,254
+animal foods,sfa foods: USDA same species,15,254
+animal foods,sfa foods: none,63,254
+animal foods,chol foods: own,143,254
+animal foods,chol foods: IFCT same species,16,254
+animal foods,chol foods: USDA same species,25,254
+animal foods,chol foods: none,70,254
+recipes,median share of a recipe's fat with an sfa source,0.996,250
+recipes,recipes with >= 95% of their fat covered,188,250

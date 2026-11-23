@@ -1,0 +1,143 @@
+backend,metric,value,note
+formula,patients,896,
+formula,patient_days,6272,
+formula,patient_days_sodium_over_limit,0,
+formula,sodium_day_max_mg,1999.6,
+formula,sodium_day_median_of_patient_max_mg,1994.6,
+formula,patient_days_salt_reduced,5220,days whose cooking salt was cut below the recipes' to stay under the limit
+formula,salt_g_mean_over_patients,4.27,
+formula,recipe_salt_g_mean_over_patients,5.71,
+formula,patient_days_energy_within_10pct,5980,
+formula,energy_ratio_mean_median,0.978,
+formula,energy_ratio_day_min,0.8585,
+formula,energy_ratio_day_max,1.0902,
+formula,patients_meat_over_cap,0,week's meat above 7 x HIES 2022 grams a day; must be 0
+formula,meat_g_week_median,196.7,"grams a week, of 896 patients held to the cap"
+formula,patients_egg_over_cap,0,week's egg above 7 x HIES 2022 grams a day; must be 0
+formula,egg_g_week_median,82.5,"grams a week, of 896 patients held to the cap"
+formula,patients_with_unfilled_courses,0,
+formula,unfilled_courses_total,0,
+formula,distinct_dishes_median,42.0,
+formula,distinct_dishes_min,42,
+formula,dish_lines_median,42.0,
+formula,max_servings_one_dish_max,1,
+formula,distinct_breakfast_dishes_median,7.0,
+formula,distinct_breakfast_dishes_min,7,
+formula,distinct_fruits_median,2.0,
+formula,patients_with_excluded_items,0,gate on: must be 0
+formula,coverage_calcium_mg_median,69.5,"% of target, all patients"
+formula,coverage_calcium_mg_p10,45.0,
+formula,coverage_calcium_mg_share_ge_100,0.0,
+formula,coverage_fiber_g_median,136.0,"% of target, all patients"
+formula,coverage_fiber_g_p10,116.0,
+formula,coverage_fiber_g_share_ge_100,0.9955,
+formula,coverage_fiber_g_emphasized_patients,784,
+formula,coverage_fiber_g_emphasized_median,136.0,"% of target, patients for whom it is emphasized"
+formula,coverage_fiber_g_emphasized_share_ge_100,1.0,
+formula,coverage_folate_ug_median,86.5,"% of target, all patients"
+formula,coverage_folate_ug_p10,74.0,
+formula,coverage_folate_ug_share_ge_100,0.2634,
+formula,coverage_folate_ug_emphasized_patients,512,
+formula,coverage_folate_ug_emphasized_median,82.0,"% of target, patients for whom it is emphasized"
+formula,coverage_folate_ug_emphasized_share_ge_100,0.2656,
+formula,coverage_iron_mg_median,210.5,"% of target, all patients"
+formula,coverage_iron_mg_p10,92.0,
+formula,coverage_iron_mg_share_ge_100,0.8527,
+formula,coverage_iron_mg_emphasized_patients,512,
+formula,coverage_iron_mg_emphasized_median,198.0,"% of target, patients for whom it is emphasized"
+formula,coverage_iron_mg_emphasized_share_ge_100,0.8047,
+formula,coverage_potassium_mg_median,105.0,"% of target, all patients"
+formula,coverage_potassium_mg_p10,96.0,
+formula,coverage_potassium_mg_share_ge_100,0.75,
+formula,coverage_potassium_mg_emphasized_patients,224,
+formula,coverage_potassium_mg_emphasized_median,110.0,"% of target, patients for whom it is emphasized"
+formula,coverage_potassium_mg_emphasized_share_ge_100,0.8214,
+formula,coverage_protein_g_median,132.0,"% of target, all patients"
+formula,coverage_protein_g_p10,118.0,
+formula,coverage_protein_g_share_ge_100,1.0,
+formula,coverage_protein_g_emphasized_patients,128,
+formula,coverage_protein_g_emphasized_median,130.5,"% of target, patients for whom it is emphasized"
+formula,coverage_protein_g_emphasized_share_ge_100,1.0,
+formula,coverage_vit_a_ug_median,44.5,"% of target, all patients"
+formula,coverage_vit_a_ug_p10,32.0,
+formula,coverage_vit_a_ug_share_ge_100,0.0,
+formula,coverage_vit_c_mg_median,214.5,"% of target, all patients"
+formula,coverage_vit_c_mg_p10,159.0,
+formula,coverage_vit_c_mg_share_ge_100,1.0,
+formula,coverage_vit_c_mg_emphasized_patients,448,
+formula,coverage_vit_c_mg_emphasized_median,237.0,"% of target, patients for whom it is emphasized"
+formula,coverage_vit_c_mg_emphasized_share_ge_100,1.0,
+formula,coverage_zinc_mg_median,123.0,"% of target, all patients"
+formula,coverage_zinc_mg_p10,109.0,
+formula,coverage_zinc_mg_share_ge_100,0.9911,
+ml,patients,896,
+ml,patient_days,6272,
+ml,patient_days_sodium_over_limit,0,
+ml,sodium_day_max_mg,2000.0,
+ml,sodium_day_median_of_patient_max_mg,1995.8,
+ml,patient_days_salt_reduced,5242,days whose cooking salt was cut below the recipes' to stay under the limit
+ml,salt_g_mean_over_patients,4.28,
+ml,recipe_salt_g_mean_over_patients,5.79,
+ml,patient_days_energy_within_10pct,5970,
+ml,energy_ratio_mean_median,0.9762,
+ml,energy_ratio_day_min,0.8458,
+ml,energy_ratio_day_max,1.1019,
+ml,patients_meat_over_cap,0,week's meat above 7 x HIES 2022 grams a day; must be 0
+ml,meat_g_week_median,203.3,"grams a week, of 896 patients held to the cap"
+ml,patients_egg_over_cap,0,week's egg above 7 x HIES 2022 grams a day; must be 0
+ml,egg_g_week_median,73.3,"grams a week, of 896 patients held to the cap"
+ml,patients_with_unfilled_courses,0,
+ml,unfilled_courses_total,0,
+ml,distinct_dishes_median,42.0,
+ml,distinct_dishes_min,42,
+ml,dish_lines_median,42.0,
+ml,max_servings_one_dish_max,1,
+ml,distinct_breakfast_dishes_median,7.0,
+ml,distinct_breakfast_dishes_min,7,
+ml,distinct_fruits_median,2.0,
+ml,patients_with_excluded_items,0,gate on: must be 0
+ml,coverage_calcium_mg_median,71.0,"% of target, all patients"
+ml,coverage_calcium_mg_p10,47.0,
+ml,coverage_calcium_mg_share_ge_100,0.0,
+ml,coverage_fiber_g_median,136.0,"% of target, all patients"
+ml,coverage_fiber_g_p10,117.0,
+ml,coverage_fiber_g_share_ge_100,1.0,
+ml,coverage_fiber_g_emphasized_patients,784,
+ml,coverage_fiber_g_emphasized_median,136.5,"% of target, patients for whom it is emphasized"
+ml,coverage_fiber_g_emphasized_share_ge_100,1.0,
+ml,coverage_folate_ug_median,87.5,"% of target, all patients"
+ml,coverage_folate_ug_p10,73.0,
+ml,coverage_folate_ug_share_ge_100,0.2902,
+ml,coverage_folate_ug_emphasized_patients,512,
+ml,coverage_folate_ug_emphasized_median,81.0,"% of target, patients for whom it is emphasized"
+ml,coverage_folate_ug_emphasized_share_ge_100,0.25,
+ml,coverage_iron_mg_median,214.0,"% of target, all patients"
+ml,coverage_iron_mg_p10,93.0,
+ml,coverage_iron_mg_share_ge_100,0.8504,
+ml,coverage_iron_mg_emphasized_patients,512,
+ml,coverage_iron_mg_emphasized_median,200.0,"% of target, patients for whom it is emphasized"
+ml,coverage_iron_mg_emphasized_share_ge_100,0.8008,
+ml,coverage_potassium_mg_median,109.0,"% of target, all patients"
+ml,coverage_potassium_mg_p10,97.0,
+ml,coverage_potassium_mg_share_ge_100,0.8304,
+ml,coverage_potassium_mg_emphasized_patients,224,
+ml,coverage_potassium_mg_emphasized_median,112.0,"% of target, patients for whom it is emphasized"
+ml,coverage_potassium_mg_emphasized_share_ge_100,0.8661,
+ml,coverage_protein_g_median,132.0,"% of target, all patients"
+ml,coverage_protein_g_p10,115.0,
+ml,coverage_protein_g_share_ge_100,1.0,
+ml,coverage_protein_g_emphasized_patients,128,
+ml,coverage_protein_g_emphasized_median,130.0,"% of target, patients for whom it is emphasized"
+ml,coverage_protein_g_emphasized_share_ge_100,1.0,
+ml,coverage_vit_a_ug_median,46.0,"% of target, all patients"
+ml,coverage_vit_a_ug_p10,37.0,
+ml,coverage_vit_a_ug_share_ge_100,0.0,
+ml,coverage_vit_c_mg_median,210.0,"% of target, all patients"
+ml,coverage_vit_c_mg_p10,179.0,
+ml,coverage_vit_c_mg_share_ge_100,1.0,
+ml,coverage_vit_c_mg_emphasized_patients,448,
+ml,coverage_vit_c_mg_emphasized_median,228.0,"% of target, patients for whom it is emphasized"
+ml,coverage_vit_c_mg_emphasized_share_ge_100,1.0,
+ml,coverage_zinc_mg_median,123.0,"% of target, all patients"
+ml,coverage_zinc_mg_p10,108.0,
+ml,coverage_zinc_mg_share_ge_100,1.0,

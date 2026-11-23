@@ -25,6 +25,9 @@ dashboard/out/
 # Notebooks
 .ipynb_checkpoints/
 
+# Quick-check runs of scripts/evaluate_plans.py --limit N (the full run's files are kept)
+thesis/results/*_sample.csv
+
 # OS
 Thumbs.db
 .DS_Store
