@@ -69,6 +69,17 @@ class Patient(Base):
     # sedentary | light | moderate | active; None = not recorded, and the
     # energy target says the level was assumed
     activity_level: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # the ACSM 2015 pre-exercise screening (src/lifestyle/screening.py):
+    # {"exercises_regularly": bool | None, "cardiovascular_disease": bool | None,
+    #  "symptoms": [keys of data/reference/exercise_screening.yaml]}; None = not asked
+    exercise_screening: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # fasting in Ramadan (src/clinical/ramadan.py): {"fasting": bool, and the
+    # IDF-DAR 2021 answers, keyed as data/reference/ramadan_risk.yaml}; None = not asked
+    ramadan: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # body regions with a current injury or pain, keys of
+    # data/reference/contraindications.yaml `injuries` (engine 0.16.0): the
+    # exercise gate leaves out what the dataset rates "avoid" there
+    injuries: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
     notes: Mapped[str] = mapped_column(String(2000), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
@@ -85,6 +96,9 @@ class Visit(Base):
     biomarkers: Mapped[dict] = mapped_column(JSON, default=dict)
     # raw OCR output kept verbatim for audit; never used directly for scoring
     ocr_raw: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # set when this visit rebuilt an approved plan on a newer engine: the visit
+    # whose weight and laboratory values it carries (POST .../visits/{id}/reissue)
+    reissue_of_visit_id: Mapped[int | None] = mapped_column(ForeignKey("visits.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     patient: Mapped[Patient] = relationship(back_populates="visits")

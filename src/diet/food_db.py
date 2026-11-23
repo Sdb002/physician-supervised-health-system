@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from src.core.config import DATA_DIR
-from src.diet.restriction_tags import food_restriction_tags
+from src.diet.restriction_tags import food_restriction_tags, potassium_tags
 
 FOOD_CSV = DATA_DIR / "food" / "bd_food.csv"
 
@@ -63,7 +63,8 @@ def load_foods(path: Path | None = None) -> list[Food]:
                 food_group=food_group,
                 nutrients=nutrients,
                 tags=(_split_tags(row.get("tags") or "")
-                      + food_restriction_tags(name_en, food_group)),
+                      + food_restriction_tags(name_en, food_group)
+                      + potassium_tags(food_group, nutrients["potassium_mg"])),
                 source=(row.get("source") or "").strip(),
             ))
     return foods
@@ -96,9 +97,11 @@ def recommendable_foods(foods: list[Food]) -> list[Food]:
 
 
 def untracked_nutrients(foods: list[Food]) -> frozenset[str]:
-    """Nutrient columns no food in the table has a value for. The current
-    dataset's source records no folate at all, so a plan can't be scored or
-    reported on it - better said plainly than shown as 0% coverage."""
+    """Nutrient columns no food in the table has a value for: a plan can't
+    be scored or reported on one - better said plainly than shown as 0%
+    coverage. Until engine 0.16.0 that was folate, which the compiled food
+    file left out; the table now carries the folate FCTB 2013, IFCT 2017 and
+    USDA SR28 report, so with the shipped data the set is empty."""
     return frozenset(c for c in NUTRIENT_COLUMNS if foods and all(f.nutrients[c] <= 0 for f in foods))
 
 

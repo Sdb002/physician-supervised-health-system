@@ -1,0 +1,145 @@
+# Risk of fasting in Ramadan for a person with diabetes: the IDF-DAR 2021
+# risk score. Consumed by src/clinical/ramadan.py. Real, cited values; do not
+# edit without a citation.
+#
+# International Diabetes Federation and DAR International Alliance. Diabetes
+# and Ramadan: Practical Guidelines. Brussels, Belgium: International Diabetes
+# Federation, 2021 (published January 2021). ISBN 978-2-930229-99-7.
+# https://media.idf.org/media/uploads/2024/07/IDF_DaR_Practical_Guidelines_Ramadan.pdf
+# Chapter 5, "Risk stratification of people with diabetes before Ramadan",
+# Table 2 ("Elements for risk calculation and suggested risk score for people
+# with diabetes mellitus (DM) that seek to fast during Ramadan", p. 94) and
+# Figure 1 with the risk levels and their recommendations (p. 95). Read from
+# the IDF PDF on 21 November 2026.
+#
+# "For a given individual, each risk element should be assessed, and the score
+# should be totalled." Each element below lists its answers with their scores
+# as Table 2 prints them. HbA1c, eGFR and pregnancy are read off the visit and
+# the patient record; the rest are answered on the patient's record by the
+# physician. The engine only adds the score up and quotes the guideline: the
+# meal plan is not changed for Ramadan.
+
+source: >
+  IDF-DAR. Diabetes and Ramadan: Practical Guidelines 2021, Table 2 and
+  Figure 1.
+
+elements:
+  diabetes_type:
+    label: Diabetes type
+    answers:
+      type1: {label: Type 1 diabetes, score: 1}
+      type2: {label: Type 2 diabetes, score: 0}
+  duration:
+    label: Duration of diabetes
+    answers:
+      10_or_more: {label: 10 years or more, score: 1}
+      under_10: {label: Under 10 years, score: 0}
+  hypoglycaemia:
+    label: Hypoglycaemia
+    answers:
+      unawareness: {label: Hypoglycaemia unawareness, score: 6.5}
+      recent_severe: {label: Recent severe hypoglycaemia, score: 5.5}
+      multiple_weekly: {label: Multiple weekly hypoglycaemia, score: 3.5}
+      under_weekly: {label: Hypoglycaemia less than once a week, score: 1}
+      none: {label: No hypoglycaemia, score: 0}
+  glycaemic_control:
+    # from the visit's HbA1c, in percent
+    label: Glycaemic control (HbA1c)
+    from_lab: hba1c
+    answers:
+      over_9: {label: "HbA1c above 9%", score: 2, min: 9.0, min_exclusive: true}
+      7_5_to_9: {label: "HbA1c 7.5-9%", score: 1, min: 7.5, max: 9.0}
+      under_7_5: {label: "HbA1c below 7.5%", score: 0, max: 7.5, max_exclusive: true}
+  treatment:
+    label: Type of treatment
+    answers:
+      multiple_daily_mixed_insulin: {label: Multiple daily mixed insulin injections, score: 3}
+      basal_bolus_or_pump: {label: Basal bolus insulin or insulin pump, score: 2.5}
+      once_daily_mixed_insulin: {label: Once-daily mixed insulin, score: 2}
+      basal_insulin: {label: Basal insulin, score: 1.5}
+      glibenclamide: {label: Glibenclamide, score: 1}
+      gliclazide_glimepiride_repaglinide: {label: "Gliclazide/MR, glimepiride or repaglinide", score: 0.5}
+      other: {label: Other therapy not including a sulphonylurea or insulin, score: 0}
+  smbg:
+    label: Self-monitoring of blood glucose
+    answers:
+      not_conducted: {label: Indicated but not conducted, score: 2}
+      suboptimal: {label: Indicated but conducted sub-optimally, score: 1}
+      as_indicated: {label: Conducted as indicated, score: 0}
+  acute_complications:
+    label: "Acute complications (DKA or hyperosmolar hyperglycaemic state)"
+    answers:
+      last_3_months: {label: In the last 3 months, score: 3}
+      last_6_months: {label: In the last 6 months, score: 2}
+      last_12_months: {label: In the last 12 months, score: 1}
+      none: {label: None, score: 0}
+  macrovascular:
+    label: Macrovascular complications or comorbidities
+    answers:
+      unstable: {label: Unstable macrovascular disease, score: 6.5}
+      stable: {label: Stable macrovascular disease, score: 2}
+      none: {label: None, score: 0}
+  renal:
+    # from the visit's eGFR, in mL/min/1.73 m2; Table 2 prints "eGFR 45-60"
+    # and "eGFR >60", so 60 is in the 45-60 row
+    label: Renal complications (eGFR)
+    from_lab: egfr
+    answers:
+      under_30: {label: "eGFR below 30", score: 6.5, max: 30, max_exclusive: true}
+      30_to_45: {label: "eGFR 30-45", score: 4, min: 30, max: 45, max_exclusive: true}
+      45_to_60: {label: "eGFR 45-60", score: 2, min: 45, max: 60}
+      over_60: {label: "eGFR above 60", score: 0, min: 60, min_exclusive: true}
+  pregnancy:
+    # from the patient record; "within targets" is the physician's answer
+    label: Pregnancy
+    answers:
+      not_within_targets: {label: Pregnant and not within targets, score: 6.5}
+      within_targets: {label: Pregnant and within targets, score: 3.5}
+      not_pregnant: {label: Not pregnant, score: 0}
+  frailty:
+    label: Frailty and cognitive function
+    answers:
+      impaired_or_frail: {label: Impaired cognitive function or frail, score: 6.5}
+      over_70_no_support: {label: Over 70 with no home support, score: 3.5}
+      none: {label: No frailty or loss of cognitive function, score: 0}
+  physical_labour:
+    label: Physical labour
+    answers:
+      highly_intense: {label: Highly intense physical labour, score: 4}
+      moderately_intense: {label: Moderately intense physical labour, score: 2}
+      none: {label: No physical labour, score: 0}
+  previous_ramadan:
+    label: Previous Ramadan experience
+    answers:
+      negative: {label: Overall negative experience, score: 1}
+      not_negative: {label: No negative or positive experience, score: 0}
+  fasting_hours:
+    label: Fasting hours where the patient lives
+    answers:
+      16_or_more: {label: 16 hours or more, score: 1}
+      under_16: {label: Under 16 hours, score: 0}
+
+# Figure 1: "Low risk was a score 0 to 3; moderate risk if they score 3.5 to
+# 6; and high risk when they score > 6."
+categories:
+  - key: low
+    max: 3
+    advice_en: >
+      IDF-DAR 2021: those at the low risk level should be able to fast; risk
+      stratification should be repeated each year before Ramadan.
+  - key: moderate
+    max: 6
+    advice_en: >
+      IDF-DAR 2021: those at the moderate risk level are advised not to fast.
+      If they choose to fast after weighing the risks with their physician,
+      they should be cautious and stop fasting if any problems arise.
+  - key: high
+    advice_en: >
+      IDF-DAR 2021: individuals in the high risk category should not fast. If
+      they insist on fasting, the utmost care and monitoring should be
+      provided.
+
+# The guideline's footnote to Table 2.
+pregnancy_note: >
+  Pregnant and breastfeeding women have the right to not fast regardless of
+  whether they have diabetes.

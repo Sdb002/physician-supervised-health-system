@@ -117,15 +117,12 @@ from src.clinical import deficiency  # noqa: E402
 from src.clinical.contraindication import excluded_tags, filter_items  # noqa: E402
 from src.diet import recommender  # noqa: E402
 from src.diet.food_db import (  # noqa: E402
-    eaten_in_portions,
     food_index,
     load_foods,
-    recommendable_foods,
     untracked_nutrients,
 )
 from src.diet.habits import (  # noqa: E402
     food_habits,
-    habitual_foods,
     meals_per_week_map,
     median_meals_per_week,
     portion_map,
@@ -138,6 +135,7 @@ from src.diet.matcher import (  # noqa: E402
     meal_frequency_weight,
 )
 from src.diet.meal_plan import plannable  # noqa: E402
+from src.diet.offered import offered_foods  # noqa: E402
 from src.diet.recipe import load_recipes  # noqa: E402
 from src.lifestyle import ranking as exercise_ranking  # noqa: E402
 from src.lifestyle import recommender as exercise_recommender  # noqa: E402
@@ -320,23 +318,39 @@ class Archetype:
     emphasize: tuple
 
 
+def _patient_type(findings: tuple, nutrition: dict) -> tuple:
+    """What a model is told about a patient: two archetypes alike in this
+    are the same patient type."""
+    return (tuple(findings), tuple(sorted(nutrition["targets"].items())),
+            tuple(sorted(nutrition["limits"].items())), tuple(nutrition["emphasize"]))
+
+
 def build_archetypes() -> list[Archetype]:
     """Every RDI group x every combination of the modeled findings x every
     recorded condition that takes a nutrient out of the emphasis — grounded
     in the app's own nutrient_targets(), not invented numbers. A finding is
     given as a condition recorded on the patient, which nutrient_targets
     treats as a finding whatever the day's lab values say, so one that no
-    lab band derives (high cholesterol) is covered like the rest."""
+    lab band derives (high cholesterol) is covered like the rest.
+
+    Each patient type is built once. Two archetypes with the same findings,
+    targets, limits and emphasis are one patient type to a model, and built
+    twice, one could be held out while its copy is trained on. Women 51-70
+    and over 70 have the same reference intakes, and kidney disease and a
+    high serum potassium take potassium out of the emphasis alike. Until
+    2026-11-22 the copies were built too: 168 archetypes for 144 patient
+    types, and 224 once engine 0.15.0 added the potassium rule."""
     finding_pool = recommender.FINDING_FEATURES
     finding_combos = [
         combo for r in range(len(finding_pool) + 1) for combo in combinations(finding_pool, r)
     ]
     suppressing = list(deficiency._rules().get("suppress") or {})
 
-    archetypes = []
+    archetypes, built, covered = [], set(), set()
     for sex, pregnant, age in _DEMOGRAPHICS:
         for combo in finding_combos:
             usual = deficiency.nutrient_targets(sex, pregnant, [], conditions=combo, age=age)
+            covered.add(usual["group"])
             variants = [("", usual)]
             for condition in suppressing:
                 ruled_out = deficiency.nutrient_targets(sex, pregnant, [],
@@ -346,6 +360,10 @@ def build_archetypes() -> list[Archetype]:
                 if ruled_out["emphasize"] != usual["emphasize"]:
                     variants.append((f"|{condition}", ruled_out))
             for suffix, nutrition in variants:
+                patient_type = _patient_type(combo, nutrition)
+                if patient_type in built:
+                    continue
+                built.add(patient_type)
                 archetypes.append(Archetype(
                     archetype_id=f"{nutrition['group']}|{'+'.join(combo) or 'none'}{suffix}",
                     findings=combo,
@@ -353,7 +371,7 @@ def build_archetypes() -> list[Archetype]:
                     emphasize=tuple(nutrition["emphasize"]),
                 ))
 
-    untrained = set(deficiency._rdi()["groups"]) - {a.archetype_id.split("|")[0] for a in archetypes}
+    untrained = set(deficiency._rdi()["groups"]) - covered
     if untrained:
         raise SystemExit(f"no archetype for reference intake group(s) {sorted(untrained)} — "
                          "add them to _DEMOGRAPHICS")
@@ -478,16 +496,19 @@ def _recipe_example(recipe, archetype: Archetype, emphasize: list[str],
 
 
 def _foods_and_pool() -> tuple[list, list[bool], list[float]]:
-    """Every food; whether the app suggests it on its own (a Bangladeshi
-    food households cook in portions, or whole fresh fruit — see
-    src.api.services.build_assessment), before any patient's own exclusions;
-    and what src.diet.matcher.rank_foods multiplies a suggested food's
-    positive score by: the share of a week's main meals households eat it
-    at x its usual portion / 100 g."""
+    """Every food; whether the app suggests it on its own, before any
+    patient's own exclusions (src.diet.offered, the list
+    src.api.services.build_assessment ranks: a Bangladeshi food households
+    cook in portions, or a whole fresh fruit households buy that is grown in
+    the country, and no liver); and what src.diet.matcher.rank_foods
+    multiplies a suggested food's positive score by: the share of a week's
+    main meals households eat it at x its usual portion / 100 g. Until
+    2026-11-22 this pool also held the 22 fruits engine 0.14.0 stopped
+    offering and the two livers: 157 foods, where the app offers 133."""
     foods = load_foods()
     recipes = load_recipes(food_index(foods))
     habits = food_habits(recipes)
-    suggested = habitual_foods(eaten_in_portions(recommendable_foods(foods)), habits)
+    suggested = offered_foods(foods, habits)
     meals = meals_per_week_map(suggested, habits, unknown=median_meals_per_week(habits))
     portion_g = portion_map(suggested, habits)
     weight = {f.food_id: meal_frequency_weight(meals[f.food_id]) * portion_g[f.food_id] / 100.0
@@ -815,9 +836,11 @@ def _spearman(label: np.ndarray, predicted: np.ndarray) -> float:
 def _top_k_agreement(label: np.ndarray, predicted: np.ndarray, top_k: int = TOP_K) -> float:
     """Share of a scorer's top TOP_K that the label also ranks in its top
     TOP_K, counting every item tied with the label's last place as in it.
-    The ties are real: no food in the table has a folate value, so with
-    folate the only nutrient still emphasized every vegetable has the same
-    label, and which ten of them come first means nothing."""
+    The ties are real: until engine 0.16.0 no food in the table had a
+    folate value, so with folate the only nutrient still emphasized every
+    vegetable had the same label, and which ten of them came first meant
+    nothing. Equal labels still happen (foods with none of the emphasized
+    nutrients)."""
     k = min(top_k, len(label))
     cutoff = np.sort(label)[-k]
     chosen = np.argsort(-predicted, kind="stable")[:k]

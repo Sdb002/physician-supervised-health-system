@@ -155,3 +155,17 @@ def test_admin_patient_list_shows_linked_accounts(client):
 def test_duplicate_email_rejected(client):
     assert client.post("/auth/register", json=PATIENT_REG, headers=NO_AUTH).status_code == 201
     assert client.post("/auth/register", json=PATIENT_REG, headers=NO_AUTH).status_code == 409
+
+
+def test_a_self_registered_patient_can_record_where_they_are_injured(client):
+    # engine 0.16.0: the registration profile takes the injured body regions
+    # as the staff forms do, and refuses a region the exercise dataset does not rate
+    profile = {"sex": "female", "birth_year": 1979, "height_cm": 152, "injuries": ["knee"]}
+    bad = {**PATIENT_REG, "email": "bad-region@example.com",
+           "profile": {**profile, "injuries": ["tail"]}}
+    assert client.post("/auth/register", json=bad, headers=NO_AUTH).status_code == 422
+    reg = client.post("/auth/register", json={**PATIENT_REG, "email": "knee@example.com",
+                                              "profile": profile}, headers=NO_AUTH).json()
+    # a self-registered patient has no doctor until one takes them on
+    claimed = client.post(f"/patients/{reg['patient_id']}/claim")
+    assert claimed.status_code == 200 and claimed.json()["injuries"] == ["knee"]

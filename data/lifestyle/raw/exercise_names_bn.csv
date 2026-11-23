@@ -1,0 +1,409 @@
+﻿exercise_id,name_en,name_bn
+EX001,Sit-to-stand,বসা থেকে দাঁড়ানো
+EX002,Mini-squat (chair-supported),চেয়ার ধরে মিনি স্কোয়াট
+EX003,Calf raise (standing),দাঁড়িয়ে গোড়ালি তোলা (কাফ রেইজ)
+EX004,Sideways leg lift (standing),দাঁড়িয়ে পাশে পা তোলা
+EX005,Standing leg extension (hip extension),দাঁড়িয়ে পা পেছনে নেওয়া (হিপ এক্সটেনশন)
+EX006,Wall press-up,দেয়ালে পুশ-আপ
+EX007,Biceps curl (water bottles),পানির বোতল দিয়ে বাইসেপস কার্ল
+EX008,Sideways walking,পাশের দিকে হাঁটা
+EX009,Simple grapevine,সহজ গ্রেপভাইন (পা আড়াআড়ি রেখে পাশে হাঁটা)
+EX010,Heel-to-toe walk,গোড়ালি-আঙুল মিলিয়ে হাঁটা
+EX011,Step-up,ধাপে ওঠা (স্টেপ-আপ)
+EX012,One-leg stand,এক পায়ে দাঁড়ানো
+EX013,Seated chest stretch,বসে বুকের স্ট্রেচ
+EX014,Seated upper-body twist,বসে শরীরের উপরের অংশ মোচড়ানো
+EX015,Seated hip march,বসে পা তুলে মার্চ করা
+EX016,Seated ankle stretch (toe up/point),"বসে গোড়ালির স্ট্রেচ (আঙুল উপরে, তারপর সামনে)"
+EX017,Seated arm raises,বসে হাত তোলা
+EX018,Neck rotation (seated),বসে ঘাড় ঘোরানো
+EX019,Neck stretch (seated),বসে ঘাড়ের স্ট্রেচ
+EX020,Seated knee extension,বসে হাঁটু সোজা করা
+EX021,Seated deep breathing (rib expansion),বসে গভীর শ্বাস (পাঁজর ফুলিয়ে)
+EX022,Seated buttock squeeze,বসে নিতম্বের পেশি চেপে ধরা
+EX023,Seated heel and toe raises,বসে গোড়ালি ও পায়ের আঙুল তোলা
+EX024,Heel cord (calf) stretch,গোড়ালির রগ ও পায়ের ডিমের স্ট্রেচ
+EX025,Standing quadriceps stretch,দাঁড়িয়ে উরুর সামনের পেশির স্ট্রেচ (কোয়াড্রিসেপস)
+EX026,Supine hamstring stretch,চিত হয়ে শুয়ে হ্যামস্ট্রিং স্ট্রেচ
+EX027,Half squat,হাফ স্কোয়াট
+EX028,Standing hamstring curl,দাঁড়িয়ে হ্যামস্ট্রিং কার্ল (হাঁটু ভাঁজ করে পা পেছনে তোলা)
+EX029,Straight-leg raise (supine),চিত হয়ে শুয়ে সোজা পা তোলা
+EX030,Prone straight-leg raise,উপুড় হয়ে শুয়ে সোজা পা তোলা
+EX031,Hip abduction (side-lying),কাত হয়ে শুয়ে উপরের পা তোলা (হিপ অ্যাবডাকশন)
+EX032,Hip adduction (side-lying),কাত হয়ে শুয়ে নিচের পা তোলা (হিপ অ্যাডাকশন)
+EX033,Single-leg dip (chair-supported),চেয়ার ধরে এক পায়ে হালকা ঝুঁকে বসা (সিঙ্গেল-লেগ ডিপ)
+EX034,Pendulum,পেন্ডুলাম (ঝুঁকে হাত দোলানো)
+EX035,Crossover arm stretch,হাত আড়াআড়ি টেনে স্ট্রেচ
+EX036,Passive internal rotation (stick),লাঠি দিয়ে কাঁধ ভেতরে ঘোরানো
+EX037,Passive external rotation (stick),লাঠি দিয়ে কাঁধ বাইরে ঘোরানো
+EX038,Sleeper stretch,স্লিপার স্ট্রেচ (কাত হয়ে শুয়ে কাঁধের স্ট্রেচ)
+EX039,Standing row (resistance band),দাঁড়িয়ে রেজিস্ট্যান্স ব্যান্ডে রো
+EX040,External rotation (band),ব্যান্ড দিয়ে কাঁধ বাইরে ঘোরানো
+EX041,Elbow extension (triceps),কনুই সোজা করা (ট্রাইসেপস)
+EX042,Bent-over horizontal abduction (lying face down),উপুড় হয়ে শুয়ে হাত পাশে তোলা
+EX043,Head rolls,মাথা গোল করে ঘোরানো
+EX044,Kneeling back extension (rock back),হাঁটু গেড়ে পেছনে দোলা (পিঠের স্ট্রেচ)
+EX045,Modified seat side straddle,পা ছড়িয়ে বসে পাশে ঝোঁকা (সহজ রূপ)
+EX046,Knee to chest,হাঁটু বুকের দিকে টানা
+EX047,Abdominal bracing (lying on back),চিত হয়ে শুয়ে পেটের পেশি শক্ত করা
+EX048,Pelvic floor muscle training (Kegel),পেলভিক ফ্লোর পেশির ব্যায়াম (কেগেল)
+EX049,Brisk walking,দ্রুত হাঁটা
+EX050,Jogging/running,জগিং/দৌড়ানো
+EX051,Stair/hill climbing,সিঁড়ি বা ঢাল বেয়ে ওঠা
+EX052,Dancing,নাচ
+EX055,Stationary cycling,এক জায়গায় রাখা সাইকেল চালানো
+EX056,Outdoor bicycling,বাইরে সাইকেল চালানো
+EX060,Floor push-up,মেঝেতে পুশ-আপ
+EX061,Plank,প্ল্যাঙ্ক
+EX062,Lunge,লাঞ্জ
+EX063,Pull-up/assisted pull-up,পুল-আপ / সহায়তায় পুল-আপ
+EX065,Arm circles,হাত গোল করে ঘোরানো
+EX068,Golf/tennis ball foot roll,গলফ বা টেনিস বলের উপর পায়ের পাতা গড়ানো
+EX069,Towel curls,পায়ের আঙুল দিয়ে তোয়ালে টানা
+EX070,Single-leg heel raise,এক পায়ে গোড়ালি তোলা
+EX071,Leg extension with ankle weight (seated),বসে গোড়ালিতে ওজন বেঁধে পা সোজা করা
+EX072,Leg press with resistance band (lying),শুয়ে রেজিস্ট্যান্স ব্যান্ডে লেগ প্রেস
+EX073,External rotation with arm raised to 90 degrees (band),হাত ৯০ ডিগ্রিতে তুলে ব্যান্ডে কাঁধ বাইরে ঘোরানো
+EX074,Internal rotation (band),ব্যান্ড দিয়ে কাঁধ ভেতরে ঘোরানো
+EX075,Trapezius strengthening (kneeling on a bench),বেঞ্চে হাঁটু রেখে ট্র্যাপিজিয়াস পেশির ব্যায়াম
+EX076,Scapula setting (lying face down),উপুড় হয়ে কাঁধের হাড় পেছনে টেনে রাখা
+EX077,"Scapular retraction and protraction (lying face down, weight)",উপুড় হয়ে ওজন হাতে কাঁধের হাড় পেছনে ও সামনে নেওয়া
+EX078,"Internal and external rotation (lying on back, weight)",চিত হয়ে ওজন হাতে কাঁধ ভেতরে ও বাইরে ঘোরানো
+EX079,"External rotation (side-lying, weight)",কাত হয়ে ওজন হাতে কাঁধ বাইরে ঘোরানো
+EX080,"Internal rotation (side-lying, weight)",কাত হয়ে ওজন হাতে কাঁধ ভেতরে ঘোরানো
+EX081,Sitting rotation stretch (floor),মেঝেতে বসে শরীর মোচড়ানোর স্ট্রেচ
+EX082,Bird dog,বার্ড ডগ (হামাগুড়ি অবস্থায় উল্টো হাত-পা তোলা)
+EX083,Modified side plank,সহজ সাইড প্ল্যাঙ্ক
+EX084,Hip bridge,হিপ ব্রিজ (চিত হয়ে কোমর তোলা)
+EX085,Abdominal crunch,পেটের ক্রাঞ্চ
+EX086,Knee stabilization series,হাঁটু স্থির রাখার ব্যায়ামের সেট
+EX087,Wall squat,দেয়ালে পিঠ রেখে স্কোয়াট
+EX088,Seated hamstring stretch (floor),মেঝেতে বসে হ্যামস্ট্রিং স্ট্রেচ
+EX089,Heel cord stretch with bent knee (soleus),হাঁটু ভাঁজ করে গোড়ালির রগের স্ট্রেচ (সোলিয়াস)
+EX090,Towel stretch (calf),তোয়ালে দিয়ে পায়ের ডিমের স্ট্রেচ
+EX091,Ankle range of motion (alphabet),পায়ের পাতা দিয়ে বাতাসে বর্ণমালা লেখা
+EX092,Marble pickup,পায়ের আঙুলে মার্বেল তোলা
+EX093,Ankle dorsiflexion and plantar flexion (band),ব্যান্ড দিয়ে পায়ের পাতা উপরে ও নিচে করা
+EX094,Standing iliotibial band stretch,দাঁড়িয়ে উরুর পাশের স্ট্রেচ (আইটি ব্যান্ড)
+EX095,"Hip extension (lying face down, knee bent)",উপুড় হয়ে হাঁটু ভাঁজ রেখে পা তোলা
+EX096,Clamshell,ক্ল্যামশেল (কাত হয়ে হাঁটু খোলা)
+EX097,Reverse clamshell,রিভার্স ক্ল্যামশেল (কাত হয়ে গোড়ালি তোলা)
+EX098,Wrist extension stretch,কবজি পেছনে বাঁকানোর স্ট্রেচ
+EX099,Wrist flexion stretch,কবজি সামনে বাঁকানোর স্ট্রেচ
+EX100,Wrist extension strengthening,কবজি পেছনে তোলার শক্তি ব্যায়াম
+EX101,Wrist flexion strengthening,কবজি সামনে বাঁকানোর শক্তি ব্যায়াম
+EX102,Forearm supination and pronation,হাতের তালু উপরে ও নিচে ঘোরানো
+EX103,Median nerve glides,মিডিয়ান স্নায়ুর গ্লাইড ব্যায়াম
+EX104,Tendon glides (series A and B),আঙুলের টেন্ডন গ্লাইড (সিরিজ এ ও বি)
+EX105,Finger marching,আঙুল দিয়ে মার্চ করা
+EX106,Overhead press (dumbbells),ডাম্বেল মাথার উপরে তোলা (ওভারহেড প্রেস)
+EX107,"Pelvic tilt (lying, small lift)",শুয়ে পেলভিক টিল্ট (কোমর সামান্য তোলা)
+EX108,Floor back extension (opposite arm and leg),উপুড় হয়ে উল্টো হাত-পা তোলা
+EX109,Chest and arm stretch (hands clasped behind back),পেছনে হাত জোড় করে বুক ও হাতের স্ট্রেচ
+EX110,Standing hamstring and calf stretch (hands on chair),চেয়ারে হাত রেখে হ্যামস্ট্রিং ও পায়ের ডিমের স্ট্রেচ
+EX111,"Neck, upper back and shoulder stretch (hands clasped in front)","সামনে হাত জোড় করে ঘাড়, পিঠ ও কাঁধের স্ট্রেচ"
+EX112,Hand grip (ball squeeze),বল চেপে মুঠির শক্তি
+EX113,Balance walk,ভারসাম্য রেখে হাঁটা
+EX114,Shoulder and upper arm stretch (towel),তোয়ালে দিয়ে কাঁধ ও বাহুর স্ট্রেচ
+EX115,Front arm raise,সামনে হাত তোলা
+EX116,Side arm raise,পাশে হাত তোলা
+EX117,Seated row with resistance band,বসে রেজিস্ট্যান্স ব্যান্ডে রো
+EX118,Chair dip,চেয়ার ডিপ
+EX119,Shoulder stretch (against a wall),দেয়ালে কাঁধের স্ট্রেচ
+EX120,Upper body stretch (wall walk),দেয়ালে আঙুল হাঁটিয়ে শরীরের উপরের অংশের স্ট্রেচ
+EX121,Seated forward bend (back stretch),বসে সামনে ঝোঁকা (পিঠের স্ট্রেচ)
+EX122,Hip stretch (lying knee drop),শুয়ে হাঁটু পাশে নামিয়ে নিতম্বের স্ট্রেচ
+EX123,Lower back stretch (knees to one side),হাঁটু এক পাশে নিয়ে কোমরের স্ট্রেচ
+EX124,March on the spot,এক জায়গায় দাঁড়িয়ে মার্চ
+EX125,Heel digs,গোড়ালি দিয়ে সামনে টোকা (হিল ডিগ)
+EX126,Knee lifts,হাঁটু তোলা
+EX127,Shoulder rolls,কাঁধ গোল করে ঘোরানো
+EX128,Buttock stretch (lying),শুয়ে নিতম্বের স্ট্রেচ
+EX129,Inner thigh stretch (sitting),বসে উরুর ভেতরের স্ট্রেচ
+EX130,Thigh stretch (lying on side),কাত হয়ে শুয়ে উরুর স্ট্রেচ
+EX131,Sideways bend (standing),দাঁড়িয়ে পাশে ঝোঁকা
+EX132,"Lumbar extension (lying face down, press-up)",উপুড় হয়ে হাতে ভর দিয়ে বুক তোলা (কোমর পেছনে বাঁকানো)
+EX133,Seated posture exercise (slump and sit tall),"বসার ভঙ্গির ব্যায়াম (কুঁজো হয়ে, তারপর সোজা হয়ে বসা)"
+EX134,Jumping rope,দড়ি লাফ
+EX137,Backward walking,পেছনের দিকে হাঁটা
+EX138,Wobble board balance,নড়বড়ে বোর্ডে ভারসাম্য (ওবল বোর্ড)
+EX139,Lat pulldown (machine),মেশিনে ল্যাট পুলডাউন
+EX140,Seated leg press (machine),মেশিনে বসে লেগ প্রেস
+EX141,Lying hamstring curl (machine),মেশিনে শুয়ে হ্যামস্ট্রিং কার্ল
+EX142,Seated chest press (machine),মেশিনে বসে চেস্ট প্রেস
+EX143,Seated row (machine),মেশিনে বসে রো
+EX144,Seated shoulder press (machine),মেশিনে বসে শোল্ডার প্রেস
+EX145,Triceps pushdown (cable),কেবলে ট্রাইসেপস পুশডাউন
+EX146,Barbell back squat,বারবেল ব্যাক স্কোয়াট
+EX147,Barbell deadlift,বারবেল ডেডলিফট
+EX148,Barbell bent-over row,ঝুঁকে বারবেল রো
+EX149,Barbell chest press (bench press),বারবেল বেঞ্চ প্রেস
+EX150,Goblet squat (dumbbell),ডাম্বেল দিয়ে গবলেট স্কোয়াট
+EX151,Farmer's carry (dumbbells),দুই হাতে ডাম্বেল নিয়ে হাঁটা (ফার্মার্স ক্যারি)
+EX152,Bulgarian split squat (dumbbell),ডাম্বেল দিয়ে বুলগেরিয়ান স্প্লিট স্কোয়াট
+EX153,Half Turkish get-up (kettlebell),কেটলবেল দিয়ে হাফ টার্কিশ গেট-আপ
+EX154,Kettlebell clean and press,কেটলবেল ক্লিন অ্যান্ড প্রেস
+EX155,Stability ball hamstring curl,স্ট্যাবিলিটি বলে হ্যামস্ট্রিং কার্ল
+EX156,Stability ball knee tuck,স্ট্যাবিলিটি বলে হাঁটু টেনে আনা
+EX157,Stability ball Russian twist,স্ট্যাবিলিটি বলে রাশিয়ান টুইস্ট
+EX158,Stability ball prone walkout,স্ট্যাবিলিটি বলে উপুড় হয়ে হাতে হেঁটে যাওয়া
+EX159,Mountain climbers,মাউন্টেন ক্লাইম্বার
+EX160,Bear crawl,বেয়ার ক্রল (হাত-পায়ে হামাগুড়ি)
+EX161,Cat-cow,ক্যাট-কাউ (হামাগুড়ি অবস্থায় পিঠ উঁচু-নিচু করা)
+EX162,Child's pose,চাইল্ড পোজ (হাঁটু গেড়ে সামনে ঝুঁকে বিশ্রাম)
+EX163,Kneeling hip-flexor stretch,হাঁটু গেড়ে হিপ ফ্লেক্সর স্ট্রেচ
+EX164,Bent-knee push-up,হাঁটুতে ভর দিয়ে পুশ-আপ
+EX188,Walking and turning (figure of eight),৮-এর মতো ঘুরে হাঁটা
+EX189,Tandem stance (heel-toe stand),এক পায়ের গোড়ালি অন্য পায়ের আঙুলে লাগিয়ে দাঁড়ানো
+EX190,Heel walking,গোড়ালিতে ভর দিয়ে হাঁটা
+EX191,Toe walking,পায়ের আঙুলে ভর দিয়ে হাঁটা
+EX192,Backward heel-toe walking,পেছনের দিকে গোড়ালি-আঙুল মিলিয়ে হাঁটা
+EX193,Standing toe raises,দাঁড়িয়ে পায়ের আঙুল তোলা
+EX194,Standing posture with 3 deep breaths,সোজা হয়ে দাঁড়িয়ে ৩ বার গভীর শ্বাস
+EX195,Neck retraction (chin tuck),থুতনি ভেতরে টানা (চিন টাক)
+EX196,Neck flexion stretch with hands behind the head,মাথার পেছনে হাত রেখে ঘাড় সামনে নামানোর স্ট্রেচ
+EX197,Thread the needle (thoracic rotation on all fours),থ্রেড দ্য নিডল (হামাগুড়ি অবস্থায় পিঠ মোচড়ানো)
+EX198,Isometric neck extension (hand-resisted),হাতের চাপের বিপরীতে ঘাড় পেছনে ঠেলা (আইসোমেট্রিক)
+EX199,Isometric neck flexion (hand-resisted),হাতের চাপের বিপরীতে ঘাড় সামনে ঠেলা (আইসোমেট্রিক)
+EX200,Isometric neck rotation (hand-resisted),হাতের চাপের বিপরীতে ঘাড় ঘোরানো (আইসোমেট্রিক)
+EX201,Isometric neck side bend (hand-resisted),হাতের চাপের বিপরীতে ঘাড় পাশে ঠেলা (আইসোমেট্রিক)
+EX202,Prone upper-trunk lift with shoulder-blade squeeze,উপুড় হয়ে কাঁধের হাড় চেপে বুক তোলা
+EX203,Prone W raise,উপুড় হয়ে W আকারে হাত তোলা
+EX204,Prone Y raise,উপুড় হয়ে Y আকারে হাত তোলা
+EX205,Supine neck curl (head lift),চিত হয়ে শুয়ে মাথা তোলা
+EX206,Weighted shoulder shrug,ওজন হাতে কাঁধ ঝাঁকানো (শ্রাগ)
+EX207,Standing back bend (lumbar extension),দাঁড়িয়ে পেছনে ঝোঁকা (কোমর পেছনে বাঁকানো)
+EX208,Supported single-arm row (household weight),ভর দিয়ে এক হাতে ঘরোয়া ওজনে রো
+EX209,Romanian deadlift (hip hinge with a pole or light weight),রোমানিয়ান ডেডলিফট (লাঠি বা হালকা ওজনে কোমর থেকে ঝোঁকা)
+EX210,Supine crossover rotation stretch (crucifix stretch),চিত হয়ে পা আড়াআড়ি নিয়ে মোচড়ানোর স্ট্রেচ
+EX211,"Glute bridge: lift on two legs, lower on one",গ্লুট ব্রিজ: দুই পায়ে তুলে এক পায়ে নামানো
+EX212,Standing wood chop (light weight),দাঁড়িয়ে হালকা ওজনে উড চপ (কাঠ কাটার ভঙ্গি)
+EX213,Elevated knee rolls (legs in tabletop),পা টেবিলের মতো তুলে হাঁটু দুই পাশে ঘোরানো
+EX214,Single-leg glute bridge,এক পায়ে গ্লুট ব্রিজ
+EX215,High plank (press-up position hold),হাই প্ল্যাঙ্ক (পুশ-আপ ভঙ্গিতে ধরে রাখা)
+EX216,Standing knee raise with opposite-arm curl,দাঁড়িয়ে হাঁটু তোলা ও উল্টো হাতে কার্ল
+EX217,Wood chop with lunge (weighted),ওজন নিয়ে লাঞ্জসহ উড চপ
+EX218,Seated knee flexion slide,বসে পা পিছলে হাঁটু ভাঁজ করা
+EX219,Bodyweight squat,শরীরের ভারে স্কোয়াট
+EX220,Banded sideways squat walk (glute walk),ব্যান্ড পরে স্কোয়াট ভঙ্গিতে পাশে হাঁটা
+EX221,Bridge with the lower legs on a chair (hip lift),চেয়ারে পা রেখে ব্রিজ (কোমর তোলা)
+EX222,Single-leg balance with clock toe taps,এক পায়ে দাঁড়িয়ে ঘড়ির কাঁটার মতো আঙুলে টোকা
+EX223,Single-leg chair squat,এক পায়ে চেয়ার স্কোয়াট
+EX224,Lateral step-down,ধাপ থেকে পাশে নামা (ল্যাটারাল স্টেপ-ডাউন)
+EX225,Walking lunge,হেঁটে হেঁটে লাঞ্জ
+EX226,Weighted step-up with knee lift,ওজন নিয়ে ধাপে উঠে হাঁটু তোলা
+EX227,Single-leg deadlift (household weight),ঘরোয়া ওজনে এক পায়ে ডেডলিফট
+EX228,Hop and stick,লাফিয়ে এক পায়ে স্থির হওয়া
+EX229,Bent-knee fallouts with soles together (lying),শুয়ে পায়ের পাতা মিলিয়ে হাঁটু দুই পাশে খোলা
+EX230,Standing hip-flexor stretch (front foot on a step),ধাপে সামনের পা রেখে হিপ ফ্লেক্সর স্ট্রেচ
+EX231,Standing inner-thigh stretch (side lunge stretch),দাঁড়িয়ে উরুর ভেতরের স্ট্রেচ (সাইড লাঞ্জ স্ট্রেচ)
+EX232,Side step-up,পাশ দিয়ে ধাপে ওঠা
+EX233,Single-leg stand with eyes closed,চোখ বন্ধ করে এক পায়ে দাঁড়ানো
+EX234,Side lunge,সাইড লাঞ্জ
+EX235,Jump squat,লাফিয়ে স্কোয়াট (জাম্প স্কোয়াট)
+EX236,Lateral jumps (single-leg landing),"পাশে লাফ, এক পায়ে নামা"
+EX237,Table slide (shoulder flexion),টেবিলে হাত পিছলে সামনে নেওয়া (কাঁধের ব্যায়াম)
+EX238,Forward-lean weight shift on a table,টেবিলে ভর দিয়ে সামনে ঝুঁকে ওজন সরানো
+EX239,Ceiling punch (lying on back),চিত হয়ে ছাদের দিকে ঘুষি
+EX240,Wall slide (forearms on the wall),দেয়ালে বাহু রেখে উপরে পিছলানো (ওয়াল স্লাইড)
+EX241,Weighted pass around the body,ওজন শরীরের চারপাশে হাতবদল
+EX242,Hands behind the head elbow opening (lying),শুয়ে মাথার পেছনে হাত রেখে কনুই খোলা
+EX243,Weighted shoulder flexion (lying on back),চিত হয়ে ওজন হাতে মাথার দিকে হাত তোলা
+EX244,Side-lying shoulder abduction (light weight),কাত হয়ে হালকা ওজনে হাত উপরে তোলা
+EX245,Side-lying uppercut,কাত হয়ে আপারকাট
+EX246,Kneeling forearm plank,হাঁটু ও বাহুতে ভর দিয়ে প্ল্যাঙ্ক
+EX247,Banded wall slide,ব্যান্ড দিয়ে ওয়াল স্লাইড
+EX248,"Side plank (forearm, feet stacked)","সাইড প্ল্যাঙ্ক (বাহুতে ভর, এক পা অন্য পায়ের উপর)"
+EX249,Plank shoulder taps,প্ল্যাঙ্কে কাঁধে টোকা
+EX250,Narrow-hand push-up on the knees (triceps push-up),হাঁটুতে ভর দিয়ে হাত কাছাকাছি রেখে পুশ-আপ (ট্রাইসেপস)
+EX251,Assisted elbow bend and straighten,সাহায্য নিয়ে কনুই ভাঁজ ও সোজা করা
+EX252,Lying triceps extension with a water bottle,শুয়ে পানির বোতল দিয়ে ট্রাইসেপস এক্সটেনশন
+EX253,Zottman curl,জটম্যান কার্ল
+EX254,Kettlebell swing (weighted swing),কেটলবেল সুইং
+EX255,Forward falls from kneeling,হাঁটু গেড়ে সামনে পড়ে হাতে ভর নেওয়া
+EX256,High-to-low plank (plank lifts),হাই থেকে লো প্ল্যাঙ্ক
+EX257,Thumb to fingertip touches (thumb opposition),বুড়ো আঙুল দিয়ে অন্য আঙুলের ডগা ছোঁয়া
+EX258,Palm-flat elbow lift (wrist extension stretch on a table),টেবিলে তালু রেখে কনুই তোলা (কবজির স্ট্রেচ)
+EX259,Towel wring (grip strengthening),তোয়ালে মোচড়ানো (মুঠির শক্তি)
+EX260,Clasped-hands wrist bend (flexion and extension),হাত জোড় করে কবজি সামনে ও পেছনে বাঁকানো
+EX261,Wrist side-to-side bend (radial and ulnar deviation),কবজি দুই পাশে বাঁকানো
+EX262,Putty pinch and spread,পুটি আঙুলে চেপে ধরা ও ছড়ানো
+EX263,Thumb circles,বুড়ো আঙুল গোল করে ঘোরানো
+EX264,O shape (fingertips to thumb),আঙুলের ডগা বুড়ো আঙুলে মিলিয়ে O বানানো
+EX265,Finger lifts on a table,টেবিলে আঙুল একে একে তোলা
+EX266,Finger spread on a table (finger stretch),টেবিলে আঙুল ছড়ানো (আঙুলের স্ট্রেচ)
+EX267,Thumb and single-finger bends,বুড়ো আঙুল ও একেকটি আঙুল ভাঁজ করা
+EX268,Pursed-lip breathing,ঠোঁট সরু করে শ্বাস ছাড়া
+EX269,Rectangular breathing,আয়তাকার শ্বাস (চার ধাপে শ্বাস)
+EX270,Diaphragmatic (belly) breathing,পেট দিয়ে শ্বাস (ডায়াফ্রাম শ্বাস)
+EX271,Ankle circles,গোড়ালি গোল করে ঘোরানো
+EX272,Seated foot inversion and eversion,বসে পায়ের পাতা ভেতরে ও বাইরে ঘোরানো
+EX273,Rise and rock (toes to heels),পায়ের আঙুল থেকে গোড়ালিতে দোলা
+EX274,Tandem stance with eyes closed,চোখ বন্ধ করে গোড়ালি-আঙুল মিলিয়ে দাঁড়ানো
+EX275,Isometric ankle eversion (pushing out against a wall),দেয়ালে পায়ের বাইরের দিক ঠেলা (আইসোমেট্রিক)
+EX276,Isometric ankle inversion (pushing in against a table leg),টেবিলের পায়ায় পায়ের ভেতরের দিক ঠেলা (আইসোমেট্রিক)
+EX277,Ankle eversion with a resistance band,ব্যান্ড দিয়ে পায়ের পাতা বাইরে ঘোরানো
+EX278,Ankle inversion with a resistance band,ব্যান্ড দিয়ে পায়ের পাতা ভেতরে ঘোরানো
+EX279,Tibialis posterior band slide,ব্যান্ড দিয়ে টিবিয়ালিস পোস্টেরিয়র স্লাইড
+EX280,Weighted seated soleus raise (forefoot on a step),বসে ওজন নিয়ে ধাপে পায়ের সামনের অংশ রেখে গোড়ালি তোলা
+EX281,Calf raise off the edge of a step (two legs),ধাপের কিনারায় দুই পায়ে গোড়ালি তোলা
+EX282,Single-leg calf raise off a step,ধাপের কিনারায় এক পায়ে গোড়ালি তোলা
+EX283,Deep abdominal contraction after childbirth (transversus),প্রসবের পর পেটের গভীর পেশি টেনে রাখা
+EX284,One-leg stretch after childbirth (heel slide with abdominal hold),প্রসবের পর পেট ধরে রেখে এক পা পিছলে সোজা করা
+EX285,Alternate knee bends after childbirth (knee float),প্রসবের পর পালা করে হাঁটু তোলা
+EX286,The Knack (pelvic floor squeeze before effort),দ্য ন্যাক (কাশি বা ভার তোলার আগে পেলভিক ফ্লোর চেপে ধরা)
+EX287,Standing pelvic tilt against a wall,দেয়ালে পিঠ রেখে পেলভিক টিল্ট
+EX288,Stomach-strengthening exercise on all fours (box position),হামাগুড়ি অবস্থায় পেট শক্ত করার ব্যায়াম
+EX289,Kneeling back stretch over a chair or ball,হাঁটু গেড়ে চেয়ার বা বলের উপর ঝুঁকে পিঠের স্ট্রেচ
+EX290,Side-lying heel press into a wall (leg wall press),কাত হয়ে দেয়ালে গোড়ালি চেপে ধরা
+EX291,Seated knee squeeze and press-out (isometric hip adduction and abduction),বসে হাঁটু চেপে ধরা ও বাইরে ঠেলা (আইসোমেট্রিক)
+EX292,Progressive muscle relaxation,ধাপে ধাপে পেশি শিথিল করা
+EX293,Raised-leg hamstring stretch (foot on a chair),চেয়ারে পা তুলে হ্যামস্ট্রিং স্ট্রেচ
+EX294,Stomach tone (lying face down),উপুড় হয়ে পেট শক্ত করা
+EX295,Deep stomach muscle tone on all fours,হামাগুড়ি অবস্থায় পেটের গভীর পেশি শক্ত করা
+EX296,Deep lunge hold (lifting the back knee),গভীর লাঞ্জে থাকা (পেছনের হাঁটু তুলে)
+EX297,Standing roll-down (lumbar flexion),দাঁড়িয়ে ধীরে সামনে গড়িয়ে নামা (কোমর সামনে বাঁকানো)
+EX298,Double knee hug (both knees to chest),দুই হাঁটু বুকে জড়িয়ে ধরা
+EX309,Elliptical trainer,এলিপটিক্যাল ট্রেইনার
+EX310,Rowing machine,রোয়িং মেশিন
+EX311,Stair climber machine,সিঁড়ি চড়ার মেশিন
+EX312,Low-impact aerobic dance,কম ঝাঁকুনির অ্যারোবিক নাচ
+EX317,Arm ergometer (hand bike),হাতে চালানো সাইকেল (আর্ম আর্গোমিটার)
+EX320,"Shuttle running (forward, backward and sideways)","শাটল দৌড় (সামনে, পেছনে ও পাশে)"
+EX325,Hiking (fields and hillsides),মাঠ ও পাহাড়ি পথে হাঁটা (হাইকিং)
+EX326,Treadmill walking,ট্রেডমিলে হাঁটা
+EX328,Jog-walk intervals,পালা করে জগিং ও হাঁটা
+EX329,Jogging on the spot,এক জায়গায় দাঁড়িয়ে জগিং
+EX335,Quadriceps set (thigh tightening),উরুর সামনের পেশি শক্ত করা (কোয়াড্রিসেপস সেট)
+EX336,Bed-supported knee bend (heel slide),বিছানায় গোড়ালি পিছলে হাঁটু ভাঁজ করা
+EX337,Hip abduction slide (lying on back),চিত হয়ে পা পাশে পিছলে নেওয়া
+EX338,Standing knee raise (holding a support),কিছু ধরে দাঁড়িয়ে হাঁটু তোলা
+EX339,Standing hip flexion with a resistance band,দাঁড়িয়ে ব্যান্ড দিয়ে পা সামনে তোলা
+EX340,Standing hip abduction with a resistance band,দাঁড়িয়ে ব্যান্ড দিয়ে পা পাশে তোলা
+EX341,Standing hip extension with a resistance band,দাঁড়িয়ে ব্যান্ড দিয়ে পা পেছনে নেওয়া
+EX342,Hamstring set (heel dig),গোড়ালি চেপে হ্যামস্ট্রিং শক্ত করা
+EX343,"Terminal knee extension, lying (short-arc quadriceps)",শুয়ে হাঁটুর নিচে গোল কিছু রেখে পা সোজা করা (শর্ট-আর্ক কোয়াড্রিসেপস)
+EX344,Hamstring stretch at a wall (lying in a doorway),দরজার পাশে শুয়ে দেয়ালে পা তুলে হ্যামস্ট্রিং স্ট্রেচ
+EX345,Assisted shoulder forward elevation (clasped hands),হাত জোড় করে সাহায্য নিয়ে হাত সামনে তোলা
+EX346,Isometric shoulder extension (arms pressed back into a wall),দেয়ালে হাত পেছনে চেপে ধরা (আইসোমেট্রিক)
+EX347,Isometric shoulder external rotation (back of the hand into a wall),দেয়ালে হাতের পিঠ চেপে ধরা (আইসোমেট্রিক)
+EX348,Isometric shoulder internal rotation (palm into a door frame),দরজার চৌকাঠে তালু চেপে ধরা (আইসোমেট্রিক)
+EX349,Isometric shoulder adduction (pillow squeeze),বগলে বালিশ চেপে ধরা (আইসোমেট্রিক)
+EX350,Isometric shoulder abduction (arm pushed out against a chair back),চেয়ারের পিঠে হাত বাইরে ঠেলা (আইসোমেট্রিক)
+EX351,Hands behind the head and behind the back (arm lifts),মাথার পেছনে ও পিঠের পেছনে হাত নেওয়া
+EX352,Shoulder blade squeeze (standing),দাঁড়িয়ে কাঁধের হাড় পেছনে চেপে ধরা
+EX353,Resistance band stretch for the shoulders (both arms),দুই হাতে ব্যান্ড দিয়ে কাঁধের স্ট্রেচ
+EX354,Leg cross (isometric thigh press),পা আড়াআড়ি রেখে উরু চেপে ধরা (আইসোমেট্রিক)
+EX355,Seated side stretch (arm overhead),বসে মাথার উপর হাত নিয়ে পাশে স্ট্রেচ
+EX356,Seated opposite arm and leg raise,বসে উল্টো হাত ও পা তোলা
+EX357,Pelvic floor muscle exercises for men,পুরুষদের পেলভিক ফ্লোর পেশির ব্যায়াম
+EX358,Dumbbell chest press (bench),বেঞ্চে ডাম্বেল চেস্ট প্রেস
+EX359,Incline dumbbell chest press,হেলানো বেঞ্চে ডাম্বেল চেস্ট প্রেস
+EX360,Lying dumbbell chest fly,শুয়ে ডাম্বেল চেস্ট ফ্লাই
+EX361,Lying dumbbell pullover,শুয়ে ডাম্বেল পুলওভার
+EX362,Standing cable chest fly,দাঁড়িয়ে কেবল চেস্ট ফ্লাই
+EX363,Stability ball push-up,স্ট্যাবিলিটি বলে পুশ-আপ
+EX364,Hammer curl,হ্যামার কার্ল
+EX365,Barbell biceps curl,বারবেল বাইসেপস কার্ল
+EX366,Standing biceps curl with a resistance band,দাঁড়িয়ে ব্যান্ড দিয়ে বাইসেপস কার্ল
+EX367,Triceps kickback,ট্রাইসেপস কিকব্যাক
+EX368,Lying barbell triceps extension,শুয়ে বারবেল ট্রাইসেপস এক্সটেনশন
+EX369,Overhead triceps stretch,মাথার উপর হাত নিয়ে ট্রাইসেপস স্ট্রেচ
+EX370,Seated bent-knee biceps stretch,বসে হাঁটু ভাঁজ রেখে বাইসেপস স্ট্রেচ
+EX371,Incline reverse fly (dumbbells),হেলানো বেঞ্চে ডাম্বেল রিভার্স ফ্লাই
+EX372,Standing cable reverse fly,দাঁড়িয়ে কেবল রিভার্স ফ্লাই
+EX373,Cable high row (rope to the shoulders),কেবল হাই রো (দড়ি কাঁধ পর্যন্ত টানা)
+EX374,Straight-arm cable pressdown,সোজা হাতে কেবল প্রেসডাউন
+EX375,90-degree lat stretch (hands on a table),টেবিলে হাত রেখে ৯০ ডিগ্রিতে ঝুঁকে ল্যাট স্ট্রেচ
+EX376,Lateral shoulder raise (machine),মেশিনে পাশে হাত তোলা
+EX377,Diagonal raise (dumbbell),ডাম্বেল কোনাকুনি তোলা
+EX378,Kettlebell halo,কেটলবেল হ্যালো (মাথার চারপাশে ঘোরানো)
+EX379,Supine snow angel (wipers),চিত হয়ে স্নো অ্যাঞ্জেল (হাত-পা মেঝেতে ছড়ানো ও গোটানো)
+EX380,Dead bug,ডেড বাগ (চিত হয়ে উল্টো হাত-পা নামানো)
+EX381,Bicycle crunch,বাইসাইকেল ক্রাঞ্চ
+EX382,Reverse crunch,রিভার্স ক্রাঞ্চ
+EX383,V-up progression (seated leg lifts),ভি-আপের প্রস্তুতি (বসে পা তোলা)
+EX384,Standing anti-rotation press (cable),দাঁড়িয়ে কেবলে অ্যান্টি-রোটেশন প্রেস
+EX385,Seated medicine ball trunk rotation,বসে মেডিসিন বল নিয়ে শরীর ঘোরানো
+EX386,Medicine ball overhead slam,মেডিসিন বল মাথার উপর থেকে মেঝেতে আছড়ানো
+EX387,Stability ball pike,স্ট্যাবিলিটি বলে পাইক
+EX388,Standing cable trunk rotation,দাঁড়িয়ে কেবলে শরীর ঘোরানো
+EX389,Half-kneeling hay baler (medicine ball),এক হাঁটু গেড়ে মেডিসিন বল কোনাকুনি তোলা (হে বেলার)
+EX390,Quadruped bent-knee hip extension,হামাগুড়ি অবস্থায় হাঁটু ভাঁজ রেখে পা পেছনে তোলা
+EX391,Fire hydrant (quadruped hip abduction),ফায়ার হাইড্র্যান্ট (হামাগুড়ি অবস্থায় পা পাশে তোলা)
+EX392,Glute press (machine),মেশিনে গ্লুট প্রেস
+EX393,Standing cable hip adduction,দাঁড়িয়ে কেবলে পা ভেতরে টানা
+EX394,Stability ball glute bridge (feet on the ball),বলের উপর পা রেখে গ্লুট ব্রিজ
+EX396,Standing gate openers (dynamic hip mobility),দাঁড়িয়ে গেট ওপেনার (হাঁটু তুলে পাশে ঘোরানো)
+EX397,Pigeon-style hip stretch from a plank (plank with knee drag),প্ল্যাঙ্ক থেকে পিজন-ধাঁচের নিতম্বের স্ট্রেচ
+EX398,Barbell forward lunge,বারবেল নিয়ে সামনে লাঞ্জ
+EX399,Barbell reverse lunge,বারবেল নিয়ে পেছনে লাঞ্জ
+EX400,Modified hurdler's stretch (seated single-leg hamstring stretch),বসে এক পায়ের হ্যামস্ট্রিং স্ট্রেচ (হার্ডলার্স স্ট্রেচের সহজ রূপ)
+EX401,Prone hamstring curl with a band or cable,উপুড় হয়ে ব্যান্ড বা কেবলে হ্যামস্ট্রিং কার্ল
+EX402,Stability ball wall squat,দেয়ালে বল রেখে স্কোয়াট
+EX403,Calf raise (machine),মেশিনে গোড়ালি তোলা (কাফ রেইজ)
+EX404,Standing ankle mobilization (leg swings at a wall),দেয়াল ধরে পা দুলিয়ে গোড়ালি সচল করা
+EX405,Superman (prone arm and leg lift),সুপারম্যান (উপুড় হয়ে হাত-পা তোলা)
+EX406,Tuck jump,হাঁটু বুকে টেনে লাফ (টাক জাম্প)
+EX407,Inchworm,ইঞ্চওয়ার্ম (ঝুঁকে হাতে হেঁটে প্ল্যাঙ্কে যাওয়া)
+EX408,Squat to overhead press (dumbbell thruster),স্কোয়াট থেকে ডাম্বেল মাথার উপরে তোলা (থ্রাস্টার)
+EX409,Suitcase carry (one-sided carry),এক হাতে ওজন নিয়ে হাঁটা (স্যুটকেস ক্যারি)
+EX410,Renegade row,রেনেগেড রো
+EX412,Cycled split-squat jump (jumping lunge),লাফিয়ে পা বদলানো লাঞ্জ (জাম্পিং লাঞ্জ)
+EX413,Kettlebell low windmill,কেটলবেল লো উইন্ডমিল
+EX414,Squat to row (cable),কেবলে স্কোয়াট থেকে রো
+EX415,Split squat (holding a worktop),টেবিল বা তাক ধরে স্প্লিট স্কোয়াট
+EX416,Seated forward punches,বসে সামনে ঘুষি
+EX417,Seated upright row,বসে আপরাইট রো
+EX418,Incline press-up on a worktop or table,টেবিল বা তাকে হাত রেখে হেলানো পুশ-আপ
+EX419,Jumping jacks (star jumps),জাম্পিং জ্যাক
+EX420,Standing forward punches (arm cardio),দাঁড়িয়ে সামনে ঘুষি (হাতের কার্ডিও)
+EX421,High knees,হাঁটু উঁচু করে জগিং (হাই নিজ)
+EX422,Wrist circles,কবজি গোল করে ঘোরানো
+EX423,Seated knee hug,বসে হাঁটু জড়িয়ে ধরা
+EX424,Seated hip circles,বসে কোমর গোল করে ঘোরানো
+EX425,Seated cross-body overhead press,বসে কোনাকুনি মাথার উপরে হাত ঠেলা
+EX426,Single-leg abdominal press,এক পা তুলে হাত দিয়ে হাঁটু ঠেলা (অ্যাবডোমিনাল প্রেস)
+EX427,Double-leg abdominal press,দুই পা তুলে হাত দিয়ে হাঁটু ঠেলা (অ্যাবডোমিনাল প্রেস)
+EX428,Modified plank with arm or leg lift,সহজ প্ল্যাঙ্কে হাত বা পা তোলা
+EX429,"Steeples (palms together, arms open)",দুই তালু মিলিয়ে হাত খোলা (স্টিপল)
+EX430,Supported reverse lunge (holding a chair),চেয়ার ধরে পেছনে লাঞ্জ
+EX431,Seated walking and running (arms and legs),বসে হাত-পা দিয়ে হাঁটা ও দৌড়ের ভঙ্গি
+EX432,Butt kicks (heel flicks),গোড়ালি দিয়ে নিতম্বে টোকা (বাট কিক)
+EX433,Burpees,বারপি
+EX434,Squat to tiptoe (squat with a heel raise),স্কোয়াট থেকে উঠে পায়ের আঙুলে ভর দেওয়া
+EX435,High leg kicks with opposite-hand reach,পা উঁচুতে ছুড়ে উল্টো হাতে ছোঁয়া
+EX436,Standing waist twist,দাঁড়িয়ে কোমর মোচড়ানো
+EX437,Weight shifts (side to side),এক পাশ থেকে অন্য পাশে ভর সরানো
+EX438,Single-leg balance with biceps curl,এক পায়ে দাঁড়িয়ে বাইসেপস কার্ল
+EX439,Side taps (side step-outs),পাশে পা বাড়িয়ে টোকা
+EX440,Shuttle walk around two chairs,দুই চেয়ারের চারপাশে ঘুরে হাঁটা
+EX441,Knee-to-wall ankle mobility,দেয়ালে হাঁটু ছুঁইয়ে গোড়ালি সচল করা
+EX442,Seated side lean with foot lift,বসে পাশে হেলে পা তোলা
+EX443,Standing balance with eyes closed (arms crossed),চোখ বন্ধ করে হাত আড়াআড়ি রেখে দাঁড়ানো
+EX444,Standing turn to touch the wall,দাঁড়িয়ে ঘুরে দেয়াল ছোঁয়া
+EX445,Seated reach up and pull down,বসে উপরে হাত বাড়িয়ে নিচে টানা
+EX446,Seated cycling (knees to chest),বসে সাইকেল চালানোর ভঙ্গি (হাঁটু বুকের দিকে)
+EX447,Wall scapular push-up,দেয়ালে কাঁধের হাড়ের পুশ-আপ
+EX448,Seated back extension (lean forward and sit tall),বসে সামনে ঝুঁকে আবার সোজা হওয়া
+EX449,Seated march with opposite knee tap,বসে মার্চ করে উল্টো হাঁটুতে টোকা
+EX450,Levator scapulae stretch (seated),বসে ঘাড় ও কাঁধের পেশির স্ট্রেচ (লেভেটর স্ক্যাপুলি)
+EX451,Prone chin nod (swan dive level 1),উপুড় হয়ে থুতনি নামানো (সোয়ান ডাইভ ধাপ ১)
+EX452,Open book (side-lying upper-back rotation),ওপেন বুক (কাত হয়ে পিঠের উপরের অংশ ঘোরানো)
+EX453,Seated chest opener (hands behind the head),বসে মাথার পেছনে হাত রেখে বুক খোলা
+EX454,Doorway chest stretch,দরজার চৌকাঠে বুকের স্ট্রেচ
+EX455,Corner chest stretch (both arms),ঘরের কোণে দুই হাতে বুকের স্ট্রেচ
+EX456,Scalene stretch (seated),বসে ঘাড়ের পাশের পেশির স্ট্রেচ (স্ক্যালিন)
+EX457,Seated neck extension (looking up),বসে উপরে তাকিয়ে ঘাড় পেছনে নেওয়া
+EX458,Seated neck bend forward (chin toward chest),বসে থুতনি বুকের দিকে নামানো
+EX459,Sitting plantar fascia stretch,বসে পায়ের তলার স্ট্রেচ (প্ল্যান্টার ফাসিয়া)
+EX460,Toe spread,পায়ের আঙুল ছড়ানো
+EX461,Single-leg balance on a cushion,কুশনের উপর এক পায়ে ভারসাম্য
+EX462,Sciatic nerve slider (seated),বসে সায়াটিক স্নায়ুর স্লাইডার
+EX463,Seated push-up (chair push-down),বসে চেয়ারে হাত চেপে শরীর তোলা
+EX464,Seated pillow press (overhead),বসে বালিশ মাথার উপরে চেপে তোলা
+EX465,Reaching across the body (seated),বসে শরীরের উল্টো দিকে হাত বাড়ানো
+EX466,Glute bridge march,গ্লুট ব্রিজে মার্চ
+EX467,Glute bridge with a resistance band,ব্যান্ড দিয়ে গ্লুট ব্রিজ
+EX468,Bent-over row with a resistance band,ঝুঁকে ব্যান্ড দিয়ে রো
+EX469,Squat with a resistance band,ব্যান্ড দিয়ে স্কোয়াট

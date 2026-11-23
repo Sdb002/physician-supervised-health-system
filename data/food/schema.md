@@ -16,8 +16,18 @@ boiled (without salt)", are rows of their own).
 >   F089/F124 and IFCT's all-varieties mean F288 cover those foods — so the ids
 >   have gaps.
 > - Blank (not reported) and trace values are stored as 0: a food earns no
->   credit for an unmeasured nutrient. The source has no folate column, so
->   `folate_ug` is 0 for every row.
+>   credit for an unmeasured nutrient.
+> - `folate_ug` (since engine 0.16.0) is the folate the row's own table
+>   reports under the row's own code, from `raw/folate_sources.csv` (written
+>   by `scripts/extract_folate.py`): FCTB 2013's "Folate" column (296 of its
+>   381 foods report one), IFCT 2017's total folates, and USDA SR28's folate
+>   DFE for the 23 USDA rows. The compiled file had left the column out. No
+>   value is borrowed from another food, so 416 rows have folate above 0
+>   (289 of the 400 `bangladeshi` foods). FCTB and IFCT give total food
+>   folate, the same number in ug DFE for a food without added folic acid
+>   (IOM 1998). The IFCT values were read from the `ifct2017` npm package
+>   (2.1.2); its iron, calcium, potassium, sodium, vitamin C, protein and
+>   water agree with the compiled file in all 2,058 cells the two share.
 > - `name_bn` is Bangla script for 406 rows and Roman transliteration for 102;
 >   164 rows (mostly IFCT) have no Bangla name and the UI falls back to English.
 >
@@ -27,14 +37,19 @@ boiled (without salt)", are rows of their own).
 ## Corrections applied by the converter
 
 Each fixes a source value that is demonstrably wrong. Every changed cell is
-listed, with its rule and evidence, in **`corrections_log.csv`** (145 cells).
+listed, with its rule and evidence, in **`corrections_log.csv`** (165 cells).
 
 1. **Wrong-food gap fills reverted** to "not reported". The source filled some
    FCTB gaps from IFCT rows of a *different* food: amaranth stem from amaranth
    seed (iron 9.33 mg in a 92%-water stem), amaranth leaves from amaranth seed,
    drumstick pods from drumstick leaves (vitamin A 17,542 µg — it put 15,352 µg
    RAE per serving into Drumstick Curry), boiled cowpea pods from dried cowpea
-   seed, dried lotus seeds from lotus root.
+   seed, dried lotus seeds from lotus root. Since engine 0.16.0 also dried
+   fesha (F412, *Setipinna phasa*, 10% water), whose minerals came from IFCT's
+   fresh Indian anchovy (P003, *Stolephorus indicus*, 78% water: calcium 37 mg
+   in a whole dried fish, sodium 212 mg), and bel (F408, *Aegle marmelos*),
+   whose vitamins came from IFCT's "Wood apple" E067, which is kodbel
+   (*Limonia acidissima*): the English names were matched, not the species.
 2. **IFCT vitamin A stored as β-carotene** (93 rows). For every IFCT plant row
    the source's "Vit A (µg RAE)" equals its β-carotene-equivalent column — the
    ÷12 retinol-activity conversion was never applied; for 73 rows the stored
@@ -56,6 +71,29 @@ listed, with its rule and evidence, in **`corrections_log.csv`** (145 cells).
    Five USDA dried herbs (marjoram, oregano, rosemary, sage, thyme) have no
    macros in the source and stay at 0 kcal; the ranking treats an item with
    no recorded energy as having no density score.
+6. **The same species at the row's own water content** (engine 0.16.0):
+   value × (100 − water of the row) / (100 − water of the donor), the
+   dry-matter conversion of the FAO/INFOODS Guidelines for Converting Units,
+   Denominators and Expressions (v1.0, 2012). Drying removes water, not
+   minerals, so dried fesha (F412) takes fresh fesha's minerals (F413, FCTB
+   09_0002) and dried silver pomfret (F523, which had no minerals at all, so
+   the salt ration counted no sodium in Dried Pomfret Bhuna) takes those of
+   fresh silver pomfret without bones (F524, 09_0052): dried fesha sodium
+   182 mg and calcium 1,609 mg; dried pomfret sodium 504 mg, which makes it
+   `high_sodium`. FCTB's own ash is the check that its dried samples were
+   not salted: fresh fesha's 3.0 g at 74.8% water comes to 10.7 g at 10.3%,
+   beside the 11.9 g measured (at most about 1 g of salt per 100 g), and
+   fresh pomfret's to 5.0 g beside the 3.8 g measured. Salted shutki would
+   carry far more sodium than these rows. Bel (F408) takes the vitamins A and
+   C of IFCT's bael fruit (E008, the same species). Dried giant sea perch
+   (F457) and dried minnow (F493) stay without minerals: FCTB's fresh rows
+   are boneless or have none.
+
+**Checked and left alone:** FCTB names *Limonia acidissima* (কদবেল) "Elephant
+apple" (F361) and *Aegle marmelos* (বেল) "Wood apple" (F408), as Bangladeshi
+English does; elsewhere "wood apple" usually means *Limonia*. The Bangla
+names match each row's scientific name, so they are not swapped; that
+English name is how IFCT's kodbel came to fill bel's vitamins (correction 1).
 
 *History:* versions v0.1–v0.3 (2026-07) held 250 foods from an earlier
 FCT-BD 2013 export, including a manual iron/calcium fix for chicken breast and
@@ -77,7 +115,7 @@ spinach. That dataset was retired on 2026-10-08; the fix is now correction 4.
 | `iron_mg` | float | mg | Iron. |
 | `calcium_mg` | float | mg | Calcium. |
 | `zinc_mg` | float | mg | Zinc. |
-| `folate_ug` | float | µg | Folate (DFE) — not in the source, 0 for every row. |
+| `folate_ug` | float | µg | Folate, from the row's own table (see above): total food folate, µg DFE for foods without added folic acid; 0 where not reported. |
 | `vit_a_ug` | float | µg RAE | Vitamin A. |
 | `vit_c_mg` | float | mg | Vitamin C. |
 | `sodium_mg` | float | mg | Sodium. |

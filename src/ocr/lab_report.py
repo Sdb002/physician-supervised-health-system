@@ -20,6 +20,16 @@ each seen on real slips or on the test images in tests/test_ocr.py:
   180.16 g/mol). A haemoglobin over 25 is g/L and is divided by 10.
 - Plausibility. A value outside the range a living patient can have is
   dropped with a note rather than entered.
+- Since engine 0.15.0 also HbA1c, serum creatinine, eGFR, serum potassium
+  and the lipid profile (total, LDL and HDL cholesterol, triglycerides),
+  under the same rules (see _OTHER_LABS): a label of its own, look-alikes
+  excluded (urine creatinine, creatine kinase, LDL/HDL ratio, VLDL,
+  non-HDL, the estimated average glucose under an HbA1c), a reference range
+  or a bound (eGFR ">60") never read as the result. A unit printed in the
+  row decides the conversion (cholesterol mmol/L x 38.67, triglycerides
+  x 88.57, creatinine µmol/L / 88.4); without one, only a value that cannot
+  be in mg/dL is converted, and the note says so. An HbA1c over 20 (the
+  IFCC mmol/mol) is left out, not converted.
 
 Everything found, converted or dropped is said in `notes`, which the intake
 form shows next to the values the physician must confirm.
@@ -40,7 +50,21 @@ PLAUSIBLE = {
     "hemoglobin": (3.0, 25.0),  # g/dL
     "systolic_bp": (60.0, 260.0),  # mmHg
     "diastolic_bp": (30.0, 160.0),
+    "hba1c": (3.0, 20.0),  # %
+    "creatinine": (0.1, 25.0),  # mg/dL
+    "egfr": (1.0, 200.0),  # mL/min/1.73 m2
+    "potassium": (1.5, 10.0),  # mmol/L
+    "total_cholesterol": (40.0, 1000.0),  # mg/dL
+    "ldl_cholesterol": (10.0, 600.0),
+    "hdl_cholesterol": (5.0, 200.0),
+    "triglycerides": (10.0, 5000.0),
 }
+
+# mg/dL in 1 mmol/L: cholesterol (386.65 g/mol) and triglycerides (as
+# triolein, 885.7 g/mol); µmol/L in 1 mg/dL of creatinine (113.12 g/mol)
+CHOLESTEROL_MG_PER_MMOL = 38.67
+TRIGLYCERIDE_MG_PER_MMOL = 88.57
+CREATININE_UMOL_PER_MG = 88.4
 
 
 @dataclass(frozen=True)
@@ -57,6 +81,14 @@ class LabReading:
     systolic_bp: float | None = None  # mmHg
     diastolic_bp: float | None = None
     hemoglobin: float | None = None  # g/dL
+    hba1c: float | None = None  # %
+    creatinine: float | None = None  # mg/dL
+    egfr: float | None = None  # mL/min/1.73 m2
+    potassium: float | None = None  # mmol/L
+    total_cholesterol: float | None = None  # mg/dL
+    ldl_cholesterol: float | None = None
+    hdl_cholesterol: float | None = None
+    triglycerides: float | None = None
     notes: list[str] = field(default_factory=list)
 
 
@@ -121,12 +153,14 @@ _PERCENT_AFTER = re.compile(r"\s*%")
 # which is not a thousands group (7,800 and the Indian 2,45,000 stay)
 _DOUBLED_DOT = re.compile(r"(?<=\d)\.{2,}(?=\d)")
 _DECIMAL_COMMA = re.compile(r"(?<=\d),(?=\d{1,2}(?![\d,]))")
+# the body-surface unit of an eGFR ("mL/min/1.73 m2"): no result in it
+_PER_BSA = re.compile(r"1\.73\s*m\s*(?:2|²)?", re.IGNORECASE)
 
 
 def _numbers_only(text: str) -> str:
     """The text with reference ranges and bounds blanked out and the
     reader's slips inside numbers mended."""
-    text = _DECIMAL_COMMA.sub(".", _DOUBLED_DOT.sub(".", text))
+    text = _DECIMAL_COMMA.sub(".", _DOUBLED_DOT.sub(".", _PER_BSA.sub(" ", text)))
     return _BOUND.sub(" ", _RANGE.sub(" ", text))
 
 
@@ -309,6 +343,98 @@ def _blood_pressure(rows: list[list[_Cell]], reading: LabReading) -> None:
             return
 
 
+@dataclass(frozen=True)
+class _Lab:
+    """How to find one more test on a slip."""
+    key: str
+    name: str  # as the notes say it
+    label: re.Pattern
+    not_label: re.Pattern | None
+    unit: str  # the form's unit
+    # (pattern for a unit printed in the row, factor to the form's unit,
+    #  the printed unit's name); and the value below/above which an unprinted
+    #  unit can only be that one
+    alt_unit: tuple[re.Pattern, float, str] | None = None
+    alt_if_below: float | None = None
+    alt_if_above: float | None = None
+    percent_ok: bool = False
+
+
+_MMOL = re.compile(r"mmol", re.IGNORECASE)
+_UMOL = re.compile(r"[µu]\s*mol|micro\s*mol", re.IGNORECASE)
+_LIPID_RATIO = r"ratio|/\s*hdl|hdl\s*/|\bnon[- ]?hdl\b|\bvldl\b"
+
+_OTHER_LABS = (
+    _Lab("hba1c", "HbA1c",
+         re.compile(r"\bhb\s?" + _A1C + r"|\b" + _A1C + r"|glyc(?:at|osyl)ated\s*ha?emoglobin",
+                    re.IGNORECASE),
+         re.compile(r"average\s*glucose|\beag\b|mmol\s*/\s*mol", re.IGNORECASE), "%",
+         percent_ok=True),
+    _Lab("creatinine", "Creatinine",
+         re.compile(r"creatinine|\bs\.?\s?creat\b", re.IGNORECASE),
+         re.compile(r"urin|clearance|ratio|albumin|\bacr\b|kinase|\bcpk\b|\bck\b|egfr|gfr",
+                    re.IGNORECASE),
+         "mg/dL", alt_unit=(_UMOL, 1 / CREATININE_UMOL_PER_MG, "µmol/L")),
+    _Lab("egfr", "eGFR",
+         re.compile(r"\begfr\b|estimated\s*gfr|glomerular\s*filtration", re.IGNORECASE),
+         re.compile(r"cystatin", re.IGNORECASE), "mL/min/1.73 m²"),
+    _Lab("potassium", "Potassium",
+         re.compile(r"\bpotassium\b|\bserum\s*k\b|\bk\s*\+", re.IGNORECASE),
+         re.compile(r"urin|24\s*h", re.IGNORECASE), "mmol/L"),
+    _Lab("total_cholesterol", "Total cholesterol",
+         re.compile(r"total\s*cholesterol|cholesterol[,\s]*total|\bs\.?\s?cholesterol\b|"
+                    r"\bt\.?\s?chol", re.IGNORECASE),
+         re.compile(r"\bhdl\b|\bldl\b|" + _LIPID_RATIO, re.IGNORECASE), "mg/dL",
+         alt_unit=(_MMOL, CHOLESTEROL_MG_PER_MMOL, "mmol/L"), alt_if_below=20),
+    _Lab("ldl_cholesterol", "LDL cholesterol",
+         re.compile(r"\bldl\b|low[- ]density", re.IGNORECASE),
+         re.compile(_LIPID_RATIO, re.IGNORECASE), "mg/dL",
+         alt_unit=(_MMOL, CHOLESTEROL_MG_PER_MMOL, "mmol/L"), alt_if_below=15),
+    _Lab("hdl_cholesterol", "HDL cholesterol",
+         re.compile(r"\bhdl\b|high[- ]density", re.IGNORECASE),
+         re.compile(_LIPID_RATIO, re.IGNORECASE), "mg/dL",
+         alt_unit=(_MMOL, CHOLESTEROL_MG_PER_MMOL, "mmol/L"), alt_if_below=5),
+    _Lab("triglycerides", "Triglycerides",
+         re.compile(r"triglycerides?|\btg\b|\btag\b", re.IGNORECASE),
+         re.compile(_LIPID_RATIO, re.IGNORECASE), "mg/dL",
+         alt_unit=(_MMOL, TRIGLYCERIDE_MG_PER_MMOL, "mmol/L"), alt_if_below=20),
+)
+
+
+def _other_lab(rows: list[list[_Cell]], reading: LabReading, lab: _Lab) -> None:
+    """The first row carrying the test's label (and none of its look-alikes)
+    with a cleanly read result after it."""
+    for row in rows:
+        text = _row_text(row)
+        if not lab.label.search(text) or (lab.not_label and lab.not_label.search(text)):
+            continue
+        found = _after_label(row, lab.label)
+        result = _result_in(*found, percent_ok=lab.percent_ok) if found else None
+        if result is None:
+            continue
+        value, score = result
+        label = _first_cell_text(row)
+        note = f"{lab.name}: {value:g} {lab.unit} ('{label}')."
+        if lab.alt_unit:
+            pattern, factor, unit_name = lab.alt_unit
+            printed = pattern.search(text) is not None
+            if printed or (lab.alt_if_below is not None and value < lab.alt_if_below):
+                converted = round(value * factor, 2 if factor < 1 else 0)
+                how = "on the slip" if printed else "(no unit read; too low to be mg/dL)"
+                note = (f"{lab.name}: {value:g} {unit_name} {how} ('{label}'), "
+                        f"entered as {converted:g} {lab.unit}.")
+                value = float(converted)
+        if not _plausible(lab.key, value):
+            extra = (" It may be the IFCC value in mmol/mol, which is not converted."
+                     if lab.key == "hba1c" and value > PLAUSIBLE["hba1c"][1] else "")
+            reading.notes.append(f"{lab.name} {value:g} {lab.unit} was read ('{label}'), which "
+                                 f"is not possible; it was left out.{extra}")
+            return
+        setattr(reading, lab.key, value)
+        reading.notes.append(note + _confidence(score))
+        return
+
+
 def _confidence(score: float) -> str:
     return " The reader was unsure of this one; check it." if score < LOW_CONFIDENCE else ""
 
@@ -350,6 +476,8 @@ def _parse(lines: list[TextLine]) -> LabReading:
     _fasting_glucose(rows, reading)
     _hemoglobin(rows, reading)
     _blood_pressure(rows, reading)
+    for lab in _OTHER_LABS:
+        _other_lab(rows, reading, lab)
     missing = [name for name, value in (
         ("fasting glucose", reading.fasting_glucose),
         ("haemoglobin", reading.hemoglobin),

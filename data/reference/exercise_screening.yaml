@@ -1,0 +1,91 @@
+# Pre-exercise screening: the 2015 ACSM preparticipation screening algorithm.
+# Consumed by src/lifestyle/screening.py. Real, cited content; do not edit
+# without a citation.
+#
+# Riebe D, Franklin BA, Thompson PD, Garber CE, Whitfield GP, Magal M,
+# Pescatello LS. Updating ACSM's Recommendations for Exercise Preparticipation
+# Health Screening. Med Sci Sports Exerc 2015;47(11):2473-2479,
+# doi:10.1249/MSS.0000000000000664. Read here as reproduced, with
+# permission, in: Whitfield GP, Riebe D, Magal M, Liguori G. Applying the ACSM
+# Preparticipation Screening Algorithm to U.S. adults: NHANES 2001-04.
+# Med Sci Sports Exerc 2017;49(10):2056-2063, doi:10.1249/MSS.0000000000001331
+# (author manuscript PMC7059860, Figure 1 and its footnotes, and the Methods'
+# description of each branch). The 2015 article itself is paywalled and was
+# not opened.
+#
+# The algorithm asks three things: does the person exercise regularly now,
+# do they have known cardiovascular, metabolic or renal disease, and do they
+# have signs or symptoms of one. "Medical clearance" is "approval from a
+# healthcare professional to engage in exercise": here that is the reviewing
+# physician, who approves the exercise plan with the rest; the engine starts
+# the plan light and says what to check first. Vigorous exercise is never
+# planned automatically (src/lifestyle/intensity.py), so "clearance before
+# vigorous exercise" needs nothing more from the plan.
+
+source: >
+  ACSM 2015 preparticipation screening algorithm (Riebe et al. 2015, as
+  reproduced in Whitfield et al. 2017, Figure 1).
+
+regular_exercise: >
+  Performing planned, structured physical activity at least 30 min at
+  moderate intensity on at least 3 days a week for at least the last 3
+  months.
+
+diseases:
+  cardiovascular: Cardiac, peripheral vascular, or cerebrovascular disease.
+  metabolic: Type 1 and 2 diabetes mellitus.
+  renal: Renal disease.
+
+# "At rest or during activity; includes ..." (Figure 1 footnote)
+symptoms:
+  chest_pain:
+    en: Pain or discomfort in the chest, neck, jaw, arms or other areas that may come from ischaemia
+    bn: বুক, ঘাড়, চোয়াল, হাত বা অন্য জায়গায় ব্যথা বা অস্বস্তি
+  breathless:
+    en: Shortness of breath at rest or with mild exertion
+    bn: বিশ্রামে বা অল্প পরিশ্রমে শ্বাসকষ্ট
+  dizziness:
+    en: Dizziness or fainting (syncope)
+    bn: মাথা ঘোরা বা অজ্ঞান হয়ে যাওয়া
+  orthopnoea:
+    en: Breathlessness lying flat, or waking at night breathless
+    bn: শুয়ে থাকলে শ্বাসকষ্ট, বা রাতে শ্বাসকষ্টে ঘুম ভেঙে যাওয়া
+  ankle_oedema:
+    en: Ankle swelling (oedema)
+    bn: গোড়ালি ফুলে যাওয়া
+  palpitations:
+    en: Palpitations or a racing heart (tachycardia)
+    bn: বুক ধড়ফড় করা বা হৃৎস্পন্দন দ্রুত হওয়া
+  claudication:
+    en: Leg pain on walking that stops with rest (intermittent claudication)
+    bn: হাঁটলে পায়ে ব্যথা, যা বিশ্রামে কমে যায়
+  heart_murmur:
+    en: A known heart murmur
+    bn: হৃদযন্ত্রে মারমার (ডাক্তার আগে বলেছেন)
+  unusual_fatigue:
+    en: Unusual fatigue or shortness of breath with usual activities
+    bn: সাধারণ কাজে অস্বাভাবিক ক্লান্তি বা শ্বাসকষ্ট
+
+# What each branch of the algorithm recommends (Whitfield et al. 2017,
+# Methods, "Referral for medical clearance").
+outcomes:
+  not_needed_inactive: >
+    Not exercising regularly, no known disease and no signs or symptoms:
+    medical clearance is not necessary; begin light to moderate intensity
+    exercise and progress gradually.
+  not_needed_active: >
+    Exercising regularly, no known disease and no signs or symptoms: medical
+    clearance is not necessary; continue moderate (or vigorous) exercise and
+    progress gradually.
+  before_any_inactive_disease: >
+    Not exercising regularly, with known cardiovascular, metabolic or renal
+    disease: medical clearance is recommended before beginning exercise of
+    any intensity.
+  before_vigorous_active_disease: >
+    Exercising regularly, with known disease and no signs or symptoms:
+    continue light to moderate exercise; medical clearance is recommended
+    before progressing to vigorous exercise.
+  before_any_symptoms: >
+    Signs or symptoms of cardiovascular, metabolic or renal disease: medical
+    clearance is recommended before beginning or continuing exercise of any
+    intensity.

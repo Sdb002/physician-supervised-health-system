@@ -20,7 +20,13 @@ import re
 from src.lifestyle import recommender
 from src.lifestyle.exercise_db import PLAN_GROUPS, Exercise
 from src.lifestyle.intensity import target_hr_range, volume_factor
-from src.lifestyle.ranking import ExerciseContext, context_for, needs_modification, plannable
+from src.lifestyle.ranking import (
+    ExerciseContext,
+    context_for,
+    injuries_to_modify,
+    needs_modification,
+    plannable,
+)
 
 _BASE_WEEKLY_AEROBIC_MIN = 150
 _AEROBIC_DAYS = 5
@@ -68,11 +74,12 @@ def patient_dose(exercise: Exercise) -> str:
 
 def exercise_entry(exercise: Exercise, ctx: ExerciseContext | None = None) -> dict:
     """One exercise as the plan lists it. With the patient's context, the
-    notes for their conditions and whether they should start with the easier
-    version (shared with the physician's plan editor, so an edited plan reads
-    the same)."""
+    notes for their conditions, the injured regions it is rated "modify" for
+    and whether they should start with the easier version (shared with the
+    physician's plan editor, so an edited plan reads the same)."""
     flagged = needs_modification(exercise, ctx) if ctx else []
     conditions = ctx.conditions if ctx else frozenset()
+    injured = injuries_to_modify(exercise, ctx) if ctx else []
     return {
         "exercise_id": exercise.exercise_id,
         "name_en": exercise.name_en,
@@ -93,7 +100,10 @@ def exercise_entry(exercise: Exercise, ctx: ExerciseContext | None = None) -> di
             {"condition": c, "note": exercise.notes[c], "modify": c in exercise.modify_for}
             for c in sorted(conditions) if exercise.notes.get(c)
         ],
-        "use_easier_version": "older_adult" in flagged,
+        # injured regions the dataset rates it "modify" for (engine 0.16.0):
+        # the plan starts it in its easier version and says to stay pain-free
+        "injury_modify": injured,
+        "use_easier_version": "older_adult" in flagged or bool(injured),
         "video": ({"url": exercise.video_url, "title": exercise.video_title,
                    "channel": exercise.video_channel, "match": exercise.video_match}
                   if exercise.video_url else None),
@@ -137,14 +147,21 @@ def rank_group(exercises: list[Exercise], ctx: ExerciseContext, group: str) -> l
 
 def build_fitt_plan(age: int, sex: str, weight_kg: float, bmi_category: str,
                     fitness_level: str, overall_risk: str,
-                    exercises: list[Exercise], conditions=()) -> dict:
+                    exercises: list[Exercise], conditions=(), start_light: bool = False,
+                    injuries=()) -> dict:
     """`conditions` are the patient's condition keys: the ranking reads the
     ones the exercise dataset rates (pregnancy, hypertension, diabetes,
-    anaemia, knee osteoarthritis) and each pick carries their notes."""
+    anaemia, knee osteoarthritis) and each pick carries their notes.
+    `start_light` starts the plan light whatever the fitness level (the
+    pre-exercise screening asks for clearance first, src.lifestyle.screening).
+    `injuries` are the body regions the patient has an injury at: the gate
+    has removed what is rated "avoid" for them; a "modify" ranks lower and
+    starts in its easier version."""
     if not exercises:
         return {"note": "exercise database is empty — add data/lifestyle/exercises.csv"}
 
-    ctx = context_for(age, sex, conditions, fitness_level, overall_risk, bmi_category)
+    ctx = context_for(age, sex, conditions, fitness_level, overall_risk, bmi_category,
+                      start_light=start_light, injuries=injuries)
     level = ctx.start_level
     factor = volume_factor(age, bmi_category, ctx.fitness_level, sex)
     weekly_min = round(_BASE_WEEKLY_AEROBIC_MIN * factor / 10) * 10

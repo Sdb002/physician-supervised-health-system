@@ -6,7 +6,16 @@ Rules:
 - Extract only values that are clearly legible in the image. If a value is
   absent or unreadable, return null for it — never guess.
 - Normalize units: fasting glucose to mg/dL (multiply mmol/L by 18.0),
-  hemoglobin to g/dL, blood pressure to mmHg.
+  hemoglobin to g/dL, blood pressure to mmHg, HbA1c to percent (leave it
+  null if only the mmol/mol value is printed), creatinine to mg/dL (divide
+  umol/L by 88.4), potassium to mmol/L (mEq/L is the same number),
+  cholesterol (total, LDL, HDL) to mg/dL (multiply mmol/L by 38.67) and
+  triglycerides to mg/dL (multiply mmol/L by 88.57).
+- eGFR is the laboratory's estimated GFR in mL/min/1.73 m2. If it is printed
+  only as a bound (">60"), return null.
+- Fasting glucose is never a 2-hour, post-meal or random glucose; HbA1c, MCH
+  and MCHC are not haemoglobin; urine creatinine and creatine kinase are not
+  serum creatinine; an LDL/HDL ratio is not LDL or HDL.
 - Blood pressure written as "120/80" means systolic 120, diastolic 80.
 - Reports may be in Bangla, English, or both.
 - In `notes`, list anything ambiguous (unclear digits, missing units, values

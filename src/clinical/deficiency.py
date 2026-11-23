@@ -2,7 +2,8 @@
 
 Targets come from data/reference/rdi_values.yaml (cited RDAs). Findings - a
 lab value's risk band, or a condition recorded on the patient - map to
-emphasized nutrients via src/clinical/rules/deficiency_map.yaml. This module
+emphasized nutrients via src/clinical/rules/deficiency_map.yaml, and so does
+a life stage (pregnancy), which is not a finding. This module
 never invents numbers — it only selects from the reference files.
 """
 
@@ -57,11 +58,17 @@ def findings_from_flags(flags: list[RiskFlag]) -> list[str]:
     return found
 
 
+def _emphasis_rule(key: str) -> dict | None:
+    """A finding's rule, or a life stage's (pregnancy): what it emphasizes."""
+    return _rules()["findings"].get(key) or (_rules().get("life_stages") or {}).get(key)
+
+
 def finding_nutrients(finding: str, conditions: list[str] | tuple[str, ...] = ()) -> list[str]:
-    """The nutrients one finding emphasizes, less any a recorded condition
-    rules out (`suppress`: potassium with kidney disease) - nutrient_targets'
-    emphasis for that finding alone. Empty for a key that is not a finding."""
-    rule = _rules()["findings"].get(finding)
+    """The nutrients one finding or life stage emphasizes, less any a
+    condition rules out (`suppress`: potassium with kidney disease or a high
+    potassium) - nutrient_targets' emphasis for that key alone. Empty for a
+    key that is neither."""
+    rule = _emphasis_rule(finding)
     if rule is None:
         return []
     ruled_out: set[str] = set()
@@ -103,12 +110,15 @@ def nutrient_targets(sex: str, pregnant: bool, flags: list[RiskFlag],
                 "bn": (rule.get("patient_bn") or rule["patient_en"]).strip(),
             }
 
-    for finding in findings:
-        rule = rules["findings"][finding]
+    # a life stage (pregnancy) emphasizes nutrients too, but is not a finding:
+    # the recommenders are told of findings only (see deficiency_map.yaml)
+    stages = [c for c in conditions if c in (rules.get("life_stages") or {})]
+    for key in findings + stages:
+        rule = _emphasis_rule(key)
         for nutrient in rule["boost_nutrients"]:
             if nutrient not in emphasize:
                 emphasize.append(nutrient)
-        explain(finding, rule)
+        explain(key, rule)
 
     for condition in conditions:
         rule = (rules.get("suppress") or {}).get(condition)
@@ -130,3 +140,14 @@ def nutrient_targets(sex: str, pregnant: bool, flags: list[RiskFlag],
         "patient_rationales": patient_rationales,
         "cautions": cautions,
     }
+
+
+def avoid_advice(condition: str) -> dict[str, str] | None:
+    """What the patient should keep away from meals for a finding, in English
+    and Bangla (tea with meals for anaemia), or None. Advice only: nothing
+    leaves the plan for it."""
+    rule = _rules()["findings"].get(condition) or {}
+    if not rule.get("avoid_advice_en"):
+        return None
+    return {"en": rule["avoid_advice_en"].strip(),
+            "bn": (rule.get("avoid_advice_bn") or rule["avoid_advice_en"]).strip()}

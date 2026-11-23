@@ -1,0 +1,42 @@
+# How much meat and egg a week of meals may hold: what an average person in
+# Bangladesh eats. Consumed by src/diet/meal_plan.py (household_caps).
+# Real, cited figures; do not edit without a citation.
+#
+# Source: Bangladesh Bureau of Statistics (BBS). Household Income and
+# Expenditure Survey HIES 2022, Final Report. Dhaka: BBS, Statistics and
+# Informatics Division, Ministry of Planning; published 14 December 2023.
+# ISBN 978-984-475-203-0. Table 5.2, "Average Per Capita Daily Food Intake
+# (Grams) by Food Items and Locality", report pages 48-49, national column,
+# HIES 2022. Read from the BBS PDF on 21 November 2026.
+#
+# The figures are per person of every age, not per adult; a plan for one
+# adult is held to them as the week a household's average member eats. The planner counts the meat and
+# egg ingredients of every dish it plans, at the servings it plans them, and
+# plans a dish only while the week's total stays within 7 x the daily figure:
+# fish, dal or a vegetable dish takes the course instead. The physician's
+# plan editor is not held to it. The egg cap is not applied to a patient who
+# eats no fish or meat (a vegetarian): the survey's figure is for households
+# that eat them, and for such a patient egg and dal are the main dishes.
+
+source: >
+  BBS. Household Income and Expenditure Survey HIES 2022, Final Report
+  (2023), Table 5.2, national, grams per person per day.
+
+daily_g:
+  meat:
+    # the "Meat, Poultry, Eggs" group without eggs: 52.78 - 12.73 = 40.05
+    items:
+      mutton: 1.28
+      beef: 11.66
+      chicken_duck: 26.17
+      others: 0.94
+    total: 40.05
+  egg:
+    items:
+      eggs: 12.73
+    total: 12.73
+
+# food groups of the food table whose grams count toward each cap
+food_groups:
+  meat: [meat]
+  egg: [egg]

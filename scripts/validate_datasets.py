@@ -16,11 +16,12 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.core.config import DATA_DIR, REFERENCE_DIR, load_yaml  # noqa: E402
 from src.diet.food_db import FOOD_GROUPS  # noqa: E402
-from src.diet.restriction_tags import RESTRICTION_TAGS  # noqa: E402
+from src.diet.restriction_tags import NUTRIENT_TAGS, RESTRICTION_TAGS  # noqa: E402
 from src.lifestyle.exercise_db import (  # noqa: E402
     CATEGORIES as EXERCISE_CATEGORIES,
     CONTRA_TAGS,
     FITNESS_LEVELS,
+    INJURY_REGIONS,
     RATED_CONDITIONS,
     TRAITS as EXERCISE_TRAITS,
 )
@@ -128,6 +129,10 @@ def validate_recipes(food_ids: set[str]) -> tuple[list[str], list[str], int]:
         for mt in meal_types:
             if mt not in MEAL_TYPES:
                 errors.append(f"recipes row {i} ({rid}): unknown meal_type {mt!r}")
+        # the planner plans only "Nationwide" dishes by itself, so a dish
+        # without a region would be planned for every patient unchecked
+        if not list(filter(None, (row.get("region_or_occasion") or "").split("|"))):
+            errors.append(f"recipes row {i} ({rid}): no region_or_occasion")
         if not (row.get("source") or "").strip():
             errors.append(f"recipes row {i} ({rid}): missing source citation")
 
@@ -238,9 +243,15 @@ def cross_check_contraindications() -> list[str]:
         for tag in rule.get("exclude_exercise_tags") or []:
             if tag not in CONTRA_TAGS:
                 warnings.append(f"population {population}: exercise tag {tag!r} not in contra vocabulary")
+    for region, rule in (reference.get("injuries") or {}).items():
+        if region not in INJURY_REGIONS:
+            warnings.append(f"injury {region}: not a body region the exercise dataset rates")
+        for tag in rule.get("exclude_exercise_tags") or []:
+            if tag not in CONTRA_TAGS:
+                warnings.append(f"injury {region}: exercise tag {tag!r} not in contra vocabulary")
     for condition, rule in rules.items():
         for tag in rule.get("exclude_food_tags") or []:
-            if tag not in FOOD_TAGS | RESTRICTION_TAGS:
+            if tag not in FOOD_TAGS | RESTRICTION_TAGS | NUTRIENT_TAGS:
                 warnings.append(f"{condition}: food tag {tag!r} not in food vocabulary")
         for tag in rule.get("exclude_exercise_tags") or []:
             if tag not in CONTRA_TAGS:

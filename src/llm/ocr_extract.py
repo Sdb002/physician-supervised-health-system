@@ -21,21 +21,27 @@ class ExtractedBiomarkers(BaseModel):
     systolic_bp: float | None = None      # mmHg
     diastolic_bp: float | None = None     # mmHg
     hemoglobin: float | None = None       # g/dL
+    hba1c: float | None = None            # %
+    creatinine: float | None = None       # mg/dL
+    egfr: float | None = None             # mL/min/1.73 m2
+    potassium: float | None = None        # mmol/L
+    total_cholesterol: float | None = None  # mg/dL
+    ldl_cholesterol: float | None = None
+    hdl_cholesterol: float | None = None
+    triglycerides: float | None = None
     notes: str = ""
 
 
 _number_or_null = {"anyOf": [{"type": "number"}, {"type": "null"}]}
 
+_FIELDS = ("fasting_glucose", "systolic_bp", "diastolic_bp", "hemoglobin", "hba1c",
+           "creatinine", "egfr", "potassium", "total_cholesterol", "ldl_cholesterol",
+           "hdl_cholesterol", "triglycerides")
+
 _SCHEMA = {
     "type": "object",
-    "properties": {
-        "fasting_glucose": _number_or_null,
-        "systolic_bp": _number_or_null,
-        "diastolic_bp": _number_or_null,
-        "hemoglobin": _number_or_null,
-        "notes": {"type": "string"},
-    },
-    "required": ["fasting_glucose", "systolic_bp", "diastolic_bp", "hemoglobin", "notes"],
+    "properties": {**{name: _number_or_null for name in _FIELDS}, "notes": {"type": "string"}},
+    "required": [*_FIELDS, "notes"],
     "additionalProperties": False,
 }
 

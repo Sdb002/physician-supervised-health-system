@@ -18,7 +18,7 @@ conditions and the video.
 | Column | Description |
 |---|---|
 | `exercise_id` | The source id, `EX` + three digits (EX001-EX469; the source's own gaps are kept). |
-| `name_en`, `name_bn` | Name. The source has no Bangla names: `name_bn` is empty and the app shows the English name. |
+| `name_en`, `name_bn` | Name. The source has no Bangla names: `name_bn` comes from `raw/exercise_names_bn.csv`, written for this project on 2026-11-21 in Bangla with the English exercise word people use kept in Bangla script ("চেয়ার ধরে মিনি স্কোয়াট"). Not reviewed by a native-speaking clinician. The converter stops if that file's English name for an id differs from the source's. |
 | `category` | `aerobic`, `strength`, `flexibility`, `balance` or `breathing` (see below). |
 | `exercise_type` | The source's own type: aerobic/cardio, strength, pelvic floor, flexibility/stretching, mobility/range-of-motion, balance, breathing/relaxation. |
 | `body_region`, `muscles` | Primary body region (13 values) and muscles. |
@@ -33,7 +33,7 @@ conditions and the video.
 | `traits` | `\|`-separated traits the ranking reads (vocabulary below). |
 | `modify_for` | The conditions the source rates "modify": the plan shows that condition's note to a patient who has it. |
 | `note_general`, `note_pregnancy`, `note_hypertension`, `note_diabetes`, `note_anemia`, `note_knee_osteoarthritis` | The source's `condition_reasons`, one note per condition. |
-| `injury_avoid`, `injury_modify` | Body regions the source rates avoid / modify with an injury there. Not used yet: the patient record has no injuries. |
+| `injury_avoid`, `injury_modify` | Body regions the source rates avoid / modify with an injury there. Since engine 0.16.0 the patient record holds injured regions: an avoid is also the contra tag `injury_<region>`, which the gate excludes; a modify ranks lower and starts in its easier version, with a note to stay pain-free. |
 | `dose`, `how_to`, `easier_version`, `safety_notes`, `sex_note` | As the source gives them. |
 | `source`, `source_url`, `source_detail`, `evidence_basis` | The citation; `source_detail` says whether the source gives instructions and dose, instructions only, or only names the exercise. |
 | `video_url`, `video_title`, `video_channel`, `video_match`, `video_note` | A demonstration video and how closely it matches (`exact`, `close variant`, `none`). |
@@ -56,9 +56,11 @@ conditions and the video.
 | `supine_position` | the pregnancy note says the exercise is done lying on the back | pregnancy |
 | `not_for_older_adults` | `older_adult_suitable` = no | patients 65 and over |
 | `female_only`, `male_only` | `sex_suitability` | men / women |
+| `injury_<region>` (12 regions, neck to foot) | the source rates an injury at that region "avoid" | a patient with an injury recorded there (engine 0.16.0) |
 
 The conditions' rules are in `data/reference/contraindications.yaml`
-(`conditions`), the age and sex rules in the same file (`populations`).
+(`conditions`), the age and sex rules in the same file (`populations`), and
+the injured regions' since engine 0.16.0 (`injuries`).
 
 ## Trait vocabulary
 

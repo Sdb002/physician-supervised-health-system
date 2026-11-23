@@ -10,6 +10,15 @@ F128,"Cowpea, boiled* (without salt)",Vit A (ug RAE),7.08,,wrong-food gap fill r
 F131,"Drumstick, pods, raw",Vit A (ug RAE),17542,,wrong-food gap fill reverted,"value was filled from drumstick leaves (IFCT 2017 C019), a different food"
 F178,"Amaranth, leaves, green, raw",Vit A (ug RAE),0,,wrong-food gap fill reverted,"value was filled from amaranth seed (IFCT 2017 A002), a different food"
 F266,"Lotus seeds, dried",Vit A (ug RAE),0,,wrong-food gap fill reverted,"value was filled from lotus root (IFCT 2017 F005), a different food"
+F408,"Wood apple, ripe, raw",Vit A (ug RAE),3.81,,wrong-food gap fill reverted,"value was filled from wood apple, i.e. kodbel (IFCT 2017 E067, Limonia acidissima), a different food"
+F408,"Wood apple, ripe, raw",Vit C (mg),22.17,,wrong-food gap fill reverted,"value was filled from wood apple, i.e. kodbel (IFCT 2017 E067, Limonia acidissima), a different food"
+F412,"Anchovy, Gangetic hairfin, dried",Calcium (mg),36.6,,wrong-food gap fill reverted,"value was filled from fresh Indian anchovy (IFCT 2017 P003, Stolephorus indicus), a different food"
+F412,"Anchovy, Gangetic hairfin, dried",Iron (mg),0.54,,wrong-food gap fill reverted,"value was filled from fresh Indian anchovy (IFCT 2017 P003, Stolephorus indicus), a different food"
+F412,"Anchovy, Gangetic hairfin, dried",Potassium (mg),270,,wrong-food gap fill reverted,"value was filled from fresh Indian anchovy (IFCT 2017 P003, Stolephorus indicus), a different food"
+F412,"Anchovy, Gangetic hairfin, dried",Sodium (mg),212,,wrong-food gap fill reverted,"value was filled from fresh Indian anchovy (IFCT 2017 P003, Stolephorus indicus), a different food"
+F412,"Anchovy, Gangetic hairfin, dried",Zinc (mg),0.65,,wrong-food gap fill reverted,"value was filled from fresh Indian anchovy (IFCT 2017 P003, Stolephorus indicus), a different food"
+F412,"Anchovy, Gangetic hairfin, dried",Vit A (ug RAE),12.18,,wrong-food gap fill reverted,"value was filled from fresh Indian anchovy (IFCT 2017 P003, Stolephorus indicus), a different food"
+F412,"Anchovy, Gangetic hairfin, dried",Vit C (mg),0,,wrong-food gap fill reverted,"value was filled from fresh Indian anchovy (IFCT 2017 P003, Stolephorus indicus), a different food"
 F001,Bajra,Vit A (ug RAE),28.23,2.35,IFCT vitamin A: beta-carotene eq / 12,stored 'RAE' equals beta-carotene eq (no /12 applied)
 F006,Jowar,Vit A (ug RAE),8.29,0.692,IFCT vitamin A: beta-carotene eq / 12,stored 'RAE' equals beta-carotene eq (no /12 applied)
 F015,Quinoa,Vit A (ug RAE),5.12,0.425,IFCT vitamin A: beta-carotene eq / 12,stored 'RAE' equals beta-carotene eq (no /12 applied)
@@ -116,7 +125,6 @@ F306,Fenugreek seeds,Vit A (ug RAE),142,11.833,gap-filled vitamin A: filled valu
 F313,"Mace, ground",Vit A (ug RAE),2322,193.5,gap-filled vitamin A: filled value / 12,vitamin A was filled from IFCT G027 beta-carotene
 F367,"Hog plum, raw",Vit A (ug RAE),1.32,0.11,gap-filled vitamin A: filled value / 12,vitamin A was filled from IFCT E054 beta-carotene
 F396,"Pineapple, Joldugee, ripe, raw",Vit A (ug RAE),31.21,2.601,gap-filled vitamin A: filled value / 12,vitamin A was filled from IFCT E053 beta-carotene
-F408,"Wood apple, ripe, raw",Vit A (ug RAE),3.81,0.318,gap-filled vitamin A: filled value / 12,vitamin A was filled from IFCT E067 beta-carotene
 F692,"Betel leaves, raw",Vit A (ug RAE),4377,364.75,gap-filled vitamin A: filled value / 12,vitamin A was filled from IFCT C010 beta-carotene
 F216,"Spinach, raw",Calcium (mg),,99,cited replacement,"USDA FDC 168462 Spinach, raw"
 F216,"Spinach, raw",Iron (mg),,2.71,cited replacement,"USDA FDC 168462 Spinach, raw"
@@ -144,3 +152,15 @@ F675,Safflower oil,Energy (kcal),,900,energy from macros,4P + 9F + 4C + 2 fibre 
 F676,Safflower oil (blended),Energy (kcal),,900,energy from macros,4P + 9F + 4C + 2 fibre (FCTB 2013 formula)
 F678,Soyabean oil,Energy (kcal),,900,energy from macros,4P + 9F + 4C + 2 fibre (FCTB 2013 formula)
 F680,Vanaspati,Energy (kcal),,900,energy from macros,4P + 9F + 4C + 2 fibre (FCTB 2013 formula)
+F408,"Wood apple, ripe, raw",Vit A (ug RAE),,0.17,same species by water content,"bael fruit (IFCT 2017 E008, Aegle marmelos) x (100 - 68.5) / (100 - 61.36), dry-matter conversion, FAO/INFOODS Guidelines for Converting Units, Denominators and Expressions v1.0 (2012)"
+F408,"Wood apple, ripe, raw",Vit C (mg),,6.114,same species by water content,"bael fruit (IFCT 2017 E008, Aegle marmelos) x (100 - 68.5) / (100 - 61.36), dry-matter conversion, FAO/INFOODS Guidelines for Converting Units, Denominators and Expressions v1.0 (2012)"
+F412,"Anchovy, Gangetic hairfin, dried",Calcium (mg),,1608.9,same species by water content,"fresh fesha (FCTB 2013 09_0002, Setipinna phasa) x (100 - 10.3) / (100 - 74.8), dry-matter conversion, FAO/INFOODS Guidelines for Converting Units, Denominators and Expressions v1.0 (2012)"
+F412,"Anchovy, Gangetic hairfin, dried",Iron (mg),,6.407,same species by water content,"fresh fesha (FCTB 2013 09_0002, Setipinna phasa) x (100 - 10.3) / (100 - 74.8), dry-matter conversion, FAO/INFOODS Guidelines for Converting Units, Denominators and Expressions v1.0 (2012)"
+F412,"Anchovy, Gangetic hairfin, dried",Zinc (mg),,11.39,same species by water content,"fresh fesha (FCTB 2013 09_0002, Setipinna phasa) x (100 - 10.3) / (100 - 74.8), dry-matter conversion, FAO/INFOODS Guidelines for Converting Units, Denominators and Expressions v1.0 (2012)"
+F412,"Anchovy, Gangetic hairfin, dried",Sodium (mg),,181.536,same species by water content,"fresh fesha (FCTB 2013 09_0002, Setipinna phasa) x (100 - 10.3) / (100 - 74.8), dry-matter conversion, FAO/INFOODS Guidelines for Converting Units, Denominators and Expressions v1.0 (2012)"
+F412,"Anchovy, Gangetic hairfin, dried",Potassium (mg),,982.429,same species by water content,"fresh fesha (FCTB 2013 09_0002, Setipinna phasa) x (100 - 10.3) / (100 - 74.8), dry-matter conversion, FAO/INFOODS Guidelines for Converting Units, Denominators and Expressions v1.0 (2012)"
+F523,"Pomfret, Silver, dried",Calcium (mg),,43.37,same species by water content,"fresh silver pomfret, without bones (FCTB 2013 09_0052, Pampus argenteus) x (100 - 21.6) / (100 - 76.5), dry-matter conversion, FAO/INFOODS Guidelines for Converting Units, Denominators and Expressions v1.0 (2012)"
+F523,"Pomfret, Silver, dried",Iron (mg),,1.668,same species by water content,"fresh silver pomfret, without bones (FCTB 2013 09_0052, Pampus argenteus) x (100 - 21.6) / (100 - 76.5), dry-matter conversion, FAO/INFOODS Guidelines for Converting Units, Denominators and Expressions v1.0 (2012)"
+F523,"Pomfret, Silver, dried",Zinc (mg),,0.901,same species by water content,"fresh silver pomfret, without bones (FCTB 2013 09_0052, Pampus argenteus) x (100 - 21.6) / (100 - 76.5), dry-matter conversion, FAO/INFOODS Guidelines for Converting Units, Denominators and Expressions v1.0 (2012)"
+F523,"Pomfret, Silver, dried",Sodium (mg),,503.762,same species by water content,"fresh silver pomfret, without bones (FCTB 2013 09_0052, Pampus argenteus) x (100 - 21.6) / (100 - 76.5), dry-matter conversion, FAO/INFOODS Guidelines for Converting Units, Denominators and Expressions v1.0 (2012)"
+F523,"Pomfret, Silver, dried",Potassium (mg),,633.872,same species by water content,"fresh silver pomfret, without bones (FCTB 2013 09_0052, Pampus argenteus) x (100 - 21.6) / (100 - 76.5), dry-matter conversion, FAO/INFOODS Guidelines for Converting Units, Denominators and Expressions v1.0 (2012)"

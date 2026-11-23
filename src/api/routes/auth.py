@@ -56,6 +56,7 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)):
             excluded_foods=does_not_eat,
             fitness_level=payload.profile.fitness_level,
             activity_level=payload.profile.activity_level,
+            injuries=payload.profile.injuries,
             notes="self-registered account",
         )
         db.add(patient)

@@ -1,10 +1,14 @@
 """The hard safety gate: condition → excluded tags → filtered items."""
 
+import re
+
 from src.clinical.contraindication import (
     excluded_tags,
     filter_items,
+    injury_label,
     is_allowed,
     known_conditions,
+    known_injuries,
     known_restrictions,
 )
 from src.diet.food_db import load_foods
@@ -145,6 +149,26 @@ def test_restriction_tags_agree_with_the_recipe_datasets_own():
         for ours, theirs in pairs.items():
             assert (ours in derived) == (theirs in recipe.tags), (recipe.recipe_id, ours)
         assert ("contains_meat" in derived) == ("non_vegetarian" in recipe.tags), recipe.recipe_id
+
+
+def test_dashboard_offers_every_injury_region_in_the_same_words():
+    """The forms list the regions by hand (dashboard/lib/patient-options.ts)
+    and the screens name them (lib/clinical-terms.ts): the keys and both
+    languages must match contraindications.yaml `injuries`."""
+    from src.core.config import PROJECT_ROOT
+    from src.lifestyle.exercise_db import INJURY_REGIONS
+    assert known_injuries() == list(INJURY_REGIONS)
+    lib = PROJECT_ROOT / "dashboard" / "lib"
+    options = (lib / "patient-options.ts").read_text(encoding="utf-8")
+    block = options[options.index("INJURY_OPTIONS"):options.index("DIETARY_RESTRICTION_OPTIONS")]
+    offered = re.findall(r'key: "(\w+)", label: "([^"]+)"', block)
+    assert offered == [(r, injury_label(r, "en")) for r in known_injuries()]
+    terms = (lib / "clinical-terms.ts").read_text(encoding="utf-8")
+    table = terms[terms.index("const INJURIES"):terms.index("/* The engine's body mass index")]
+    english, bangla = table.split("bn: {")
+    for lang, part in (("en", english), ("bn", bangla)):
+        assert dict(re.findall(r'(\w+): "([^"]+)"', part)) == {
+            r: injury_label(r, lang) for r in known_injuries()}, lang
 
 
 def test_dashboard_offers_every_condition_and_restriction():

@@ -7,12 +7,18 @@ data. Either wording is written before approval and read by the physician
 (src/api/report_wording.py).
 """
 
+from src.clinical.contraindication import injury_label
+
+# The engine's notes to the reviewing physician: the cautions, the pre-exercise
+# screening and the Ramadan risk score (engine 0.15.0).
+STAFF_ONLY = frozenset({"cautions", "exercise_screening", "ramadan"})
+
 
 def for_patient(result: dict) -> dict:
-    """The assessment as the patient is given it. Cautions are the engine's
-    notes to the reviewing physician: they are not part of the patient's
-    report, in its text or in what the patient is sent."""
-    return {key: value for key, value in result.items() if key != "cautions"}
+    """The assessment as the patient is given it. What is for the reviewing
+    physician (STAFF_ONLY) is not part of the patient's report, in its text
+    or in what the patient is sent."""
+    return {key: value for key, value in result.items() if key not in STAFF_ONLY}
 
 
 _LABELS = {
@@ -22,6 +28,7 @@ _LABELS = {
         "findings": "What your check-up found",
         "bmi": "Body mass index (BMI): {bmi} ({category})",
         "conditions": "Conditions considered in this plan: {items}",
+        "injuries": "Injuries considered in your exercise plan: {items}",
         "why": "Why this plan",
         "diet": "Your daily food plan (target: {kcal} kcal)",
         "diet_week": "Your food plan for the week (target: {kcal} kcal a day)",
@@ -40,6 +47,7 @@ _LABELS = {
         "balance": "Balance: {days} days a week",
         "easier": "Start with the easier version: {text}",
         "with_condition": "With your {condition}: {note}",
+        "with_injury": "With your injury ({regions}): keep to a range that does not hurt, and stop if it hurts.",
         "progression": "How to progress: {text}",
         "safety": "For your safety, foods and exercises that are not suitable for your condition were removed before this plan was made.",
         "comment": "A note from your physician: {comment}",
@@ -52,6 +60,7 @@ _LABELS = {
         "findings": "আপনার পরীক্ষায় যা পাওয়া গেছে",
         "bmi": "বডি মাস ইনডেক্স (BMI): {bmi} ({category})",
         "conditions": "এই পরিকল্পনায় বিবেচিত অবস্থা: {items}",
+        "injuries": "ব্যায়ামের পরিকল্পনায় বিবেচিত আঘাত: {items}",
         "why": "কেন এই পরিকল্পনা",
         "diet": "আপনার দৈনিক খাবারের পরিকল্পনা (লক্ষ্য: {kcal} কিলোক্যালরি)",
         "diet_week": "আপনার সপ্তাহের খাবারের পরিকল্পনা (লক্ষ্য: দিনে {kcal} কিলোক্যালরি)",
@@ -70,6 +79,7 @@ _LABELS = {
         "balance": "ভারসাম্যের ব্যায়াম: সপ্তাহে {days} দিন",
         "easier": "সহজ রূপটি দিয়ে শুরু করুন: {text}",
         "with_condition": "আপনার {condition} থাকায়: {note}",
+        "with_injury": "আপনার আঘাত থাকায় ({regions}): যতটুকু করলে ব্যথা হয় না ততটুকুই করুন, ব্যথা হলে থামুন।",
         "progression": "কীভাবে এগোবেন: {text}",
         "safety": "আপনার নিরাপত্তার জন্য, আপনার অবস্থার সাথে মানানসই নয় এমন খাবার ও ব্যায়াম এই পরিকল্পনা তৈরির আগেই বাদ দেওয়া হয়েছে।",
         "comment": "আপনার চিকিৎসকের মন্তব্য: {comment}",
@@ -87,12 +97,26 @@ _BIOMARKERS = {
         "systolic_bp": "Blood pressure (upper / systolic)",
         "diastolic_bp": "Blood pressure (lower / diastolic)",
         "hemoglobin": "Haemoglobin",
+        "hba1c": "HbA1c (average blood sugar)",
+        "egfr": "Kidney function (eGFR)",
+        "potassium": "Blood potassium",
+        "total_cholesterol": "Total cholesterol",
+        "ldl_cholesterol": "LDL cholesterol",
+        "hdl_cholesterol": "HDL cholesterol",
+        "triglycerides": "Triglycerides",
     },
     "bn": {
         "fasting_glucose": "খালি পেটে রক্তে গ্লুকোজ",
         "systolic_bp": "রক্তচাপ (উপরের / সিস্টোলিক)",
         "diastolic_bp": "রক্তচাপ (নিচের / ডায়াস্টোলিক)",
         "hemoglobin": "হিমোগ্লোবিন",
+        "hba1c": "এইচবিএওয়ানসি (গড় রক্তে শর্করা)",
+        "egfr": "কিডনির কার্যক্ষমতা (ইজিএফআর)",
+        "potassium": "রক্তে পটাশিয়াম",
+        "total_cholesterol": "মোট কোলেস্টেরল",
+        "ldl_cholesterol": "এলডিএল কোলেস্টেরল",
+        "hdl_cholesterol": "এইচডিএল কোলেস্টেরল",
+        "triglycerides": "ট্রাইগ্লিসারাইড",
     },
 }
 
@@ -109,6 +133,24 @@ _RISK_LABELS = {
         "mild_anemia": "mild anaemia",
         "moderate_anemia": "moderate anaemia",
         "severe_anemia": "severe anaemia",
+        "mildly_decreased": "mildly lower than a young adult's",
+        "ckd_g3a": "kidney function moderately reduced (stage 3a)",
+        "ckd_g3b": "kidney function reduced (stage 3b)",
+        "ckd_g4": "kidney function severely reduced (stage 4)",
+        "kidney_failure": "kidney failure range (stage 5)",
+        "hyperkalemia": "high potassium",
+        "hyperkalemia_over_5_5": "high potassium, above 5.5",
+        "desirable": "desirable",
+        "optimal": "optimal",
+        "near_optimal": "near optimal",
+        "borderline_high": "borderline high",
+        "high_total_cholesterol": "high",
+        "high_ldl": "high",
+        "very_high_ldl": "very high",
+        "low_hdl": "low",
+        "high_hdl": "high (protective)",
+        "high_triglycerides": "high",
+        "very_high_triglycerides": "very high",
     },
     "bn": {
         "normal": "স্বাভাবিক সীমার মধ্যে",
@@ -122,6 +164,24 @@ _RISK_LABELS = {
         "mild_anemia": "মৃদু রক্তস্বল্পতা",
         "moderate_anemia": "মাঝারি রক্তস্বল্পতা",
         "severe_anemia": "তীব্র রক্তস্বল্পতা",
+        "mildly_decreased": "তরুণ বয়সের তুলনায় সামান্য কম",
+        "ckd_g3a": "কিডনির কার্যক্ষমতা মাঝারি কম (ধাপ ৩ক)",
+        "ckd_g3b": "কিডনির কার্যক্ষমতা কম (ধাপ ৩খ)",
+        "ckd_g4": "কিডনির কার্যক্ষমতা অনেক কম (ধাপ ৪)",
+        "kidney_failure": "কিডনি বিকলের মাত্রা (ধাপ ৫)",
+        "hyperkalemia": "পটাশিয়াম বেশি",
+        "hyperkalemia_over_5_5": "পটাশিয়াম বেশি, ৫.৫-এর উপরে",
+        "desirable": "কাম্য",
+        "optimal": "সর্বোত্তম",
+        "near_optimal": "প্রায় সর্বোত্তম",
+        "borderline_high": "সীমারেখায় বেশি",
+        "high_total_cholesterol": "বেশি",
+        "high_ldl": "বেশি",
+        "very_high_ldl": "অনেক বেশি",
+        "low_hdl": "কম",
+        "high_hdl": "বেশি (উপকারী)",
+        "high_triglycerides": "বেশি",
+        "very_high_triglycerides": "অনেক বেশি",
     },
 }
 
@@ -129,10 +189,12 @@ _CONDITIONS = {
     "en": {"diabetes": "diabetes", "hypertension": "high blood pressure", "anemia": "anaemia",
            "high_cholesterol": "high cholesterol",
            "pregnancy": "pregnancy", "chronic_kidney_disease": "kidney disease",
+           "hyperkalemia": "high blood potassium",
            "knee_osteoarthritis": "knee osteoarthritis"},
     "bn": {"diabetes": "ডায়াবেটিস", "hypertension": "উচ্চ রক্তচাপ", "anemia": "রক্তস্বল্পতা",
            "high_cholesterol": "উচ্চ কোলেস্টেরল",
            "pregnancy": "গর্ভাবস্থা", "chronic_kidney_disease": "কিডনি রোগ",
+           "hyperkalemia": "রক্তে পটাশিয়াম বেশি",
            "knee_osteoarthritis": "হাঁটুর অস্টিওআর্থ্রাইটিস"},
 }
 
@@ -196,15 +258,19 @@ _TOP_RECIPES_IN_REPORT = 6
 def _exercise_lines(lines: list[str], t: dict, lang: str, exercises: list[dict],
                     name_key: str) -> None:
     """One line per exercise with its dose, then what the patient should do
-    differently: the easier version at 65 and over, and the exercise
-    dataset's note for each of their conditions it is rated "modify" for.
-    The dataset's text is English (an exercise planned before engine 0.12.0
-    has only a name)."""
+    differently: the easier version at 65 and over or with an injury it is
+    rated "modify" for (engine 0.16.0, with a line to stay pain-free), and
+    the exercise dataset's note for each of their conditions it is rated
+    "modify" for. The dataset's text is English (an exercise planned before
+    engine 0.12.0 has only a name)."""
     for ex in exercises:
         label = ex.get(name_key) or ex["name_en"]
         lines.append(f"  - {label}" + (f": {ex['dose']}" if ex.get("dose") else ""))
         if ex.get("use_easier_version") and ex.get("easier_version"):
             lines.append("    - " + t["easier"].format(text=ex["easier_version"]))
+        if ex.get("injury_modify"):
+            lines.append("    - " + t["with_injury"].format(
+                regions=", ".join(injury_label(r, lang) for r in ex["injury_modify"])))
         for note in ex.get("condition_notes") or []:
             if note.get("modify"):
                 lines.append("    - " + t["with_condition"].format(
@@ -238,6 +304,10 @@ def template_report(patient_name: str, result: dict, lang: str = "en",
     if conditions:
         lines.append("- " + t["conditions"].format(
             items=", ".join(_term(_CONDITIONS, lang, c) for c in conditions)))
+    injuries = result.get("injuries") or []
+    if injuries:
+        lines.append("- " + t["injuries"].format(
+            items=", ".join(injury_label(r, lang) for r in injuries)))
     lines.append("")
 
     rationales = result.get("nutrition", {}).get("rationales") or {}

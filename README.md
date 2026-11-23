@@ -143,7 +143,17 @@ fasting glucose, haemoglobin and blood pressure by rule: it straightens a
 tilted photo, rebuilds the table's rows, skips look-alikes (2-hour and random
 sugar, HbA1c, MCH, reference ranges), converts mmol/L glucose to mg/dL
 (× 18.016), and leaves out impossible values, saying all of it in the notes
-beside the form.
+beside the form. Since engine 0.15.0 it also reads HbA1c, serum creatinine,
+eGFR, serum potassium and the lipid profile (total, LDL and HDL cholesterol,
+triglycerides) under the same rules: a label of its own, look-alikes left
+out (urine creatinine, creatine kinase, the LDL/HDL ratio, VLDL, non-HDL, the
+estimated average glucose under an HbA1c), an eGFR printed only as a bound
+(">60") left empty, and a unit printed in the row deciding a conversion
+(cholesterol mmol/L × 38.67, triglycerides × 88.57, creatinine µmol/L ÷ 88.4);
+with no unit read, only a value too low to be mg/dL is converted, and the
+note says so. An HbA1c in mmol/mol (IFCC) is left out, not converted. These
+fields were tested only on rows built by hand in `tests/test_ocr.py`, not
+on the 351-field benchmark below.
 
 - **Any way up.** A photo taken on its side or upside down (with no EXIF
   turn) is detected and read again turned; an upside-down page is never
@@ -252,7 +262,11 @@ USDA retention factors), and reproduces the source workbook exactly for every
 recipe that uses no corrected food. The food converter fixes a set of
 demonstrable source errors (unconverted IFCT vitamin A, gap fills taken from
 the wrong food, blank or placeholder minerals) and logs every changed cell to
-`data/food/corrections_log.csv` — see `data/food/schema.md`.
+`data/food/corrections_log.csv` — see `data/food/schema.md`. Since engine
+0.16.0 it also adds the folate each row's own table reports
+(`data/food/raw/folate_sources.csv`, written by `scripts/extract_folate.py`
+from FCTB 2013, IFCT 2017 and USDA SR28), which the compiled file had left
+out (see "Data and injuries in 0.16.0" below).
 
 The exercise converter keeps every source row and id (EX001-EX469) and turns
 each "avoid" rating into a tag the safety gate excludes for that condition
@@ -263,9 +277,11 @@ their MET from the 2024 Compendium of Physical Activities
 (`data/reference/exercise_met.yaml`: the value the row states, or the code
 that names the activity); nine warm-up drills the Compendium has no code for
 are never planned as the week's aerobic activity. The source has no Bangla
-names, so the app shows the English name and the dataset's English
-instructions in both languages, and its per-body-region injury ratings are
-carried in the table but not used: the patient record has no injuries yet.
+names; since engine 0.16.0 each exercise has one from
+`data/lifestyle/raw/exercise_names_bn.csv`, written for this project and not
+reviewed by a native-speaking clinician. The dataset's instructions stay
+English in both languages. Its per-body-region injury ratings are read since
+0.16.0, when the patient record gained injured regions (below).
 
 To update a dataset:
 
@@ -310,7 +326,9 @@ re-rank items the gate already allowed.
   twice as often scores twice as high (engine 0.13.0; before that foods took
   the highest 1–10 score of their dishes, which put nearly every food at 3–6
   and let nutrient density pick catla, ash gourd and buttermilk over dal and
-  eggs). Whole fruit, which no dish uses, takes the median, 0.7 meals a week.
+  eggs). Whole fruit, which no dish uses, takes the median, 0.7 meals a week,
+  and is offered only if a household would buy it (engine 0.14.0, see "The
+  week of meals" below).
 - **Foods by condition** (`nutrition.condition_foods`, `src/diet/condition_foods.py`):
   for each of the patient's conditions, what to eat and what to avoid, shown
   on the patient's Meals page, the report and the review page. *Eat*: foods
@@ -331,6 +349,75 @@ re-rank items the gate already allowed.
   model's fit is multiplied exactly as the formula's is: the models learn
   what suits a patient, not how common a dish is.
 
+### The week of meals
+
+`src/diet/meal_plan.py` builds Saturday to Friday from the gated dishes:
+breakfast is a staple with an egg or vegetable side; lunch is rice, dal, a
+fish, meat or egg main and a vegetable; dinner is a staple, a main and a
+vegetable; the snack is a fruit. Within a course the scorer above picks, and
+the rules below keep the week to what an ordinary household eats (engine
+0.14.0, after a review found the same breakfast every day, Haash-baash at
+dinner and lychee in a November plan):
+
+- **Everyday dishes first.** A dish the recipe dataset places "Nationwide"
+  (`region_or_occasion`) and scores 4 or more for household frequency (a few
+  times a month) is planned before any other. The patient's region is not
+  recorded, so regional dishes (Haash-baash, a Sylheti duck and bamboo shoot
+  curry; Mezbani beef; Chakma dishes of the Hill Tracts) and festive or
+  occasional ones (scores 1–3) are planned only for a course with no
+  everyday dish left at all. The physician's plan editor can add any of them.
+  Each course still prefers a dish not served yet that week, then repeats
+  one at most twice, three days apart.
+- **Breakfast changes every morning.** The side alternates between an egg
+  dish and a vegetable bhaji or curry and prefers one not yet served (the
+  dataset tags only four egg dishes and potato bhaji for breakfast, which had
+  made every breakfast ruti with egg or potato). Each breakfast staple is
+  served on no more mornings than households eat it, spread through the
+  week: ruti, "most days of the week" (5 meals), takes five mornings and
+  leaves two to paratha, chira pulao, egg-stuffed paratha, rice-flour ruti or
+  panta bhat. When a patient's breakfast staples have all had their mornings
+  (no wheat leaves panta bhat and rice-flour ruti, once a week each), plain
+  rice with an egg or a bhaji fills the rest. Dal stays at lunch.
+- **Fruit a household buys, in season** (`src/diet/household_fruit.py`,
+  `data/reference/household_fruits.yaml`). A fruit is offered by itself (the
+  plan, "top foods", the condition lists) only if the national Household
+  Income and Expenditure Survey names it among its fruit items (BBS HIES
+  2016, food items 131–147; everything else is "Others") and it is grown in
+  Bangladesh: orange, apple, pomegranate and grape are imported (Banglapedia)
+  and left to the physician, the food table having no prices. The plan's
+  fruit must also be harvested in the visit's month (Bangladesh time) by
+  Banglapedia's months: banana and papaya all year, mango June–August,
+  jackfruit June–September, litchi June–July, guava July–September, black
+  berry July, pineapple mid-May to mid-June. A November plan therefore
+  alternates banana and papaya. Fruits the source gives no months for
+  (melons, palm fruit, hog plum, star fruit) appear in the lists but are not
+  planned. Pomelo and jujube are survey "others" and are not offered;
+  sapodilla is year-round but has no food-table row.
+- **Meat and egg as households eat them** (engine 0.15.0,
+  `data/reference/household_intake.yaml`). The week holds no more meat or egg
+  than an average person in Bangladesh eats in a week: 7 × the HIES 2022
+  national grams a day (BBS, Final Report, Table 5.2: meat 40.05 g, being
+  beef 11.66, chicken and duck 26.17, mutton 1.28 and other 0.94; eggs
+  12.73 g), so 280.4 g of meat and 89.1 g of egg. The planner counts the meat
+  and egg ingredients of every dish at the servings it plans them (a staple
+  at its largest portion, since its size is set after the meal's dishes) and
+  takes a dish only while both stay within the week's figure; fish, dal or a
+  vegetable dish then fills the course. Before 0.15.0 a week held fish at
+  lunch and meat or egg at most dinners and alternate breakfasts. The figures
+  are per person of every age, not per adult. A patient who eats no fish or
+  meat is not held to the egg figure (the survey's average is for households
+  that eat them, and egg and dal are then the main dishes). The plan reports
+  the week's grams against both figures (`household_caps`); the physician's
+  plan editor is not held to them.
+
+The list a food model is judged on is the one the assessment ranks: both take
+it from `src.diet.offered.offered_foods` (133 foods before a patient's own
+exclusions). Until 2026-11-22 the training script kept its own copy of the
+rule, which 0.14.0 had not updated, so the model was judged over 157 foods:
+the 22 fruits this rule stopped offering and two livers (no serving may
+exceed the vitamin A upper limit) as well
+(`tests/test_household_fruit.py`).
+
 A model scores an item for one patient: the nutrient targets, which nutrients
 are emphasized, the patient's findings (anaemia, hypertension, diabetes, high
 cholesterol) and the sodium limit. Both models are fitted under monotonic constraints, so more
@@ -340,14 +427,21 @@ tables). A plan's dishes are scored in a handful of batched calls: an
 assessment takes about 0.15 s with the models, 0.08 s on the formula.
 
 To train all three (the exercise model is below):
-`.venv\Scripts\python.exe scripts\train_recommenders.py` (about 110 minutes on
-16 cores since the search is nested: food 64, recipes 26, exercises 19;
+`.venv\Scripts\python.exe scripts\train_recommenders.py` (about 90 minutes on
+16 cores since the search is nested: food 50, recipes 18, exercises 19;
 `--only food`, `--only recipe` or `--only exercise` for one). Each model
 is trained on a synthetic patient-archetype set built from the app's own cited
 reference data (no real preference data exists yet): every reference-intake
-group × every combination of findings × kidney disease where it changes the
-emphasis (168 archetypes), each scored under its full emphasis and under the
-shorter lists the meal planner moves through as a day fills up. A
+group × every combination of findings × kidney disease or a high serum
+potassium where it changes the emphasis, each scored under its full emphasis
+and under the shorter lists the meal planner moves through as a day fills up.
+Each patient type is built once (144 archetypes): women 51–70 and over 70 have
+the same reference intakes, and kidney disease and a high potassium take
+potassium out of the emphasis alike, so those combinations would otherwise be
+built twice. Until 2026-11-22 they were (168 archetypes, 24 of them copies;
+224 with 80 copies once 0.15.0 added the potassium rule), and a held-out
+archetype could have its copy among the training ones
+(`tests/test_nested_cv.py`). A
 `RandomForestRegressor` and a `HistGradientBoostingRegressor` are tuned
 (randomized search, grouped by archetype) alongside an untuned
 `GradientBoostingRegressor` and a `LinearRegression` baseline, and compared
@@ -359,30 +453,38 @@ on took no part in choosing its hyperparameters, or in choosing which tuned
 model to keep (Varma & Simon 2006, BMC Bioinformatics 7:91). The shipped model
 comes out of the same search run once more on every archetype.
 The models are judged as they are used — one patient, one list — over the
-items the app actually ranks: the Spearman correlation with the noise-free
+items the app actually ranks (the 133 offered foods, the 207 plannable
+dishes): the Spearman correlation with the noise-free
 label and, in brackets, how much of a model's top ten the label also ranks in
 its own top ten.
 
 | Model (held out by patient type) | Food | Recipe |
 |---|---|---|
 | `HistGradientBoostingRegressor` (shipped) | **0.999** (0.98) | **0.998** (0.95) |
-| `RandomForestRegressor` | 0.979 (0.96) | 0.974 (0.86) |
-| `GradientBoostingRegressor` (untuned) | 0.969 (0.94) | 0.985 (0.88) |
-| deterministic formula | 0.844 (0.75) | 0.794 (0.70) |
-| `LinearRegression` | 0.442 (0.58) | 0.471 (0.29) |
+| `RandomForestRegressor` | 0.987 (0.97) | 0.977 (0.87) |
+| `GradientBoostingRegressor` (untuned) | 0.974 (0.94) | 0.986 (0.88) |
+| deterministic formula | 0.833 (0.76) | 0.806 (0.72) |
+| `LinearRegression` | 0.518 (0.57) | 0.462 (0.31) |
 
 Before 2026-11-17 one search ran over every archetype and the evaluation then
 held out archetypes that search had already scored its candidates on. The
 script still works out that figure beside the nested one
 (`nested_cv.tuned_on_all_archetypes` in the metrics file), so the size of the
-optimism is on record: none that shows at this precision. Food 0.9987 nested
-and 0.9987 the earlier way, recipes 0.9981 and 0.9981, exercises 0.9865 and
-0.9836 (the fold searches' choices ranked slightly better there than the one
-search's). In every fold of all three the search kept
-`HistGradientBoostingRegressor`. The shipped models did not change: the
-search over every archetype chose what it chose before, and the artifacts are
-byte for byte the ones trained earlier. What each fold's search chose and how
-it scored are in `thesis/results/<kind>_recommender_nested_cv.csv`.
+optimism is on record: at most 0.0003 either way. Food 0.9986 nested and
+0.9987 the earlier way, recipes 0.9981 and 0.9979, exercises 0.9864 and
+0.9867. In every fold of all three the search kept
+`HistGradientBoostingRegressor`. What each fold's search chose and how it
+scored are in `thesis/results/<kind>_recommender_nested_cv.csv`.
+
+The models were retrained on 2026-11-22 for engine 0.16.0, and the food and
+recipe models again after the two fixes above (each patient type once; the
+food list the app offers). Before the fixes the same data gave the shipped
+models 0.9985 (food) and 0.9983 (recipes) and the formula 0.843 and 0.813:
+removing the copies lowered the recipe model's figure by 0.0002, and the food
+model's, with its list changed as well, rose by 0.0001. The
+recipe model's search now settles on 31 leaves and 500 iterations without L2
+regularization (before: 63 leaves, 300 iterations, L2 1.0); the food model's
+hyperparameters are unchanged.
 
 These figures are not comparable with the 0.957 / 0.914 this table showed
 before engine 0.8.0. Those were one correlation pooled over every row of every
@@ -434,10 +536,10 @@ the app's own gate, and judged within each group of a held-out patient type
 | Model (held out by patient type) | Exercise |
 |---|---|
 | `HistGradientBoostingRegressor` (shipped) | **0.986** (0.99) |
-| `GradientBoostingRegressor` (untuned) | 0.932 (0.93) |
-| `RandomForestRegressor` | 0.891 (0.87) |
-| `LinearRegression` | 0.857 (0.83) |
-| deterministic formula | 0.768 (0.54) |
+| `GradientBoostingRegressor` (untuned) | 0.930 (0.91) |
+| `RandomForestRegressor` | 0.897 (0.87) |
+| `LinearRegression` | 0.859 (0.83) |
+| deterministic formula | 0.770 (0.54) |
 
 The same limitation holds: the label is a hand-written function of cited
 guidance, so the table says how faithfully the model recovers it, not how
@@ -450,21 +552,26 @@ constraints say.
 ## Workflow (what the app does)
 
 1. **Intake** — create a patient, then a visit with weight + biomarkers
-   (fasting glucose, blood pressure, hemoglobin). Optionally upload a lab
-   report image to prefill the form via OCR. The patient record also holds
+   (fasting glucose, blood pressure, hemoglobin; since engine 0.15.0 also
+   HbA1c, serum creatinine or eGFR, serum potassium and a lipid profile).
+   Optionally upload a lab report image to prefill the form via OCR. The patient record also holds
    what the plan depends on: diagnosed conditions, pregnancy and trimester,
    daily activity, and the foods the patient does not eat (vegetarian, no
    beef, allergies…). Beyond those ticks, single foods and dishes can be
    searched for and left out for that patient: a food goes in every form the
    food table has it in, with every dish that uses it, and neither the
-   planner nor the plan editor brings it back. The record can be edited
+   planner nor the plan editor brings it back. Since engine 0.16.0 the record
+   also holds the body regions where the patient has an injury or pain now
+   (neck to foot, the exercise dataset's 12 regions). The record can be edited
    later; a plan still awaiting review is rebuilt from the edited record.
    High cholesterol is one of the
-   conditions ticked there (no cholesterol value is taken at intake): its
-   plan leaves out every dish cooked in a solid fat — ghee, butter,
+   conditions ticked there, or comes from the visit's lipid profile (below):
+   its plan leaves out every dish cooked in a solid fat — ghee, butter,
    vanaspati, margarine, coconut or palm oil — and favours fibre. The food
    table has no saturated fat or cholesterol values, so neither is counted,
-   and the review screen says so.
+   and the review screen says so. The record also holds the pre-exercise
+   screening and, for a patient who will fast, the Ramadan answers (both
+   below).
 2. **Engine** — the deterministic engine immediately computes BMI (WHO Asian
    cutoffs), risk flags, derived conditions, nutrient targets (RDI by age
    band + emphasis from lab findings and recorded conditions), two
@@ -477,6 +584,13 @@ constraints say.
    starts light), each with its dose, method, easier version, the dataset's
    notes for the patient's conditions and a demonstration video. Stored as a
    **pending** assessment.
+   Since engine 0.15.0 (see "Measured conditions and the rules added in
+   0.15.0" below): kidney disease from an eGFR below 60, high cholesterol
+   from the lipids, diabetes from HbA1c as from glucose; the potassium,
+   protein, pregnancy, tea and lying-on-the-back rules; the week's meat and
+   egg; the ACSM pre-exercise screening and the IDF-DAR Ramadan score.
+   Since engine 0.16.0: folate counted, and the injured regions' exercise
+   rule (see "Data and injuries in 0.16.0").
 3. **Review** — the physician sees the queue, inspects the full assessment,
    and approves / edits / rejects. Before approving, the physician previews
    the patient's report (`POST /review/{id}/wording`): it is written from
@@ -495,7 +609,19 @@ constraints say.
 4. **Report** — only after approval, `GET /report/{visit_id}?lang=bn|en`
    returns the patient report: the wording approved with the plan, the same
    on every request. Reports approved before migration 0006 kept no wording
-   and show the standard wording of the approved plan.
+   and show the standard wording of the approved plan. The screening, the
+   Ramadan score and the cautions are the physician's and never reach the
+   patient (`report_template.STAFF_ONLY`).
+   **Re-issue.** A plan approved under an older engine stays as it was
+   signed off; the report says which engine made it. On the patient page the
+   physician can rebuild it on the current engine
+   (`POST /patients/{id}/visits/{visit_id}/reissue`): a new visit with the
+   same weight and laboratory values (`reissue_of_visit_id` names the
+   visit they came from) is assessed from the record as it is now and queued
+   for review like any other. The patient keeps reading the approved plan
+   (the latest approved visit) until the new one is approved; only an
+   approved plan from an older engine can be rebuilt, one rebuild at a time,
+   and the rebuild goes to the audit log (`visit.reissue`).
 5. **Today** — the patient portal's daily task list (`/patient/today`, built
    for phones first): today's meals from the approved week plan and the
    exercise groups due today, each ticked off when done, with a streak of
@@ -507,6 +633,134 @@ constraints say.
    today can be changed, and "today" is the clinic's day (UTC+6,
    `CLINIC_UTC_OFFSET_HOURS`). Nothing in the engine reads them.
 
+### Measured conditions and the rules added in 0.15.0
+
+Each rule is in a cited reference file; the review screen says what to check
+first wherever a rule rests on one value or cannot do what its guideline asks.
+
+- **Kidney function** (`data/reference/biomarker_ranges.yaml`,
+  `src/clinical/kidney.py`). An eGFR is banded on KDIGO 2024's GFR
+  categories; G3a to G5 (below 60) make the kidney condition. A creatinine
+  with no eGFR is turned into one with the 2021 CKD-EPI equation, which has
+  no race term (KDIGO Practice Point 1.2.4.2); a laboratory's own eGFR is
+  used as printed. KDIGO does not take one value as chronic kidney disease,
+  so when the eGFR alone made the condition the review screen says so. With
+  kidney disease it also gives the plan's protein in g per kg against
+  KDIGO's 0.8 g/kg a day (Recommendation 3.3.1.1) and 1.3 g/kg ceiling; the
+  planner does not limit protein.
+- **Potassium in kidney disease.** KDIGO 2024 favours plant-rich eating in
+  CKD and does not endorse restricting fruit and vegetables (section
+  3.11.5), but limits potassium-rich foods with a high potassium (Practice
+  Point 3.11.5.2; hyperkalaemia as potassium above 5.0 mmol/L). So a serum
+  potassium above 5.0 (or high potassium recorded on the patient) together
+  with kidney disease takes out the foods tagged `high_potassium`: a
+  vegetable, fruit or pulse with 200 mg or more per 100 g, and a dish in
+  which those give 200 mg or more a serving (National Kidney Foundation,
+  "200 mg or more per serving"). NKF's list also holds meat and fish, and 175
+  of the 207 plannable dishes give 200 mg a serving, so whole dishes could
+  not be held to it; meat and fish stay, their amount being the protein
+  advice's. The rule leaves 33 fish, 20 vegetable and 19 meat dishes but no
+  dal, and the review screen says so and gives the week's potassium. With
+  kidney disease and no potassium value the produce stays and the screen
+  lists the plan's high-potassium dishes; a high potassium without kidney
+  disease stops the potassium emphasis only. Food-table potassium is raw:
+  leaching in cooking is not counted.
+- **Lipids** (ATP III). LDL 160 mg/dL or more, or total cholesterol 240 or
+  more, makes high cholesterol; a borderline LDL is a caution, since ATP III
+  sets the goal by risk category (below 100 with diabetes) and the engine
+  counts no risk factors. Triglycerides of 500 or more call for a very
+  low-fat diet first, which this plan is not; the screen says so.
+- **HbA1c** is banded as fasting glucose is (ADA 2024: 5.7–6.4% prediabetes,
+  6.5% or more diabetes range).
+- **Pregnancy** emphasizes iron and protein, whose reference intakes rise
+  most (27 mg and 71 g a day), and so has foods to eat as well as to avoid;
+  it is a life stage in `deficiency_map.yaml`, not a finding, so the trained
+  models are not told of it and did not need retraining. Exercises done lying
+  on the back stay in the first trimester (with the dataset's "modify" note)
+  and leave the plan from the second, or when no trimester is recorded
+  (population `pregnant_after_first_trimester`; NHS, ACOG 804). Until
+  0.15.0 they were out in every trimester.
+- **Anaemia: tea between meals.** Tea taken with a meal lowers the non-haem
+  iron absorbed from it (Disler et al., Gut 1975); an hour's gap halved the
+  effect in a stable-isotope trial (Ahmad Fuzi et al., Am J Clin Nutr 2017).
+  The patient is told so with the anaemia foods; nothing leaves the plan.
+- **Pre-exercise screening** (`src/lifestyle/screening.py`,
+  `data/reference/exercise_screening.yaml`). The 2015 ACSM algorithm, from
+  three answers on the record: regular exercise, known cardiovascular
+  disease (diabetes and kidney disease come from the record and the visit)
+  and symptoms. Where it asks for medical clearance before any exercise (no
+  regular exercise with known disease, or any symptom), the plan starts light
+  and the review screen says approving it is that clearance; the "before
+  vigorous" branch needs nothing, as vigorous work is never planned. An
+  unscreened patient gets a caution to ask.
+- **Ramadan** (`src/clinical/ramadan.py`, `data/reference/ramadan_risk.yaml`).
+  For a patient with diabetes who will fast, the IDF-DAR 2021 risk score
+  (Table 2 of the guideline): HbA1c and eGFR from the visit, pregnancy from
+  the record, the other twelve answers from the record. Low 0–3, moderate
+  3.5–6, high above 6, each with the guideline's advice; unanswered elements
+  count 0 and are listed, so the score is then the least the patient could
+  have. Only the physician sees it, and the meal plan is not changed.
+
+### Data and injuries in 0.16.0
+
+- **Folate.** FCTB 2013 reports folate for 296 of its 381 foods; the
+  compiled 700-food file had dropped the column, so `folate_ug` was 0 for
+  every row and folate was left out of every plan (`untracked`). The food
+  table now takes each row's folate from its own table and code: FCTB's
+  "Folate" column, read from the PDF by character position; IFCT 2017's
+  total folates (from the `ifct2017` npm package, whose other values agree
+  with the compiled file in all 2,058 shared cells); USDA SR28's folate DFE
+  for the 23 USDA rows. Nothing is borrowed from another food: 416 of the 672
+  foods have folate above 0 (289 of the 400 that are recommended on their
+  own). Folate is therefore counted in coverage and in the emphasis the
+  anaemia finding and pregnancy always listed it in (RDA 400 µg DFE, 600 in
+  pregnancy, `rdi_values.yaml`).
+- **Dried fish.** Dried fesha's minerals had been filled from IFCT's fresh
+  Indian anchovy (another species, at 78% water against 10%): its 212 mg
+  sodium was a fresh-fish value, and its calcium (37 mg) far from a whole
+  dried fish's. Dried silver pomfret had no minerals, so the salt ration
+  counted no sodium in Dried Pomfret Bhuna. Both now take the minerals of
+  FCTB's fresh row of the same fish, moved to their own water content (the
+  FAO/INFOODS dry-matter conversion): fesha 182 mg sodium and 1,609 mg
+  calcium per 100 g, so Dried Anchovy Bhorta gives 334 mg calcium a serving;
+  pomfret 504 mg sodium, which makes it `high_sodium`, and Dried Pomfret Bhuna
+  inherits that tag (a quarter or more of the dish), so the gate leaves it
+  out for hypertension. FCTB's ash shows its dried samples were not salted;
+  salted shutki carries far more sodium than the table says.
+- **Bel and kodbel.** FCTB calls bel (*Aegle marmelos*) "Wood apple" and kodbel
+  (*Limonia acidissima*) "Elephant apple", as Bangladeshi English does. The
+  Bangla names follow the species and are right; but the compiler filled bel's
+  vitamins from IFCT's "Wood apple", which is kodbel. They now come from
+  IFCT's bael fruit (the same species): vitamin C 6.1 mg, not 22.2 mg.
+- **Injuries** (`data/reference/contraindications.yaml` `injuries`). The
+  exercise dataset rates every exercise safe, modify or avoid for an injury at
+  each of 12 body regions. An "avoid" is the tag `injury_<region>`, which the
+  gate excludes for a patient with an injury recorded there (knee: 31
+  exercises, shoulder 29, forearm, wrist or hand 21...; the dataset rates
+  nothing "avoid" for the neck, upper back, waist or hip, so there only the
+  "modify" rule applies). A "modify" stays,
+  ranks lower (the formula's modify penalty) and starts in its easier
+  version, with a line to keep to a range that does not hurt and stop if it
+  hurts (AAOS OrthoInfo: "You should not feel pain during an exercise"). The
+  ratings are the dataset author's; no clinician has reviewed them.
+- **Models retrained** (2026-11-22). Folate now counts in the emphasis, so
+  the three models were retrained, which also brought in the 0.14.0 and
+  0.15.0 rules they had not been trained under. Two faults in how they were
+  judged were fixed on the way (see "Food and recipe recommendation models"): each patient
+  type is built once, and the food model is judged on the foods the app
+  offers.
+- **Saturated fat and cholesterol** are still not in the food table.
+  `scripts/check_fat_coverage.py` measures how far the same tables could
+  supply them (`thesis/results/fat_coverage_summary.csv`, one row per food in
+  `fat_coverage_by_food.csv`). FCTB reports fatty acids for 42 foods only,
+  but matched by species to IFCT 2017 or USDA SR28, ingredients with a
+  saturated-fat candidate carry a median 99.6% of each recipe's fat, and 188
+  of the 250 recipes have 95% or more of their fat covered. Cholesterol is
+  thinner: 70 of the 254 animal foods have no match, most of them small
+  indigenous fish. A species match is a candidate, not a value: the form
+  (raw, dried, cooked) and the portion of each still have to be checked by
+  hand before the high-cholesterol rule could count saturated fat.
+
 ## Tests
 
 ```powershell
@@ -514,9 +768,17 @@ constraints say.
 cd dashboard; npm test                   # dashboard display helpers
 ```
 
-`tests/test_report_wording.py` holds the report to the wording the physician
-approved, and `tests/test_nested_cv.py` holds the model comparison to its
-nesting (no outer fold's archetypes reach that fold's search).
+`tests/test_lab_rules.py` holds the 0.15.0 rules (kidney function and
+potassium, lipids, the meat and egg caps, the pre-exercise screening, the
+Ramadan score, re-issuing a plan); `tests/test_exercise_plan.py` the 0.16.0
+injury rule (each region removes what the dataset avoids there, an injured
+patient is never planned one, a modify starts easier, the API and the plan
+editor), and `tests/test_contraindication.py` keeps the dashboard's injury
+words in step with the reference file. `tests/test_report_wording.py` holds the
+report to the wording the physician approved, and `tests/test_nested_cv.py` holds the model comparison to its
+nesting (no outer fold's archetypes reach that fold's search, and no archetype
+is a copy of another); `tests/test_household_fruit.py` holds the food model to
+being judged on the foods the app offers.
 `tests/test_risk_scoring.py` is the threshold validation table (doubles as the
 thesis validation table — exported to CSV by `notebooks/03_results_figures.ipynb`).
 The Python suite runs against a throwaway database, never your `health.db`,
@@ -526,6 +788,54 @@ recommenders when `data/models/` has them and are skipped otherwise.
 
 `.github/workflows/ci.yml` runs both suites, the dashboard lint and a
 production build on every push to `main` and every pull request.
+
+## Evaluation on synthetic patients (gate ablation and plan audit)
+
+`scripts/evaluate_plans.py` puts a grid of 896 synthetic patient types (the
+seven reference-intake groups × every combination of diabetes, high blood
+pressure and anaemia, given as lab values, and high cholesterol, kidney disease
+and knee osteoarthritis, recorded × two body sizes) through
+`build_assessment`, under the trained models and under the formula:
+
+```powershell
+.venv\Scripts\python.exe scripts\evaluate_plans.py              # about 13 minutes
+.venv\Scripts\python.exe scripts\evaluate_plans.py --limit 20   # a quick check (_sample files, not kept)
+.venv\Scripts\python.exe scripts\evaluate_plans.py --facts-only # the dataset counts the paper quotes
+```
+
+- **Gate ablation.** Each patient is assessed again with the contraindication
+  gate replaced, inside the script only, by one that excludes nothing, and every
+  output is checked for items the patient's real exclusions name. The app itself
+  has no way to switch the gate off; `tests/test_evaluate_plans.py` checks that
+  the script's switch is always restored. Result on 2026-11-22 (engine
+  0.16.0, the retrained models): with the gate, 0 of 244,992 items; without it, high-sodium dishes
+  (three everyday meat curries) entered the week of all 448 patients with high
+  blood pressure under both rankers (1.7 lines a week with the models, 1.4 with
+  the formula, the meat cap keeping the count down), and, under the formula, the
+  suggested dishes of 48 of the 64 pregnant ones; exercises rated avoid reached
+  up to 12.5% of patients with knee osteoarthritis, aged 65+ or pregnant at
+  intermediate or advanced fitness (only where no lab value was abnormal: a
+  high-risk finding starts light), and one exercise done lying on the back
+  reached 8 of the 128 second-trimester patients under the formula. For every
+  other rule something else in the engine already kept the items out (no
+  high-sugar dish or liver serving is ever planned, everyday dishes come first).
+  The grid gives no potassium, eGFR or lipid values and no injuries, so the
+  0.15.0 lab rules are tested in `tests/test_lab_rules.py` and the 0.16.0
+  injury rule in `tests/test_exercise_plan.py`, not here.
+- **Plan audit.** Every planned week against fixed targets: 0 of 6,272 days
+  over 2,000 mg sodium (salt cut below the recipes' on 84%), 95.2% of days
+  within ±10% of the energy target, no week over the HIES meat or egg figure
+  (median 203 g of meat and 73 g of egg a week), 42 different non-staple dishes
+  every week, no empty course; protein, fibre, zinc and vitamin C met for every
+  patient with the models, iron for 85.0% (45% in pregnancy, 50% for women aged
+  30), folate for 29.0% (none in pregnancy; it counts only the foods whose own
+  table reports it), calcium and vitamin A for none.
+
+Writes `thesis/results/dataset_facts.csv`, `gate_ablation_*.csv` and
+`plan_audit_*.csv`, and the figures `thesis/figures/gate_ablation.png` and
+`plan_audit.png` (`scripts/plot_evaluation.py`, also called from notebook 03;
+needs the `analysis` extra: `pip install -e ".[analysis]"`). The paper draft
+that reports them is in `thesis/paper/`.
 
 ## Project layout
 
@@ -542,7 +852,7 @@ src/db         SQLAlchemy models: Patient, Visit, Assessment, Approval, AuditLog
 src/core       config, logging, append-only audit helpers
 dashboard/     Next.js physician UI
 tests/         validation tables + gate/isolation tests + synthetic fixtures
-scripts/       convert_datasets.py, validate_datasets.py, seed_db.py, train_recommenders.py
+scripts/       convert_datasets.py, validate_datasets.py, seed_db.py, train_recommenders.py, evaluate_plans.py + plot_evaluation.py
 notebooks/     dataset audit, cross-validation, thesis figure export, recommender training
-thesis/        diagrams / figures / results
+thesis/        paper (draft) / related_work / diagrams / figures / results
 ```

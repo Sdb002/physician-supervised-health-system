@@ -66,6 +66,45 @@ def test_look_alike_rows_are_not_taken():
     assert "Not found on the slip: fasting glucose, haemoglobin, blood pressure." in reading.notes
 
 
+def test_kidney_potassium_and_lipid_rows_are_read_and_converted():
+    # engine 0.15.0: the printed unit decides a conversion; look-alikes stay out
+    reading = parse_lab_report(_table([
+        ["Serum Creatinine", "124", "umol/L", "53 - 97"],
+        ["Urine Creatinine", "80", "mg/dL", ""],
+        ["CK (Creatine Kinase)", "150", "U/L", ""],
+        ["eGFR (CKD-EPI)", "52", "mL/min/1.73m2", "> 90"],
+        ["Serum Potassium", "5.6", "mmol/L", "3.5 - 5.1"],
+        ["Total Cholesterol", "6.2", "mmol/L", "< 5.2"],
+        ["LDL Cholesterol", "165", "mg/dL", "< 100"],
+        ["LDL/HDL Ratio", "4.3", "", ""],
+        ["HDL Cholesterol", "38", "mg/dL", "> 40"],
+        ["Triglycerides", "2.1", "mmol/L", "< 1.7"],
+        ["HbA1c", "7.1", "%", "4.0 - 5.6"],
+        ["Estimated Average Glucose (eAG)", "157", "mg/dL", ""],
+    ]))
+    assert reading.creatinine == 1.4  # 124 / 88.4, rounded to 2 decimals
+    assert reading.egfr == 52.0
+    assert reading.potassium == 5.6
+    assert reading.total_cholesterol == 240.0  # 6.2 x 38.67
+    assert reading.ldl_cholesterol == 165.0  # not the ratio's 4.3
+    assert reading.hdl_cholesterol == 38.0
+    assert reading.triglycerides == 186.0  # 2.1 x 88.57
+    assert reading.hba1c == 7.1
+    assert reading.fasting_glucose is None  # neither HbA1c nor the eAG is fasting glucose
+    assert any("124 µmol/L on the slip" in note for note in reading.notes)
+
+
+def test_an_egfr_printed_as_a_bound_and_an_ifcc_hba1c_are_left_blank():
+    reading = parse_lab_report(_table([
+        ["eGFR", "> 60", "mL/min/1.73m2", ""],
+        ["HbA1c (IFCC)", "54", "mmol/mol", ""],
+        ["Total Cholesterol", "4.9", "", ""],  # no unit read: too low for mg/dL
+    ]))
+    assert reading.egfr is None and reading.hba1c is None
+    assert reading.total_cholesterol == 189.0  # 4.9 x 38.67
+    assert any("no unit read" in note for note in reading.notes)
+
+
 def test_units_are_decided_by_the_value():
     reading = parse_lab_report([
         _line("FBS : 126 mg/dl", 80, 100),  # inline, mg/dL kept
@@ -225,8 +264,11 @@ def test_api_reads_the_slip_on_this_server(client, monkeypatch):
     assert response.status_code == 200
     body = response.json()
     assert body["engine"] == "RapidOCR"
-    assert body["biomarkers"] == {"fasting_glucose": 133.0, "systolic_bp": 150.0,
-                                  "diastolic_bp": 95.0, "hemoglobin": 10.2}
+    # since engine 0.15.0 the slip's HbA1c row is read too (it was a
+    # look-alike to skip before, and still is for glucose and haemoglobin)
+    found = {k: v for k, v in body["biomarkers"].items() if v is not None}
+    assert found == {"fasting_glucose": 133.0, "systolic_bp": 150.0, "diastolic_bp": 95.0,
+                     "hemoglobin": 10.2, "hba1c": 7.1}
     assert "entered as 133 mg/dL" in body["notes"]
     assert any("Haemoglobin" in line for line in body["text"])
     assert client.get("/health").json()["ocr_reader"] == "RapidOCR"

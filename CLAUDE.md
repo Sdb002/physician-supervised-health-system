@@ -1,9 +1,11 @@
 # Physician-Supervised Health System
 
 A web app that turns a patient's intake (weight, fasting glucose, blood
-pressure, haemoglobin, recorded conditions, foods they do not eat) into a week
-of meals, food and recipe rankings and an exercise prescription for
-Bangladeshi patients. A physician approves the result before the patient sees
+pressure, haemoglobin, and since engine 0.15.0 HbA1c, creatinine or eGFR,
+potassium and lipids; recorded conditions, foods they do not eat, the
+pre-exercise screening and Ramadan answers, and since 0.16.0 injured body
+regions) into a week of meals, food and
+recipe rankings and an exercise prescription for Bangladeshi patients. A physician approves the result before the patient sees
 any report. It is a thesis project, and the current goal is a **research paper**
 about it.
 
@@ -39,9 +41,9 @@ src/api        FastAPI routes; access rule in src/api/access.py; ENGINE_VERSION 
 src/db         SQLAlchemy models, Alembic migrations (applied at API startup)
 dashboard/     Next.js UI: admin, doctor, patient (has its own CLAUDE.md, read it first)
 data/          datasets (schema.md, snapshots, validation reports) and cited reference YAMLs
-scripts/       convert_datasets, validate_datasets, seed_db, train_recommenders, refresh_assessments
+scripts/       convert_datasets, validate_datasets, seed_db, train_recommenders, refresh_assessments, evaluate_plans (+ plot_evaluation), extract_folate and check_fat_coverage (need the FCTB/IFCT/SR28 downloads named in them)
 notebooks/     01 dataset audit, 02 cross-validation, 03 results figures, 04 recommender training
-thesis/        diagrams/, figures/, results/ (model comparison CSVs)
+thesis/        paper/ (draft + references.bib), related_work/, diagrams/, figures/, results/ (CSVs behind every number)
 tests/         validation tables, gate and isolation tests, synthetic fixtures
 ```
 
@@ -55,7 +57,8 @@ npm run dev                                                # API + dashboard (ma
 .venv\Scripts\python.exe scripts\seed_db.py                # demo data
 .venv\Scripts\python.exe scripts\convert_datasets.py       # regenerate dataset CSVs
 .venv\Scripts\python.exe scripts\validate_datasets.py      # validate them
-.venv\Scripts\python.exe scripts\train_recommenders.py     # about 110 min (nested CV); run in the background
+.venv\Scripts\python.exe scripts\train_recommenders.py     # about 90 min (nested CV); run in the background, keep the PC awake
+.venv\Scripts\python.exe scripts\evaluate_plans.py         # gate ablation + plan audit for the paper, about 13 min
 ```
 
 ## Data rules
@@ -87,11 +90,18 @@ for the paper from these notes rather than from memory.
 |---|---|
 | The three guarantees hold | The three tests named above |
 | Thresholds follow cited guidelines (ADA 2024, ACC/AHA 2017, WHO 2011, NIH/IOM, ACSM) | `data/reference/*.yaml`; `tests/test_risk_scoring.py` is the validation table, exported by `notebooks/03_results_figures.ipynb` |
-| Trained recommenders recover the labelling function better than the formula on held-out patient types (nested cross-validation: no held-out archetype took part in tuning) | `thesis/results/*_recommender_comparison.csv`, `thesis/results/*_recommender_nested_cv.csv`, `data/models/*_metrics.json`, `notebooks/04_recommender_training.ipynb`, README tables, `tests/test_nested_cv.py` |
+| Trained recommenders recover the labelling function better than the formula on held-out patient types (nested cross-validation: no held-out archetype, or a copy of it, took part in training or tuning; judged over the items the app offers) | `thesis/results/*_recommender_comparison.csv`, `thesis/results/*_recommender_nested_cv.csv`, `data/models/*_metrics.json`, `notebooks/04_recommender_training.ipynb`, README tables, `tests/test_nested_cv.py` |
 | Monotonic behaviour of the models | `tests/test_trained_models.py`, `tests/test_trained_exercise_model.py` |
 | Dataset provenance and corrections | `data/*/schema.md`, `data/food/corrections_log.csv`, validation reports, `notebooks/01_dataset_audit.ipynb` |
 | Lab-slip reader accuracy (73.8% to 99.7% of 351 fields) | README "Lab-slip reading"; synthetic slips only |
 | Recipe nutrition reproduces the source workbook | `tests/test_recipe_nutrients.py` |
+| Where the gate is the only barrier: with it switched off (in the evaluation script only), excluded items reach these outputs; with it on, none reach any output (896 synthetic patient types, both rankers) | `scripts/evaluate_plans.py` → `thesis/results/gate_ablation_*.csv`, `thesis/figures/gate_ablation.png`; `tests/test_evaluate_plans.py` |
+| Planned weeks against fixed targets: daily sodium under 2,000 mg, energy against target, nutrient coverage, variety (synthetic patients; targets the planner was built to meet) | `scripts/evaluate_plans.py` → `thesis/results/plan_audit_*.csv`, `thesis/figures/plan_audit.png` |
+| Dataset counts quoted in the paper | `thesis/results/dataset_facts.csv` (`scripts/evaluate_plans.py --facts-only`) |
+| 0.16.0 data: folate from each row's own table (FCTB 2013 column read from the PDF, IFCT 2017, USDA SR28), the dried-fish and bel wrong-food fills undone, dried fish recalculated from the same species by water content | `data/food/raw/folate_sources.csv` (`scripts/extract_folate.py`), `data/food/corrections_log.csv`, `data/food/schema.md` corrections 1 and 6 |
+| Injured regions: what the dataset rates "avoid" never reaches an injured patient's plan or the plan editor; "modify" starts easier | `tests/test_exercise_plan.py`, `tests/test_contraindication.py`, `contraindications.yaml` `injuries` |
+| How far IFCT/USDA could supply saturated fat and cholesterol (a feasibility check, not used by the engine) | `scripts/check_fat_coverage.py` → `thesis/results/fat_coverage_summary.csv`, `fat_coverage_by_food.csv` |
+| The 0.15.0 rules behave as cited: eGFR/creatinine (KDIGO 2024, CKD-EPI 2021), potassium with kidney disease (KDIGO PP 3.11.5.2, NKF), lipids (ATP III), HbA1c (ADA 2024), meat and egg caps (HIES 2022), trimester rule, tea advice, ACSM 2015 screening, IDF-DAR 2021 Ramadan score, re-issue of approved plans | `tests/test_lab_rules.py`, `tests/test_risk_scoring.py` (68-case table), the reference YAMLs; README "Measured conditions and the rules added in 0.15.0" |
 
 ### Limitations that must be stated, never hidden
 
@@ -103,10 +113,23 @@ for the paper from these notes rather than from memory.
 - **OCR was measured on made-up slips.** It is untested on real phone photos,
   Bangla text and handwriting.
 - **No saturated fat or cholesterol values** in the food table, so the high
-  cholesterol plan excludes solid-fat dishes instead of counting them.
-- Exercise injury ratings are carried but unused; exercises have no Bangla
-  names; the Bangla interface wording has not been reviewed by a clinician.
+  cholesterol plan excludes solid-fat dishes instead of counting them (the
+  coverage check finds species matches for most recipe fat, unverified).
+- Folate counts only where a row's own table reports it (416 of 672 foods);
+  a food without a value counts as none.
+- Dried fesha and dried pomfret minerals are calculated from fresh fish of
+  the same species (FCTB's samples were unsalted); salted shutki carries far
+  more sodium than the table says.
+- The exercise injury ratings are the dataset author's, unreviewed; the
+  Bangla exercise names were written for this project; neither they nor the
+  Bangla interface wording has been reviewed by a clinician.
 - Physician approval is a workflow gate, not a validation of the engine.
+- The Ramadan score and the pre-exercise screening are shown to the
+  physician only; the meal plan is not re-timed for suhoor and iftar.
+- The high-potassium rule reads raw food-table potassium (no leaching in
+  cooking) and leaves a hyperkalaemic kidney patient no dal; the meat and
+  egg caps are HIES per-person figures, not per adult. The new lab fields
+  were OCR-tested only on hand-built rows, not on the 351-field benchmark.
 
 ### Rules when writing
 

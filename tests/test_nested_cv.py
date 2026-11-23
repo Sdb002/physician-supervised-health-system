@@ -8,13 +8,16 @@ tests hold it to what "nested" means there:
   nothing else, and the fold's models are fitted with what those searches
   chose;
 - which tuned model counts as "selected" in a fold is decided by the fold's
-  searches, not by how the models then score on the archetypes held out.
+  searches, not by how the models then score on the archetypes held out;
+- no two archetypes are the same patient type, so an archetype held out has
+  no copy in the training folds.
 
 So the archetypes a tuned model is judged on took no part in choosing its
 hyperparameters, or in choosing it. Nothing is trained here: the tuned models
 are stand-ins that record the rows they see.
 """
 
+import hashlib
 import importlib.util
 import sys
 from pathlib import Path
@@ -203,3 +206,27 @@ def test_hyperparameters_a_fold_shares_with_the_shipped_model_are_not_fitted_twi
     for name in models:
         assert evaluation["tuned_on_all_archetypes"][name] == evaluation["metrics"][name]
     assert evaluation["selected_model"] == evaluation["metrics"]["random_forest"]
+
+
+# Holding out an archetype tests a patient type the model has not seen only
+# if no other archetype is the same patient type: a copy in the training
+# folds would be trained on. Until 2026-11-22 the food and recipe grid built
+# copies: women 51-70 and over 70 have the same reference intakes (24 copies
+# of 168 archetypes), and from engine 0.15.0 kidney disease and a high serum
+# potassium took potassium out of the emphasis alike (80 of 224).
+
+def test_no_two_food_and_recipe_archetypes_are_the_same_patient_type(train):
+    archetypes = train.build_archetypes()
+    types = [train._patient_type(a.findings, {"targets": a.targets, "limits": a.limits,
+                                              "emphasize": a.emphasize}) for a in archetypes]
+    assert len(set(types)) == len(types)
+    assert len({a.archetype_id for a in archetypes}) == len(archetypes)
+
+
+def test_no_two_exercise_archetypes_show_a_model_the_same_rows(train):
+    frame = train.build_exercise_frame(train.SECTIONS["exercise"], np.random.default_rng(0))
+    rows = {}
+    for i, archetype in enumerate(frame.groups):
+        rows.setdefault(archetype, []).append(i)
+    seen = {hashlib.sha1(frame.X[idx].tobytes()).hexdigest() for idx in rows.values()}
+    assert len(seen) == len(rows)

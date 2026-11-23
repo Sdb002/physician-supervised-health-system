@@ -96,12 +96,45 @@ def test_each_condition_gets_its_own_eat_and_avoid_lists():
         assert not any("high_fat" in f["tags"] for f in entry["eat"])
 
 
-def test_pregnancy_lists_what_to_avoid_even_with_nothing_to_add():
+def test_pregnancy_lists_iron_protein_and_folate_sources_and_what_to_avoid():
+    # pregnancy is a life stage, not a finding (deficiency_map.yaml
+    # life_stages): it emphasizes iron, protein and folate, the raised
+    # reference intakes (folate is counted since engine 0.16.0, when the food
+    # table gained the FCTB/IFCT folate values), and its eat list comes from
+    # the same EU "source of" rule
     guide, _, _ = _guide(["pregnancy"])
     entry = guide["pregnancy"]
-    assert entry["eat"] == []
+    assert entry["nutrients"] == ["iron_mg", "protein_g", "folate_ug"]
+    assert entry["eat"]
+    from src.diet.condition_foods import is_source
+    from src.diet.food_db import load_foods
+    foods = {f.food_id: f for f in load_foods()}
+    for food in entry["eat"]:
+        nutrients = foods[food["food_id"]].nutrients
+        assert any(is_source(nutrients, n) for n in entry["nutrients"]), food
+    # liver is a source of both, but the gate leaves it out in pregnancy
+    assert not any("liver" in f["name_en"].lower() for f in entry["eat"])
     assert {"Beef liver", "Chicken liver"} <= {f["name_en"] for f in entry["avoid_foods"]}
     assert "Spiced Beef Liver" in {d["name_en"] for d in entry["avoid_dishes"]}
+
+
+def test_anaemia_is_told_to_keep_tea_away_from_meals():
+    # advice, not a rule: nothing leaves the plan for it (Disler 1975;
+    # Ahmad Fuzi 2017, deficiency_map.yaml)
+    guide, _, _ = _guide(["anemia"])
+    advice = guide["anemia"]["avoid_advice"]
+    assert "Tea" in advice["en"] and "চা" in advice["bn"]
+    assert guide["anemia"]["avoid_foods"] == []
+
+
+def test_kidney_disease_with_high_potassium_avoids_potassium_rich_produce():
+    guide, _, _ = _guide(["chronic_kidney_disease", "hyperkalemia"])
+    entry = guide["hyperkalemia"]
+    assert entry["avoid_tags"] == ["high_potassium"]
+    assert entry["avoid_dishes"] and entry["avoid_foods"]
+    # without kidney disease the food rule does not apply (its `requires`)
+    alone, _, _ = _guide(["hyperkalemia"])
+    assert "hyperkalemia" not in alone
 
 
 def test_assessment_carries_the_guide(client):

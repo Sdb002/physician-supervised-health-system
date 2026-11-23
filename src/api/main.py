@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from src.api.deps import require_staff
 from src.api.routes import admin, auth, foods, intake, me, notes, patients, report, review
+from src.api.services import ENGINE_VERSION
 from src.core.config import settings
 from src.core.logging import setup_logging
 from src.core.security import hash_password
@@ -193,4 +194,6 @@ def health():
         "llm_configured": llm_available(),
         # who reads a lab slip on this server: "RapidOCR" (locally), "Claude", or null
         "ocr_reader": {"local": "RapidOCR", "claude": "Claude"}.get(reader),
+        # the engine new and rebuilt plans are made by
+        "engine_version": ENGINE_VERSION,
     }

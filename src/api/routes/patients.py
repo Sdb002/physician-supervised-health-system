@@ -21,7 +21,7 @@ from src.db.models import Assessment, Patient, User, Visit
 
 router = APIRouter(prefix="/patients", tags=["patients"])
 
-_CLEARABLE = {"pregnancy_trimester", "activity_level"}
+_CLEARABLE = {"pregnancy_trimester", "activity_level", "exercise_screening", "ramadan"}
 
 
 def _excluded_foods(chosen: list, kept: list[dict] | None = None) -> list[dict]:
@@ -110,7 +110,8 @@ def update_patient(
         changes["excluded_foods"] = _excluded_foods(payload.excluded_foods,
                                                     kept=patient.excluded_foods)
     for field, value in changes.items():
-        # only the trimester and the activity level can be cleared
+        # only the trimester, the activity level, the screening and the
+        # Ramadan answers can be cleared
         if value is None and field not in _CLEARABLE:
             continue
         setattr(patient, field, value)
@@ -179,7 +180,24 @@ def create_patient_account(
 
 @router.get("/{patient_id}/visits", response_model=list[VisitOut])
 def list_visits(patient_id: int, db: Session = Depends(get_db), staff: User = Depends(require_staff)):
+    """The patient's visits, newest first, each with where its plan stands
+    and whether it can be rebuilt on the current engine
+    (POST /patients/{id}/visits/{visit_id}/reissue)."""
     patient_for(staff, patient_id, db)
-    return list(db.scalars(
+    visits = list(db.scalars(
         select(Visit).where(Visit.patient_id == patient_id).order_by(Visit.id.desc())
     ))
+    rebuilding = {v.reissue_of_visit_id for v in visits
+                  if v.reissue_of_visit_id and v.assessment and v.assessment.status == "pending"}
+    out = []
+    for visit in visits:
+        assessment = visit.assessment
+        item = VisitOut.model_validate(visit)
+        if assessment is not None:
+            item.assessment_status = assessment.status
+            item.engine_version = assessment.engine_version
+            item.can_reissue = (assessment.status == "approved"
+                                and assessment.engine_version != ENGINE_VERSION
+                                and visit.id not in rebuilding)
+        out.append(item)
+    return out

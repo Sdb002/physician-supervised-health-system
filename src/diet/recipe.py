@@ -24,6 +24,9 @@ Exclusion-tag inheritance (documented heuristic):
 Restriction tags (contains_beef, contains_egg, liver, ... - see
 src/diet/restriction_tags.py) are inherited from every ingredient whatever its
 share: a spoon of ghee makes a dish dairy, and a little liver makes it liver.
+A recipe is tagged high_potassium when its potassium-rich vegetables, fruit
+and pulses (tagged high_potassium in the food table) give it 200 mg or more
+of potassium a serving (National Kidney Foundation, see restriction_tags).
 """
 
 import csv
@@ -32,7 +35,7 @@ from pathlib import Path
 
 from src.core.config import DATA_DIR
 from src.diet.food_db import NUTRIENT_COLUMNS, Food
-from src.diet.restriction_tags import RESTRICTION_TAGS
+from src.diet.restriction_tags import HIGH_POTASSIUM_MG, RESTRICTION_TAGS
 
 RECIPES_CSV = DATA_DIR / "recipe" / "recipes.csv"
 INGREDIENTS_CSV = DATA_DIR / "recipe" / "recipe_ingredients.csv"
@@ -69,6 +72,10 @@ class Recipe:
     # dish, 1 = rare/special. None when the source gives no score.
     weekly_frequency_score: int | None = None
     frequency_tier: str = ""
+    # where the dish is eaten, with any season or occasion: ("Nationwide",),
+    # ("Sylhet", "winter"), ("Dhaka", "wedding"). Empty when the source gives
+    # none.
+    region: tuple = ()
     serving_size_g: float | None = None
     cooking_method: str = ""
     total_time_min: int | None = None
@@ -112,7 +119,7 @@ def per_serving_nutrients(ingredients: list[tuple[str, float]], servings: int,
 
 
 def _inherited_tags(ingredients: list[tuple[str, float]], per_serving: dict,
-                    foods: dict[str, Food]) -> set[str]:
+                    foods: dict[str, Food], servings: int = 0) -> set[str]:
     total_weight = sum(q for _, q in ingredients)
     inherited: set[str] = set()
     for food_id, _ in ingredients:
@@ -123,6 +130,12 @@ def _inherited_tags(ingredients: list[tuple[str, float]], per_serving: dict,
                 inherited |= set(foods[food_id].tags) & EXCLUSION_TAGS
     if per_serving.get("sodium_mg", 0) > _SODIUM_MG_PER_SERVING_CAP:
         inherited.add("high_sodium")
+    # potassium-rich vegetables, fruit and pulses giving 200 mg or more a
+    # serving (see src/diet/restriction_tags.py)
+    if servings and sum(foods[f].nutrients["potassium_mg"] * q / 100.0
+                        for f, q in ingredients
+                        if "high_potassium" in foods[f].tags) / servings >= HIGH_POTASSIUM_MG:
+        inherited.add("high_potassium")
     total_kcal = sum(foods[f].nutrients["kcal"] * q / 100.0 for f, q in ingredients)
     sugar_kcal = sum(foods[f].nutrients["kcal"] * q / 100.0
                      for f, q in ingredients if "added_sugar" in foods[f].tags)
@@ -220,7 +233,7 @@ def load_recipes(foods: dict[str, Food],
             servings = int(row["servings"])
             per_serving = per_serving_nutrients(ingredients, servings, foods, retention)
             tags = set(_split(row.get("tags") or ""))
-            tags |= _inherited_tags(ingredients, per_serving, foods)
+            tags |= _inherited_tags(ingredients, per_serving, foods, servings)
             salt_g, salt_sodium_mg = added_salt_per_serving(ingredients, servings, foods)
             lines = tuple(
                 {"food_id": food_id, "name_en": foods[food_id].name_en,
@@ -243,6 +256,7 @@ def load_recipes(foods: dict[str, Food],
                 diet_type=(row.get("diet_type") or "").strip(),
                 weekly_frequency_score=_optional_int(row.get("weekly_frequency_score")),
                 frequency_tier=(row.get("frequency_tier") or "").strip(),
+                region=_split(row.get("region_or_occasion") or ""),
                 serving_size_g=_optional_float(row.get("serving_size_g")),
                 cooking_method=(row.get("cooking_method") or "").strip(),
                 total_time_min=_optional_int(row.get("total_time_min")),

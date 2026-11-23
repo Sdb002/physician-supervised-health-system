@@ -27,7 +27,7 @@ condition's own explanation is in nutrition.patient_rationales.
 from functools import lru_cache
 
 from src.clinical.contraindication import condition_food_tags
-from src.clinical.deficiency import finding_nutrients
+from src.clinical.deficiency import avoid_advice, finding_nutrients
 from src.core.config import REFERENCE_DIR, load_yaml
 from src.diet.food_db import Food, display_name, recommendable_foods
 from src.diet.habits import FoodHabit, meals_per_week_map, variant_key
@@ -118,7 +118,7 @@ def condition_food_guide(conditions: list[str], *, foods: list[Food], recipes: l
     avoid lists are read from."""
     guide = []
     for condition in conditions:
-        # folate has no value in the food table (see food_db.untracked_nutrients)
+        # a nutrient no food has a value for is left out (food_db.untracked_nutrients)
         nutrients = [n for n in finding_nutrients(condition, conditions) if n not in untracked]
         # only real sources of the condition's nutrients, ranked as "top
         # foods" are; the model is told this condition alone, so another
@@ -132,12 +132,17 @@ def condition_food_guide(conditions: list[str], *, foods: list[Food], recipes: l
                          portion_g=portion_g,
                          findings=[f for f in findings if f == condition],
                          limits=limits) if sources else []
-        tags = set(condition_food_tags(condition))
+        tags = set(condition_food_tags(condition, conditions))
         avoid_foods = _avoid_foods(foods, tags, habits) if tags else []
         avoid_dishes = _avoid_dishes(recipes, tags) if tags else []
-        if not (eat or avoid_foods or avoid_dishes):
+        # timing advice (tea with meals for anaemia): told, not gated
+        advice = avoid_advice(condition)
+        if not (eat or avoid_foods or avoid_dishes or advice):
             continue
-        guide.append({"condition": condition, "nutrients": nutrients, "eat": eat,
-                      "avoid_tags": sorted(tags), "avoid_foods": avoid_foods,
-                      "avoid_dishes": avoid_dishes})
+        entry = {"condition": condition, "nutrients": nutrients, "eat": eat,
+                 "avoid_tags": sorted(tags), "avoid_foods": avoid_foods,
+                 "avoid_dishes": avoid_dishes}
+        if advice:
+            entry["avoid_advice"] = advice
+        guide.append(entry)
     return guide

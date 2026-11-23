@@ -18,9 +18,14 @@ INTENSITY_LEVELS = ("light", "moderate", "vigorous")
 # the conditions the dataset rates each exercise for: keys of
 # data/reference/contraindications.yaml
 RATED_CONDITIONS = ("pregnancy", "hypertension", "diabetes", "anemia", "knee_osteoarthritis")
+# the body regions the dataset rates each exercise for with an injury there
+# (contraindications.yaml `injuries`; injury_<region> is an "avoid")
+INJURY_REGIONS = ("neck", "shoulder", "chest", "upperarm_elbow", "forearm_wrist_hand",
+                  "upper_back", "lower_back", "waist_core", "hip", "knee", "ankle", "foot")
 CONTRA_TAGS = frozenset(
     {f"avoid_{c}" for c in RATED_CONDITIONS}
     | {"supine_position", "not_for_older_adults", "female_only", "male_only"}
+    | {f"injury_{r}" for r in INJURY_REGIONS}
 )
 TRAITS = frozenset({
     "pelvic_floor", "pregnancy_recommended", "knee_oa_strengthening", "high_impact",

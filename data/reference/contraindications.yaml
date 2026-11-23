@@ -4,8 +4,11 @@
 # runs before (and independent of) any LLM involvement.
 #
 # Condition keys are matched against (a) conditions derived from risk scoring
-# (hypertension, diabetes, anemia) and (b) physician-recorded conditions on the
-# patient. Every entry requires a citation.
+# (hypertension, diabetes, anemia; since engine 0.15.0 also high cholesterol
+# from a lipid profile, kidney disease from an eGFR below 60 and hyperkalemia
+# from serum potassium) and (b) physician-recorded conditions on the patient.
+# A condition with `requires` applies only when the patient also has every
+# condition it lists. Every entry requires a citation.
 #
 # What a patient does not eat for faith, choice or allergy is a separate list,
 # dietary_restrictions.yaml, applied through the same gate.
@@ -46,7 +49,8 @@ conditions:
       vigorous exercise, ACSM) are shown with the exercise.
 
   high_cholesterol:
-    # recorded by the physician; there is no cholesterol lab band to derive it from
+    # recorded by the physician, or LDL >= 160 / total cholesterol >= 240 mg/dL
+    # (ATP III "high") at the visit
     display_en: High cholesterol
     display_bn: উচ্চ কোলেস্টেরল
     exclude_food_tags: [solid_fat]
@@ -81,16 +85,15 @@ conditions:
     display_en: Pregnancy
     display_bn: গর্ভাবস্থা
     exclude_food_tags: [liver, high_mercury, alcohol]
-    exclude_exercise_tags: [avoid_pregnancy, supine_position]
+    exclude_exercise_tags: [avoid_pregnancy]
     citation: >
       ACOG Committee Opinion No. 804 (2020): Physical Activity and Exercise
       During Pregnancy and the Postpartum Period — avoid activities with high
       fall/contact risk and prolonged supine positioning. The exercise dataset
       rates jumping, contact, face-down and heavy straining exercises
-      "avoid"; the exercises done lying on the back it rates "modify" (keep
-      to a few minutes in later pregnancy, NHS; prefer a seated or standing
-      version from the 2nd trimester) are excluded throughout pregnancy, as
-      before the dataset, so the plan never depends on a recorded trimester.
+      "avoid"; the exercises done lying on the back it rates "modify", and
+      those leave the plan from the second trimester, or when no trimester
+      is recorded (population pregnant_after_first_trimester, below).
       Liver: one serving
       exceeds the 3000 ug/day upper level for preformed vitamin A, set on
       teratogenicity (Institute of Medicine 2001, Dietary Reference Intakes
@@ -101,6 +104,7 @@ conditions:
       ACOG Committee Opinion No. 496 (2011) — no safe amount in pregnancy.
 
   chronic_kidney_disease:
+    # recorded by the physician, or an eGFR below 60 (G3a-G5) at the visit
     display_en: Chronic kidney disease
     display_bn: দীর্ঘমেয়াদি কিডনি রোগ
     exclude_food_tags: []
@@ -109,8 +113,44 @@ conditions:
       No blanket exclusions: potassium, phosphorus and protein are adjusted to
       the individual's laboratory values and stage (KDOQI Clinical Practice
       Guideline for Nutrition in CKD: 2020 Update. Am J Kidney Dis
-      2020;76(3 Suppl 1):S1-S107). Recording the condition stops the planner
-      emphasising potassium (src/clinical/rules/deficiency_map.yaml).
+      2020;76(3 Suppl 1):S1-S107). KDIGO 2024 CKD guideline, section 3.11.5:
+      "In early stages of CKD, high intake of foods naturally rich in
+      potassium appears to be protective against disease progression, and
+      dietary restriction of foods naturally containing potassium, such as
+      fruits and vegetables, may be harmful to cardiac health; therefore,
+      such restriction is not endorsed." So vegetables and fruit stay in the
+      plan unless the potassium is high (hyperkalemia, below). Recording the
+      condition stops the planner emphasising potassium
+      (src/clinical/rules/deficiency_map.yaml).
+
+  hyperkalemia:
+    # a serum potassium above 5.0 mmol/L at the visit; the food rule applies
+    # only together with kidney disease, the population the practice point
+    # is written for
+    display_en: High blood potassium
+    display_bn: রক্তে পটাশিয়াম বেশি
+    requires: [chronic_kidney_disease]
+    exclude_food_tags: [high_potassium]
+    exclude_exercise_tags: []
+    citation: >
+      KDIGO 2024 CKD guideline, Practice Point 3.11.5.2: "Provide advice to
+      limit the intake of foods rich in bioavailable potassium (e.g.,
+      processed foods) for people with CKD G3-G5 who have a history of
+      hyperkalemia"; hyperkalaemia as serum potassium >5.0 mmol/l (section
+      3.11). What counts as a high-potassium food: National Kidney
+      Foundation, "Potassium in Your CKD Diet" (updated 5 May 2023): "A food
+      that is considered 'high-potassium' generally has 200 mg or more
+      potassium per serving". That list also holds beef, chicken and fish at
+      3 ounces, and 175 of the 207 plannable dishes give 200 mg a serving,
+      so applied to whole dishes it would leave nothing to plan. The tag is
+      put on the potassium-rich vegetables, fruit and pulses instead, the
+      foods the guideline's restriction is about (src/diet/restriction_tags.py):
+      a vegetable, fruit or pulse with 200 mg or more per 100 g, and a dish
+      in which those give 200 mg or more a serving. Meat and fish stay,
+      their amount being set by the protein advice (KDIGO 2024
+      Recommendation 3.3.1.1), and the review screen gives the plan's daily
+      potassium. Practice Point 3.11.5.1 asks for a renal dietitian's
+      individual assessment, which the review screen also says.
 
   knee_osteoarthritis:
     display_en: Knee osteoarthritis
@@ -124,7 +164,8 @@ conditions:
       loaded knee bends (lunges, barbell squats, single-leg squats) "avoid".
 
 # Not conditions: who the patient is. src.clinical.contraindication applies
-# these from the patient's age and sex, through the same gate.
+# these from the patient's age, sex, pregnancy and trimester, through the
+# same gate.
 populations:
   older_adult:
     min_age: 65
@@ -136,6 +177,23 @@ populations:
       a step and eyes-closed balance on a cushion unsuitable for them
       (older_adult_suitable = no); "with modification" keeps an exercise and
       the plan points to its easier version.
+  pregnant_after_first_trimester:
+    # pregnant, and the trimester recorded is not the first (or none is)
+    pregnant: true
+    except_trimesters: [1]
+    exclude_exercise_tags: [supine_position]
+    citation: >
+      The exercise dataset's pregnancy notes on the exercises done lying on
+      the back: keep to a few minutes in later pregnancy (NHS) and prefer a
+      seated or standing version from the 2nd trimester. NHS, "Exercise in
+      pregnancy" (last reviewed 24 September 2026): "In later pregnancy,
+      try to avoid any activity that involves lying flat on your back for
+      more than a few minutes", because it can make you feel dizzy. ACOG
+      Committee Opinion No. 804 (2020): avoid prolonged supine positioning.
+      In the first trimester these exercises stay, with their "modify"
+      note; with no trimester recorded the plan takes the later-pregnancy
+      rule, so it never assumes an early pregnancy. Until engine 0.15.0
+      they were excluded in every trimester.
   male:
     exclude_exercise_tags: [female_only]
     citation: >
@@ -147,3 +205,68 @@ populations:
     citation: >
       The exercise dataset's sex_suitability: pelvic floor exercises for men
       (POGP, 2021); women have the pelvic floor muscle training row.
+
+# Since engine 0.16.0: a current injury or pain at a body region, recorded on
+# the patient. The exercise dataset rates every exercise safe / modify / avoid
+# for an injury at each of these 12 regions (inj_* columns; no reason is given
+# per rating). The converter turns an "avoid" into the tag injury_<region>,
+# which the region below excludes; a "modify" keeps the exercise, ranked lower
+# and shown with its easier version and a note to stay pain-free.
+injuries:
+  neck:
+    display_en: Neck
+    display_bn: ঘাড়
+    exclude_exercise_tags: [injury_neck]
+  shoulder:
+    display_en: Shoulder
+    display_bn: কাঁধ
+    exclude_exercise_tags: [injury_shoulder]
+  chest:
+    display_en: Chest
+    display_bn: বুক
+    exclude_exercise_tags: [injury_chest]
+  upperarm_elbow:
+    display_en: Upper arm or elbow
+    display_bn: বাহু বা কনুই
+    exclude_exercise_tags: [injury_upperarm_elbow]
+  forearm_wrist_hand:
+    display_en: Forearm, wrist or hand
+    display_bn: কনুইয়ের নিচের হাত, কবজি বা আঙুল
+    exclude_exercise_tags: [injury_forearm_wrist_hand]
+  upper_back:
+    display_en: Upper back
+    display_bn: পিঠের উপরের অংশ
+    exclude_exercise_tags: [injury_upper_back]
+  lower_back:
+    display_en: Lower back
+    display_bn: কোমর বা পিঠের নিচের অংশ
+    exclude_exercise_tags: [injury_lower_back]
+  waist_core:
+    display_en: Waist or abdomen
+    display_bn: পেট ও কোমরের চারপাশ
+    exclude_exercise_tags: [injury_waist_core]
+  hip:
+    display_en: Hip
+    display_bn: নিতম্ব বা হিপ জয়েন্ট
+    exclude_exercise_tags: [injury_hip]
+  knee:
+    display_en: Knee
+    display_bn: হাঁটু
+    exclude_exercise_tags: [injury_knee]
+  ankle:
+    display_en: Ankle
+    display_bn: গোড়ালি
+    exclude_exercise_tags: [injury_ankle]
+  foot:
+    display_en: Foot
+    display_bn: পায়ের পাতা
+    exclude_exercise_tags: [injury_foot]
+injury_citation: >
+  The exercise dataset's per-region injury ratings (data/lifestyle/raw/
+  exercise_safety_dataset.csv, inj_* columns), each exercise row citing its
+  source (NHS, AAOS OrthoInfo, NIA, ACE...). AAOS OrthoInfo, Knee
+  Conditioning Program (https://orthoinfo.aaos.org/globalassets/pdfs/2017-rehab_knee.pdf):
+  "Do not ignore pain: You should not feel pain during an exercise. Talk to
+  your doctor or physical therapist if you have any pain while exercising."
+  The ratings are the dataset author's and have not been reviewed by a
+  clinician.

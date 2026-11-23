@@ -56,6 +56,7 @@ times the nutritional fit of a daily staple to outrank it (see
 | `category` | string | Dish family: Vegetable, Fish, Meat, Bhorta, Rice & Grain, Bread & Pitha, Leafy Green, Sweet, Dal, Snack, Egg, Beverage, Salad & Chutney. |
 | `meal_type` | string | `\|`-separated: `breakfast`, `lunch`, `dinner`, `snack`. The source's iftar / dessert / beverage slots map to `snack`; festival is an occasion, kept as a tag. |
 | `diet_type` | string | Vegan, Vegetarian, Ovo-vegetarian, Pescatarian or Non-vegetarian. |
+| `region_or_occasion` | string | `\|`-separated, from the workbook's `region_or_occasion`: where the dish is eaten (`Nationwide`, `Sylhet`, `Chittagong Hill Tracts (Chakma)`, `Old Dhaka`, …) and any season or occasion (`winter`, `Ramadan`, `wedding`, …). 136 dishes are `Nationwide` alone, 70 name `Nationwide` beside a season, occasion or home region, and 44 are regional only. The meal planner plans `Nationwide` dishes scored 4 or more (113) before any other (engine 0.14.0). |
 | `weekly_frequency_score` | int | 1–10, see above. |
 | `frequency_tier` | string | The score's label (must match the table above). |
 | `servings` | int | Servings the ingredient list yields (> 0). |

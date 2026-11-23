@@ -17,9 +17,10 @@ from src.clinical.contraindication import excluded_tags, filter_items
 from src.core.config import DATA_DIR
 from src.db.models import Patient, Visit
 from src.lifestyle import recommender
-from src.lifestyle.exercise_db import PLAN_GROUPS, RATED_CONDITIONS, load_exercises
+from src.api.report_template import template_report
+from src.lifestyle.exercise_db import INJURY_REGIONS, PLAN_GROUPS, RATED_CONDITIONS, load_exercises
 from src.lifestyle.fitt_vp import PICKS
-from src.lifestyle.ranking import baseline_score, context_for, plannable
+from src.lifestyle.ranking import MODIFY_PENALTY, baseline_score, context_for, plannable
 
 RAW = DATA_DIR / "lifestyle" / "raw" / "exercise_safety_dataset.csv"
 RAW_RATING = {"pregnancy": "cond_pregnancy", "hypertension": "cond_hypertension",
@@ -39,11 +40,11 @@ def raw_rows():
 
 
 def _plan(sex="female", birth_year=1985, conditions=(), pregnant=False, fitness="beginner",
-          biomarkers=None, weight_kg=62, height_cm=158):
+          biomarkers=None, weight_kg=62, height_cm=158, injuries=()):
     patient = Patient(name="Exercise Case", sex=sex, birth_year=birth_year, height_cm=height_cm,
                       conditions=list(conditions), dietary_restrictions=[], excluded_foods=[],
                       pregnant=pregnant, pregnancy_trimester=2 if pregnant else None,
-                      fitness_level=fitness)
+                      fitness_level=fitness, injuries=list(injuries))
     result = build_assessment(patient, Visit(weight_kg=weight_kg, biomarkers=biomarkers or {}))
     return result, result["exercise_plan"]
 
@@ -106,12 +107,41 @@ def test_each_condition_removes_what_the_dataset_says_to_avoid(condition, exerci
     avoided = {i for i, r in raw_rows.items() if r[RAW_RATING[condition]] == "avoid"}
     assert not allowed & avoided
     removed = {e.exercise_id for e in exercises} - allowed
-    if condition == "pregnancy":
-        # ...and, as before the dataset, what is done lying on the back
-        supine = {e.exercise_id for e in exercises if "supine_position" in e.tags}
-        assert removed == avoided | supine
-    else:
-        assert removed == avoided
+    assert removed == avoided
+
+
+@pytest.mark.parametrize("trimester,supine_out", [(1, False), (2, True), (3, True), (None, True)])
+def test_lying_on_the_back_leaves_the_plan_after_the_first_trimester(exercises, trimester,
+                                                                     supine_out):
+    # the dataset rates exercises done lying on the back "modify" in
+    # pregnancy: kept in the first trimester, out from the second, and out
+    # when no trimester is recorded (contraindications.yaml populations)
+    rules = excluded_tags(["pregnancy"], age=28, sex="female", pregnant=True, trimester=trimester)
+    supine = {e.exercise_id for e in exercises if "supine_position" in e.tags}
+    allowed = {e.exercise_id for e in filter_items(exercises, rules.exercise_tags)}
+    assert supine
+    assert (not supine & allowed) == supine_out
+    assert ("pregnant_after_first_trimester" in rules.applied_populations) == supine_out
+    # never for a patient who is not pregnant
+    assert "supine_position" not in excluded_tags([], age=28, sex="female").exercise_tags
+
+
+@pytest.mark.parametrize("region", INJURY_REGIONS)
+def test_each_injury_removes_what_the_dataset_says_to_avoid_there(region, exercises, raw_rows):
+    # engine 0.16.0: an "avoid" with an injury at a region is the tag
+    # injury_<region>, which the region's rule excludes (contraindications.yaml)
+    rules = excluded_tags([], injuries=[region])
+    assert rules.applied_injuries == (region,)
+    allowed = {e.exercise_id for e in filter_items(exercises, rules.exercise_tags)}
+    avoided = {i for i, r in raw_rows.items() if r[f"inj_{region}"] == "avoid"}
+    assert not allowed & avoided
+    assert {e.exercise_id for e in exercises} - allowed == avoided
+
+
+def test_an_unknown_injury_region_excludes_nothing():
+    rules = excluded_tags([], injuries=["elbow_of_the_knee", "knee", "knee"])
+    assert rules.applied_injuries == ("knee",)
+    assert rules.exercise_tags == {"injury_knee"}
 
 
 def test_age_and_sex_rules(exercises):
@@ -142,6 +172,42 @@ def test_nothing_the_gate_removed_is_planned():
         excluded = set(result["exclusions"]["exercise_tags"])
         for pick in _picks(plan):
             assert not set(by_id[pick["exercise_id"]].tags) & excluded, (case, pick["exercise_id"])
+
+
+@pytest.mark.parametrize("region", ["knee", "shoulder", "lower_back", "forearm_wrist_hand"])
+def test_an_injured_patient_is_never_planned_what_the_dataset_avoids_there(region):
+    # advanced fitness: the widest choice the plan picks from
+    result, plan = _plan(fitness="advanced", injuries=[region])
+    assert result["injuries"] == [region]
+    assert f"injury_{region}" in result["exclusions"]["exercise_tags"]
+    by_id = {e.exercise_id: e for e in load_exercises()}
+    for pick in _picks(plan):
+        assert region not in by_id[pick["exercise_id"]].injury_avoid, pick["exercise_id"]
+
+
+def test_a_modify_rating_starts_the_exercise_easier_and_says_to_stay_pain_free():
+    result, plan = _plan(fitness="intermediate", injuries=["knee"])
+    by_id = {e.exercise_id: e for e in load_exercises()}
+    flagged = [p for p in _picks(plan) if p["injury_modify"]]
+    assert flagged
+    for pick in _picks(plan):
+        rated = "knee" in by_id[pick["exercise_id"]].injury_modify
+        assert pick["injury_modify"] == (["knee"] if rated else [])
+        if rated:
+            assert pick["use_easier_version"]
+    report = template_report("Exercise Case", result, "en")
+    assert "Injuries considered in your exercise plan: Knee" in report
+    assert "With your injury (Knee): keep to a range that does not hurt" in report
+    assert "আপনার আঘাত থাকায় (হাঁটু)" in template_report("Exercise Case", result, "bn")
+
+
+def test_the_formula_ranks_a_modify_for_an_injured_region_lower(exercises):
+    exercise = next(e for e in exercises if "knee" in e.injury_modify)
+    plain = context_for(40, "female", [], "beginner", "low", "normal")
+    injured = context_for(40, "female", [], "beginner", "low", "normal", injuries=["knee", "nowhere"])
+    assert injured.injuries == {"knee"}
+    assert baseline_score(exercise, injured) == pytest.approx(
+        baseline_score(exercise, plain) - MODIFY_PENALTY)
 
 
 def test_every_pick_is_plannable_for_the_patient():
@@ -296,3 +362,34 @@ def test_the_editor_keeps_balance_and_rejects_what_the_gate_removed(client):
     response = client.post(f"/review/{assessment['id']}/recompute", json=edit)
     assert response.status_code == 422
     assert "not allowed for this patient" in response.json()["detail"]
+
+
+def test_the_record_keeps_injured_regions_and_the_gate_and_editor_read_them(client):
+    base = {"name": "Injury Case", "sex": "female", "birth_year": 1980, "height_cm": 155}
+    assert client.post("/patients", json={**base, "injuries": ["elbow_of_the_knee"]}).status_code == 422
+    response = client.post("/patients", json={**base, "injuries": ["shoulder", "shoulder", "knee"]})
+    assert response.status_code == 201
+    patient = response.json()
+    assert patient["injuries"] == ["shoulder", "knee"]
+    assessment = client.post(f"/patients/{patient['id']}/visits", json={"weight_kg": 60}).json()
+    assert assessment["result"]["injuries"] == ["shoulder", "knee"]
+    assert {"injury_shoulder", "injury_knee"} <= set(assessment["result"]["exclusions"]["exercise_tags"])
+
+    # the lunge is "avoid" with a knee injury: the editor refuses it too
+    plan = assessment["result"]["exercise_plan"]
+    kept = {group: [e["exercise_id"] for e in items] for group, items in plan["type"].items()}
+    edit = {"exercise": {"aerobic_days": 5, "strength_days": 2, "flexibility_days": 3,
+                         "aerobic_min_per_session": 30, "type": {**kept, "strength": ["EX062"]}},
+            "days": [{meal: [{"recipe_id": i["recipe_id"], "qty_g": i["qty_g"]} if i.get("recipe_id")
+                             else {"food_id": i["food_id"], "qty_g": i["qty_g"]}
+                             for i in items] for meal, items in day["meals"].items()}
+                     for day in assessment["result"]["nutrition"]["meal_plan"]["days"]]}
+    response = client.post(f"/review/{assessment['id']}/recompute", json=edit)
+    assert response.status_code == 422
+    assert "not allowed for this patient" in response.json()["detail"]
+
+    # an edit sends the whole list; the pending plan is rebuilt without the injuries
+    updated = client.patch(f"/patients/{patient['id']}", json={"injuries": []})
+    assert updated.status_code == 200 and updated.json()["injuries"] == []
+    rebuilt = client.get(f"/review/{assessment['id']}").json()
+    assert rebuilt["assessment"]["result"]["injuries"] == []

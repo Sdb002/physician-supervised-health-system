@@ -28,6 +28,20 @@ gate that applies them is src/clinical/contraindication.py.
                         tropical oils and partially hydrogenated fats. The
                         food table records no saturated or trans fat, so
                         these are recognised by what they are.
+
+One more is read off the nutrients, for the kidney rule in
+contraindications.yaml (hyperkalemia with kidney disease):
+
+    high_potassium      a vegetable, fruit or pulse with 200 mg or more of
+                        potassium per 100 g (the National Kidney
+                        Foundation's "200 mg or more per serving", with
+                        100 g as the serving); a dish carries it when such
+                        foods give it 200 mg or more a serving
+                        (src/diet/recipe.py), not for any amount, since a
+                        handful of coriander leaves does not make a dish
+                        potassium-rich. Meat, fish and dairy never carry it:
+                        how much of them a plan holds is the protein
+                        advice's to set.
 """
 
 import re
@@ -48,6 +62,13 @@ _GLUTEN = re.compile(r"\b(wheat|barley|rye|semolina|vermicelli|bread|biscuit|rut
 _ALCOHOL = re.compile(r"\b(toddy|beer|wine|whisky|rum|vodka|alcohol)\b", re.I)
 _SOLID_FAT = re.compile(
     r"\b(butter|ghee|vanaspati|margarine|coconut oil|palm (kernel )?oil|lard|tallow)\b", re.I)
+
+# tags read off the nutrients (potassium_tags), for the validator's vocabulary
+NUTRIENT_TAGS = frozenset({"high_potassium"})
+
+# the food groups high_potassium is read on, and its line
+POTASSIUM_RICH_GROUPS = frozenset({"vegetable", "fruit", "legume"})
+HIGH_POTASSIUM_MG = 200.0
 
 RESTRICTION_TAGS = frozenset({
     "contains_meat", "contains_beef", "contains_pork", "contains_fish",
@@ -87,3 +108,10 @@ def food_restriction_tags(name_en: str, food_group: str) -> tuple[str, ...]:
     if food_group == "oil" and _SOLID_FAT.search(name_en):
         tags.append("solid_fat")
     return tuple(tags)
+
+
+def potassium_tags(food_group: str, potassium_mg_per_100g: float) -> tuple[str, ...]:
+    """("high_potassium",) for a potassium-rich vegetable, fruit or pulse."""
+    if food_group in POTASSIUM_RICH_GROUPS and potassium_mg_per_100g >= HIGH_POTASSIUM_MG:
+        return ("high_potassium",)
+    return ()

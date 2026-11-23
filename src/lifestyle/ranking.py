@@ -4,7 +4,7 @@ present (src/lifestyle/recommender.py), and the patient context both score
 for.
 
 The safety gate (src.clinical.contraindication) has already removed what the
-patient's conditions, age and sex rule out. What is left is ranked inside
+patient's conditions, age, sex and injuries rule out. What is left is ranked inside
 each group of the prescription (aerobic, strength, flexibility, balance), so
 the formula only has to order exercises of one kind against each other:
 
@@ -13,6 +13,9 @@ the formula only has to order exercises of one kind against each other:
                       "modify" (allowed with care; the plan shows its note)
     - MODIFY_PENALTY  for an exercise suitable at 65 and over only in its
                       easier version, for a patient that age
+    - MODIFY_PENALTY  for each body region the patient has an injury at that
+                      the dataset rates "modify" (engine 0.16.0; the plan
+                      starts it in its easier version)
     - LEVEL_STEP      for each fitness level the exercise is below the
                       patient's (a beginner's exercise for an advanced patient
                       still counts, but less)
@@ -28,7 +31,13 @@ the formula only has to order exercises of one kind against each other:
 from dataclasses import dataclass
 
 from src.clinical.contraindication import patient_populations
-from src.lifestyle.exercise_db import FITNESS_LEVELS, PLAN_GROUPS, RATED_CONDITIONS, Exercise
+from src.lifestyle.exercise_db import (
+    FITNESS_LEVELS,
+    INJURY_REGIONS,
+    PLAN_GROUPS,
+    RATED_CONDITIONS,
+    Exercise,
+)
 from src.lifestyle.intensity import starting_level
 
 MODIFY_PENALTY = 0.5
@@ -52,6 +61,7 @@ class ExerciseContext:
     start_level: str           # light | moderate
     obese: bool
     older: bool                # under the older_adult population rule (65+)
+    injuries: frozenset = frozenset()  # the body regions injured (INJURY_REGIONS)
 
     @property
     def level_cap(self) -> int:
@@ -64,15 +74,20 @@ class ExerciseContext:
 
 
 def context_for(age: int, sex: str, conditions, fitness_level: str, overall_risk: str,
-                bmi_category: str) -> ExerciseContext:
+                bmi_category: str, start_light: bool = False, injuries=()) -> ExerciseContext:
+    """`start_light`: the plan starts light whatever the fitness level and
+    the findings (the ACSM screening asks for clearance before any exercise,
+    src/lifestyle/screening.py). `injuries`: the body regions the patient has
+    an injury at; unknown keys are dropped."""
     fitness = fitness_level if fitness_level in FITNESS_LEVELS else "beginner"
     return ExerciseContext(
         age=age, sex=sex,
         conditions=frozenset(c for c in conditions if c in RATED_CONDITIONS),
         fitness_level=fitness,
-        start_level=starting_level(fitness, overall_risk),
+        start_level="light" if start_light else starting_level(fitness, overall_risk),
         obese=bmi_category == "obese",
         older="older_adult" in patient_populations(age, sex),
+        injuries=frozenset(r for r in injuries if r in INJURY_REGIONS),
     )
 
 
@@ -93,12 +108,20 @@ def plannable(exercise: Exercise, ctx: ExerciseContext) -> bool:
     return True
 
 
+def injuries_to_modify(exercise: Exercise, ctx: ExerciseContext) -> list[str]:
+    """The patient's injured body regions this exercise is rated "modify" for
+    (an "avoid" never gets here: the gate removed it)."""
+    return [r for r in exercise.injury_modify if r in ctx.injuries]
+
+
 def needs_modification(exercise: Exercise, ctx: ExerciseContext) -> list[str]:
-    """The patient's conditions this exercise is rated "modify" for, and
-    "older_adult" when it is suitable at their age only in its easier version."""
+    """The patient's conditions this exercise is rated "modify" for,
+    "older_adult" when it is suitable at their age only in its easier version,
+    and "injury_<region>" for each injured region it is rated "modify" for."""
     found = [c for c in exercise.modify_for if c in ctx.conditions]
     if ctx.older and exercise.older_adult == "modify":
         found.append("older_adult")
+    found += [f"injury_{r}" for r in injuries_to_modify(exercise, ctx)]
     return found
 
 

@@ -1,5 +1,8 @@
 """Physician plan editing: numbers recomputed server-side, gate re-enforced."""
 
+from src.diet.food_db import food_index, load_foods
+from src.diet.recipe import load_recipes
+
 PATIENT = {"name": "Edit Case", "sex": "female", "birth_year": 1985, "height_cm": 158}
 VISIT = {"weight_kg": 62, "biomarkers": {"hemoglobin": 10.5}}  # anemia → iron emphasized
 
@@ -53,10 +56,19 @@ def test_recompute_rebuilds_numbers_deterministically(client):
     # kcal was recomputed from the recipe/food data, proportional to quantity
     expected_kcal = round(first["kcal"] / first["qty_g"] * 200)
     assert abs(new_first["kcal"] - expected_kcal) <= 2
-    # ...and so were the carbohydrate, fat and sodium the line reports
-    for nutrient in ("carb_g", "fat_g", "sodium_mg"):
+    # ...and so were the carbohydrate and fat the line reports
+    for nutrient in ("carb_g", "fat_g"):
         expected = first[nutrient] / first["qty_g"] * 200
         assert abs(new_first[nutrient] - expected) <= max(1.0, expected * 0.02)
+    # ...and its sodium: the food's own in proportion to quantity, plus the
+    # cooking salt the edited day is rationed to. A day's salt keeps the day
+    # under the sodium limit (meal_plan.ration_salt), so taking the side
+    # dish out gives the staple back salt a day near the limit had cut.
+    recipe = {r.recipe_id: r for r in load_recipes(food_index(load_foods()))}[first["recipe_id"]]
+    salt_mg_per_g = recipe.salt_sodium_mg / recipe.salt_g if recipe.salt_g else 0.0
+    unsalted = (first["sodium_mg"] - first["salt_g"] * salt_mg_per_g) / first["qty_g"] * 200
+    expected = unsalted + new_first["salt_g"] * salt_mg_per_g
+    assert abs(new_first["sodium_mg"] - expected) <= max(1.0, expected * 0.02)
     assert edited["nutrition"]["meal_plan"]["edited_by_physician"] is True
     assert edited["nutrition"]["meal_plan"]["coverage"]  # coverage recomputed
 

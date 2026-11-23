@@ -1,5 +1,6 @@
-"""Dish-based weekly meal plan (engines 0.3.0 and 0.4.0), and the cooking
-salt that keeps each day under the sodium limit (0.6.0).
+"""Dish-based weekly meal plan (engines 0.3.0 and 0.4.0), the cooking salt
+that keeps each day under the sodium limit (0.6.0), and the everyday dishes
+and changing breakfasts of an ordinary household's week (0.14.0).
 
 Regression coverage for the reported "the food recommendation sucks": the
 0.1/0.2 planner filled food-group slots straight from the food table, so
@@ -15,12 +16,14 @@ import pytest
 
 from src.diet.food_db import NUTRIENT_COLUMNS, Food
 from src.diet.meal_plan import (
+    EVERYDAY_MIN_FREQUENCY,
     MAX_VIT_A_UG_PER_SERVING,
     MAX_WEEKLY_SERVINGS,
     MEAL_COURSES,
     MIN_DAYS_BETWEEN_REPEATS,
     WEEKDAYS,
     build_meal_plan,
+    everyday,
     is_plain_staple,
     ration_salt,
 )
@@ -423,3 +426,128 @@ def test_a_patient_who_eats_no_fish_or_meat_gets_egg_or_dal_as_the_main_dish():
                             targets={"protein_g": 50}, emphasize=[])
     assert all(item["category"] in ("Fish", "Meat", "Egg")
                for item in _all_items(usual) if item.get("course") == "main")
+
+
+# --- engine 0.14.0: an ordinary household's week ------------------------
+#
+# Reported: "every breakfast is same, the hash bash is not local food". Each
+# course worked through every dish it had not served yet before repeating
+# one, so by midweek dinners reached Haash-baash (a Sylheti winter curry of
+# duck and bamboo shoot, scored 2/10 for household frequency), and every
+# breakfast was ruti with an egg or potato.
+
+def _regional(recipe_id: str, category: str, **nutrients) -> Recipe:
+    """A festive regional dish that out-scores everything else."""
+    return replace(_dish(recipe_id, category, 300, frequency=2, **nutrients),
+                   region=("Sylhet", "winter"))
+
+
+def test_a_regional_festive_dish_waits_until_no_everyday_dish_is_left():
+    hash_bash = _regional("hash_bash", "Meat", protein_g=60)
+    plan = build_meal_plan(_big_kitchen() + [hash_bash], [_fruit("guava", 68)], 1800,
+                           targets={"protein_g": 50}, emphasize=[])
+    assert "hash_bash" not in {item.get("recipe_id") for item in _all_items(plan)}
+    # a course with nothing else left still gets a dish rather than none
+    only_choice = [r for r in _kitchen() if r.category not in ("Fish", "Meat", "Egg")]
+    plan = build_meal_plan(only_choice + [hash_bash], [_fruit("guava", 68)], 1800,
+                           targets={"protein_g": 50}, emphasize=[])
+    assert _courses(plan, "lunch")["main"]["recipe_id"] == "hash_bash"
+
+
+def test_a_dish_that_is_nationwide_but_occasional_is_not_everyday():
+    occasional = _dish("korma", "Meat", 300, frequency=3)
+    assert not everyday(occasional)
+    assert everyday(replace(occasional, weekly_frequency_score=EVERYDAY_MIN_FREQUENCY,
+                            region=("Nationwide", "winter")))
+    assert not everyday(replace(occasional, weekly_frequency_score=6, region=("Dhaka",)))
+    assert everyday(_dish("no_region_given", "Meat", 300))
+
+
+def test_breakfast_side_changes_kind_from_morning_to_morning():
+    plan = build_meal_plan(_big_kitchen(), [_fruit("guava", 68)], 1800,
+                           targets={"protein_g": 50}, emphasize=[])
+    sides = [item for day in plan["days"] for item in day["meals"]["breakfast"]
+             if item["course"] == "side"]
+    assert len(sides) == 7
+    kinds = [item["category"] for item in sides]
+    assert all(a != b for a, b in zip(kinds, kinds[1:]))  # egg, bhaji, egg, ...
+    assert len({item["recipe_id"] for item in sides}) == 7
+
+
+def test_ruti_takes_five_mornings_and_another_breakfast_staple_the_rest():
+    paratha = _dish("paratha", "Bread & Pitha", 300, meals=("breakfast",), grain=0.9,
+                    serving_g=90, frequency=6, protein_g=6)
+    plan = build_meal_plan(_big_kitchen() + [paratha], [_fruit("guava", 68)], 1800,
+                           targets={"protein_g": 50}, emphasize=[])
+    staples = [item["recipe_id"] for day in plan["days"] for item in day["meals"]["breakfast"]
+               if item["course"] == "staple"]
+    # ruti scores higher, so it is served on every morning its household
+    # frequency (5 meals a week) allows, spread through the week
+    assert staples == ["ruti", "ruti", "ruti", "paratha", "ruti", "ruti", "paratha"]
+    # with no other breakfast staple, plain rice takes the other two mornings
+    alone = build_meal_plan(_big_kitchen(), [_fruit("guava", 68)], 1800,
+                            targets={"protein_g": 50}, emphasize=[])
+    assert [item["recipe_id"] for day in alone["days"] for item in day["meals"]["breakfast"]
+            if item["course"] == "staple"] == ["ruti"] * 3 + ["rice"] + ["ruti"] * 2 + ["rice"]
+
+
+def test_a_patient_with_few_breakfast_staples_does_not_get_one_every_morning():
+    # reported on a patient who eats no wheat or nuts: panta bhat on six
+    # mornings, once its once-a-week allowance ran out with everything else's
+    no_wheat = [r for r in _big_kitchen() if r.recipe_id != "ruti"] + [
+        _dish("panta", "Rice & Grain", 250, meals=("breakfast",), grain=0.95, frequency=4,
+              protein_g=8),
+        _dish("chaler_ruti", "Bread & Pitha", 250, meals=("breakfast",), grain=0.95,
+              frequency=4, protein_g=5),
+    ]
+    plan = build_meal_plan(no_wheat, [_fruit("guava", 68)], 1800, targets={"protein_g": 50},
+                           emphasize=[])
+    staples = [item["recipe_id"] for day in plan["days"] for item in day["meals"]["breakfast"]
+               if item["course"] == "staple"]
+    assert staples.count("panta") == 1 and staples.count("chaler_ruti") == 1
+    assert staples.count("rice") == 5  # rice with an egg or a bhaji
+
+
+def test_a_breakfast_dish_that_is_a_meal_in_itself_may_be_the_staple():
+    # chira pulao is flattened rice cooked with vegetables: not a plain
+    # staple, but a breakfast; at lunch it would double up beside dal
+    chira = _dish("chira_pulao", "Rice & Grain", 330, meals=("breakfast",), grain=0.6,
+                  frequency=4, protein_g=40)
+    plan = build_meal_plan(_big_kitchen() + [chira], [_fruit("guava", 68)], 1800,
+                           targets={"protein_g": 50}, emphasize=[])
+    staples = [(meal, item["recipe_id"]) for day in plan["days"] for meal in ("breakfast", "lunch",
+                                                                              "dinner")
+               for item in day["meals"][meal] if item["course"] == "staple"]
+    assert ("breakfast", "chira_pulao") in staples
+    assert all(recipe_id != "chira_pulao" for meal, recipe_id in staples if meal != "breakfast")
+    # its household frequency (4, a few times a month) allows one morning a week
+    assert sum(recipe_id == "chira_pulao" for _, recipe_id in staples) == 1
+
+
+def test_the_demo_patients_weeks_are_everyday_dishes_and_changing_breakfasts():
+    # the real recipe dataset, through the whole engine
+    import copy
+    import json
+    from pathlib import Path
+
+    from src.api.services import build_assessment
+    from src.db.models import Patient, Visit
+    from src.diet.food_db import food_index, load_foods
+    from src.diet.recipe import load_recipes
+
+    recipes = {r.recipe_id: r for r in load_recipes(food_index(load_foods()))}
+    assert recipes["BDR-245"].region == ("Sylhet", "winter")  # Haash-baash
+    fixtures = json.loads((Path(__file__).parent / "fixtures" / "synthetic_patients.json")
+                          .read_text(encoding="utf-8"))
+    for entry in copy.deepcopy(fixtures):
+        data = entry.pop("visit")
+        result = build_assessment(Patient(**entry),
+                                  Visit(weight_kg=data["weight_kg"], biomarkers=data["biomarkers"]))
+        days = result["nutrition"]["meal_plan"]["days"]
+        planned = [recipes[item["recipe_id"]] for day in days
+                   for items in day["meals"].values() for item in items if "recipe_id" in item]
+        assert all(everyday(r) for r in planned), [r.name_en for r in planned if not everyday(r)]
+        breakfasts = [tuple(item["recipe_id"] for item in day["meals"]["breakfast"])
+                      for day in days]
+        assert all(a != b for a, b in zip(breakfasts, breakfasts[1:])), entry["name"]
+        assert len({staple for staple, *_ in breakfasts}) > 1, entry["name"]

@@ -1,7 +1,8 @@
 """Threshold validation table — doubles as the thesis validation table.
 
 Every case cites the band it exercises in data/reference/biomarker_ranges.yaml
-(ADA 2024 glucose, ACC/AHA 2017 blood pressure, WHO 2011 hemoglobin).
+(ADA 2024 glucose and HbA1c, ACC/AHA 2017 blood pressure, WHO 2011 hemoglobin,
+KDIGO 2024 eGFR and potassium, ATP III lipids).
 """
 
 import pytest
@@ -55,6 +56,105 @@ HEMOGLOBIN_CASES = [
     (9.0, "female", True, "moderate_anemia", "high"),
     (6.9, "female", True, "severe_anemia", "critical"),
 ]
+
+
+# engine 0.15.0: the visit's other laboratory values
+HBA1C_CASES = [
+    (5.6, "normal", "none"),
+    (5.7, "prediabetes", "moderate"),
+    (6.4, "prediabetes", "moderate"),
+    (6.5, "diabetes_range", "high"),
+]
+
+EGFR_CASES = [
+    (95, "normal", "none"),
+    (90, "normal", "none"),
+    (89.9, "mildly_decreased", "none"),
+    (60, "mildly_decreased", "none"),
+    (59.9, "ckd_g3a", "moderate"),
+    (45, "ckd_g3a", "moderate"),
+    (44.9, "ckd_g3b", "high"),
+    (30, "ckd_g3b", "high"),
+    (29.9, "ckd_g4", "critical"),
+    (15, "ckd_g4", "critical"),
+    (14.9, "kidney_failure", "critical"),
+]
+
+POTASSIUM_CASES = [
+    (3.2, "normal", "none"),  # no cited lower band: left to the physician
+    (5.0, "normal", "none"),  # hyperkalaemia is > 5.0
+    (5.1, "hyperkalemia", "moderate"),
+    (5.5, "hyperkalemia", "moderate"),
+    (5.6, "hyperkalemia_over_5_5", "high"),
+]
+
+TOTAL_CHOLESTEROL_CASES = [
+    (199, "desirable", "none"),
+    (200, "borderline_high", "low"),
+    (239, "borderline_high", "low"),
+    (240, "high_total_cholesterol", "moderate"),
+]
+
+LDL_CASES = [
+    (99, "optimal", "none"),
+    (100, "near_optimal", "none"),
+    (130, "borderline_high", "low"),
+    (159, "borderline_high", "low"),
+    (160, "high_ldl", "moderate"),
+    (189, "high_ldl", "moderate"),
+    (190, "very_high_ldl", "high"),
+]
+
+HDL_CASES = [
+    (39, "low_hdl", "low"),
+    (40, "normal", "none"),
+    (60, "high_hdl", "none"),
+]
+
+TRIGLYCERIDE_CASES = [
+    (149, "normal", "none"),
+    (150, "borderline_high", "low"),
+    (200, "high_triglycerides", "moderate"),
+    (499, "high_triglycerides", "moderate"),
+    (500, "very_high_triglycerides", "high"),
+]
+
+# biomarker -> its cases, for the tests below and the thesis table
+# (notebooks/03_results_figures.ipynb)
+MORE_CASES = {
+    "hba1c": HBA1C_CASES,
+    "egfr": EGFR_CASES,
+    "potassium": POTASSIUM_CASES,
+    "total_cholesterol": TOTAL_CHOLESTEROL_CASES,
+    "ldl_cholesterol": LDL_CASES,
+    "hdl_cholesterol": HDL_CASES,
+    "triglycerides": TRIGLYCERIDE_CASES,
+}
+
+
+@pytest.mark.parametrize("biomarker,value,label,risk",
+                         [(b, *case) for b, cases in MORE_CASES.items() for case in cases])
+def test_other_laboratory_bands(biomarker, value, label, risk):
+    flag = score_biomarker(biomarker, value)
+    assert (flag.label, flag.risk) == (label, risk)
+
+
+def test_kidney_potassium_and_lipid_bands_make_their_conditions():
+    flags = score_biomarkers({"egfr": 40, "potassium": 5.4, "ldl_cholesterol": 170}, "male")
+    assert set(derive_conditions(flags)) == {"chronic_kidney_disease", "hyperkalemia",
+                                             "high_cholesterol"}
+    # G2, borderline lipids and a potassium of 5.0 make none
+    flags = score_biomarkers({"egfr": 75, "potassium": 5.0, "ldl_cholesterol": 150,
+                              "total_cholesterol": 230, "triglycerides": 600}, "male")
+    assert derive_conditions(flags) == []
+    assert score_biomarkers({"total_cholesterol": 250}, "male")[0].label == "high_total_cholesterol"
+    assert derive_conditions(score_biomarkers({"total_cholesterol": 250}, "male")) == [
+        "high_cholesterol"]
+
+
+def test_an_hba1c_in_the_diabetes_range_makes_diabetes():
+    assert derive_conditions(score_biomarkers({"hba1c": 7.2}, "female")) == ["diabetes"]
+    assert derive_conditions(score_biomarkers({"hba1c": 6.0}, "female")) == ["diabetes"]
 
 
 @pytest.mark.parametrize("value,label,risk", GLUCOSE_CASES)

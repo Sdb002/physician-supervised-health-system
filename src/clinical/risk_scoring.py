@@ -12,7 +12,8 @@ from src.core.config import REFERENCE_DIR, load_yaml
 
 RISK_ORDER = {"none": 0, "low": 1, "moderate": 2, "high": 3, "critical": 4}
 
-# risk-band labels → condition keys in contraindications.yaml
+# risk-band labels → condition keys in contraindications.yaml (a label such as
+# "normal" or "borderline_high" that several biomarkers share makes none)
 _LABEL_CONDITIONS = {
     "prediabetes": "diabetes",
     "diabetes_range": "diabetes",
@@ -22,6 +23,17 @@ _LABEL_CONDITIONS = {
     "mild_anemia": "anemia",
     "moderate_anemia": "anemia",
     "severe_anemia": "anemia",
+    # kidney function: decreased GFR (G3a-G5) is CKD (KDIGO 2024, Table 1/2)
+    "ckd_g3a": "chronic_kidney_disease",
+    "ckd_g3b": "chronic_kidney_disease",
+    "ckd_g4": "chronic_kidney_disease",
+    "kidney_failure": "chronic_kidney_disease",
+    "hyperkalemia": "hyperkalemia",
+    "hyperkalemia_over_5_5": "hyperkalemia",
+    # the lipid bands ATP III calls high; a borderline value is a caution
+    "high_ldl": "high_cholesterol",
+    "very_high_ldl": "high_cholesterol",
+    "high_total_cholesterol": "high_cholesterol",
 }
 
 
@@ -49,10 +61,12 @@ def _ranges() -> dict:
 
 
 def _match_band(bands: list[dict], value: float) -> dict:
+    """The first band holding the value: [min, max), or [min, max] for a
+    band marked max_inclusive (a guideline line drawn with ">")."""
     for band in bands:
         lo = band.get("min", float("-inf"))
         hi = band.get("max", float("inf"))
-        if lo <= value < hi:
+        if lo <= value < hi or (band.get("max_inclusive") and value == hi):
             return band
     raise ValueError(f"no band matches value {value}")
 

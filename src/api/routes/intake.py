@@ -6,6 +6,7 @@ the physician-confirmed values in the request body are what get scored.
 """
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -74,6 +75,61 @@ def create_visit(
     return assessment
 
 
+@router.post("/patients/{patient_id}/visits/{visit_id}/reissue", response_model=AssessmentOut,
+             status_code=201)
+def reissue_visit(
+    patient_id: int,
+    visit_id: int,
+    db: Session = Depends(get_db),
+    staff: User = Depends(require_staff),
+):
+    """Rebuild an approved plan on the current engine. The approved plan was
+    made by an older engine and stays as it was signed off: the patient keeps
+    reading it until a physician approves the new one. The rebuild is a new
+    visit holding the same weight and laboratory values (reissue_of_visit_id
+    names the visit they came from), assessed from the patient's record as it
+    is now and queued for review like any other."""
+    patient = patient_for(staff, patient_id, db)
+    original = db.get(Visit, visit_id)
+    if original is None or original.patient_id != patient.id:
+        raise HTTPException(404, "visit not found")
+    assessment = original.assessment
+    if assessment is None or assessment.status != "approved":
+        raise HTTPException(409, "only an approved plan is re-issued; a plan awaiting review "
+                                 "is rebuilt whenever the patient's record changes")
+    if assessment.engine_version == ENGINE_VERSION:
+        raise HTTPException(409, f"this plan was made by the current engine ({ENGINE_VERSION})")
+    waiting = db.scalars(
+        select(Assessment).join(Visit).where(
+            Visit.reissue_of_visit_id == original.id, Assessment.status == "pending")
+    ).first()
+    if waiting is not None:
+        raise HTTPException(409, f"a rebuild of this plan is already awaiting review "
+                                 f"(assessment {waiting.id})")
+
+    visit = Visit(
+        patient_id=patient.id,
+        weight_kg=original.weight_kg,
+        biomarkers=dict(original.biomarkers or {}),
+        reissue_of_visit_id=original.id,
+    )
+    db.add(visit)
+    db.flush()
+    result = build_assessment(patient, visit)
+    rebuilt = Assessment(visit_id=visit.id, result=result, engine_version=ENGINE_VERSION)
+    db.add(rebuilt)
+    db.flush()
+
+    audit.record(db, actor=staff.email, action="visit.reissue", entity="visit", entity_id=visit.id,
+                 detail={"from_visit": original.id, "from_assessment": assessment.id,
+                         "from_engine": assessment.engine_version})
+    audit.record(db, actor="engine", action="assessment.create", entity="assessment",
+                 entity_id=rebuilt.id, detail={"engine_version": ENGINE_VERSION,
+                                               "reissue_of_visit": original.id})
+    db.commit()
+    return rebuilt
+
+
 def available_ocr_reader() -> str | None:
     """"local" or "claude": the reader OCR_ENGINE picks among those this
     server has, or None when there is none."""
@@ -115,12 +171,8 @@ def _read_locally(data: bytes, content_type: str) -> OcrResult:
         lines = read_lines(data)
     reading = parse_lab_report(lines)
     return OcrResult(
-        biomarkers=BiomarkersIn(
-            fasting_glucose=reading.fasting_glucose,
-            systolic_bp=reading.systolic_bp,
-            diastolic_bp=reading.diastolic_bp,
-            hemoglobin=reading.hemoglobin,
-        ),
+        biomarkers=BiomarkersIn(**{key: getattr(reading, key) for key in BiomarkersIn.model_fields
+                                   if hasattr(reading, key)}),
         notes=" ".join(reading.notes),
         engine=engine,
         text=[line.text for line in lines],
@@ -132,12 +184,8 @@ def _read_with_claude(image_bytes: bytes, content_type: str) -> OcrResult:
 
     extracted = extract_biomarkers(image_bytes, content_type)
     return OcrResult(
-        biomarkers=BiomarkersIn(
-            fasting_glucose=extracted.fasting_glucose,
-            systolic_bp=extracted.systolic_bp,
-            diastolic_bp=extracted.diastolic_bp,
-            hemoglobin=extracted.hemoglobin,
-        ),
+        biomarkers=BiomarkersIn(**{key: getattr(extracted, key) for key in BiomarkersIn.model_fields
+                                   if hasattr(extracted, key)}),
         notes=extracted.notes,
         engine="Claude",
     )

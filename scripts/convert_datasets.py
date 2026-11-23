@@ -5,6 +5,9 @@ documented, logged correction below):
   data/food/raw/Bangladeshi_Indian_Foods_Nutrition_700_antioxidants.csv
       700 foods, per 100 g edible portion, compiled from FCTB 2013 (381 rows),
       IFCT 2017 (294), USDA SR Legacy (23) and literature (2).
+  data/food/raw/folate_sources.csv
+      the folate each of those tables reports, by its own food code, which
+      the compiled file left out (written by scripts/extract_folate.py).
   data/recipe/raw/bd_recipes_250.csv, bd_recipe_ingredients_250.csv,
   bd_recipe_steps_250.csv
       Verbatim CSV exports of the Recipes / Ingredients / Steps sheets of
@@ -19,6 +22,10 @@ documented, logged correction below):
       safety notes and a demonstration video. Read with
   data/reference/exercise_met.yaml
       the 2024 Compendium MET of each exercise that has one.
+  data/lifestyle/raw/exercise_names_bn.csv
+      a Bangla name for each exercise, written for this project (2026-11-21;
+      not reviewed by a native-speaking clinician), keyed by exercise_id and
+      checked against the English name.
 
 Outputs:
   data/food/bd_food.csv                schema: data/food/schema.md
@@ -36,8 +43,15 @@ Conversion decisions (documented so they can be audited/revised):
   traces back to its source row and to the recipe workbook's food_no.
   recipe_id keeps the source id (BDR-001..BDR-250).
 - Blank (not reported) and "Tr" (trace) become 0.0 — conservative for
-  ranking: a food earns no credit for an unmeasured nutrient. The source has
-  no folate column, so folate_ug is 0 for every row (as before).
+  ranking: a food earns no credit for an unmeasured nutrient.
+- folate_ug is the folate the row's own table reports for its code
+  (data/food/raw/folate_sources.csv): FCTB 2013's "Folate" column (296 of its
+  381 foods; two values the table brackets as "alternative analytical method
+  or low quality" are kept), IFCT 2017's total folates, and USDA SR28's folate
+  DFE for the USDA rows. FCTB and IFCT give total food folate, which is the
+  same number in ug DFE for a food without added folic acid (IOM 1998). No
+  value is borrowed from another food or table; the two literature rows and
+  the FCTB foods without one stay at 0.
 - The 28 IFCT 2017 cultivar rows (Brinjal-1..21, Chillies, green-1..7) are
   left out: they are one food each for a recommender, already covered by
   FCTB rows (F089 brinjal, F124 green chilli) and IFCT's own all-varieties
@@ -84,7 +98,12 @@ are written cell by cell to data/food/corrections_log.csv:
     amaranth seed (iron 9.33 mg in a 92%-water stem), amaranth leaves from
     amaranth seed, drumstick pods from drumstick leaves (vitamin A 17,542 ug),
     boiled cowpea pods from dried cowpea seed, dried lotus seeds from lotus
-    root. Every field those fills supplied is blanked.
+    root; dried fesha (Setipinna phasa, 10% water) from IFCT's fresh Indian
+    anchovy (Stolephorus indicus, 78% water: calcium 37 mg in a whole dried
+    fish, sodium 212 mg); and bel (FCTB "Wood apple", Aegle marmelos) from
+    IFCT's "Wood apple", which is kodbel (Limonia acidissima) - matched on
+    the English name, not the species. Every field those fills supplied is
+    blanked; correction 6 refills the last two from the same species.
  2. IFCT vitamin A stored as beta-carotene. For every IFCT plant row the
     source's "Vit A (ug RAE)" equals its beta-carotene-equivalent column
     (120/120 rows), i.e. the /12 retinol-activity conversion was never applied
@@ -106,6 +125,18 @@ are written cell by cell to data/food/corrections_log.csv:
     (4 x protein + 9 x fat + 4 x carbohydrate + 2 x fibre) where the macros
     exist: 8 IFCT oils ("energy not reported by IFCT for pure oils") and
     nigella seed. Five USDA dried herbs have no macros and stay at 0 kcal.
+ 6. Values of the same species, at the row's own water content (see
+    SAME_SPECIES_BY_WATER): value x (100 - water of the row) / (100 - water
+    of the donor), the dry-matter conversion of the FAO/INFOODS Guidelines
+    for Converting Units, Denominators and Expressions (version 1.0, 2012).
+    Drying removes water, not minerals, so dried fesha and dried silver
+    pomfret take the minerals of FCTB's fresh row of the same fish (dried
+    pomfret had none at all, so the salt ration counted no sodium in it).
+    The check is FCTB's own ash: fresh fesha's 3.0 g at 74.8% water comes to
+    10.7 g at dried fesha's 10.3%, beside the 11.9 g measured, so FCTB's dried
+    samples carried at most about 1 g of added salt per 100 g; salted shutki
+    would carry far more. Bel takes IFCT's bael fruit (the same species)
+    vitamins A and C.
 
 Exercises — every source row is kept and keeps its id (EX001-EX469, with the
 source's own gaps), so each one traces back to its row:
@@ -131,6 +162,8 @@ source's own gaps), so each one traces back to its row:
                           which the pregnancy rule already excluded
     not_for_older_adults  older_adult_suitable = no
     female_only / male_only  sex_suitability
+    injury_<region>       the row rates an injury at that body region "avoid"
+                          (engine 0.16.0; contraindications.yaml `injuries`)
 - traits are what the ranking reads (src/lifestyle/ranking.py), each derived
   from a column or the wording of a note:
     pelvic_floor           exercise_type pelvic floor
@@ -147,10 +180,14 @@ source's own gaps), so each one traces back to its row:
                            Wales falls-prevention leaflet)
     seated                 done sitting on a chair
 - injury_avoid / injury_modify list the body regions rated avoid / modify
-  (inj_none is "safe" on every row and is dropped). Nothing reads them yet:
-  the patient record has no injuries.
-- name_bn is empty: the source has no Bangla names, and the app shows the
-  English name in their place.
+  (inj_none is "safe" on every row and is dropped). Since engine 0.16.0 the
+  patient record holds injured regions: an "avoid" is also the contra tag
+  injury_<region>, which the gate excludes; a "modify" is read by the ranking
+  and the plan (src/lifestyle/ranking.py).
+- name_bn comes from data/lifestyle/raw/exercise_names_bn.csv (the source has
+  no Bangla names). The conversion stops if that file's English name for an
+  id differs from the source's, so a renamed or renumbered exercise cannot
+  keep another one's Bangla name.
 - One cell is cleared: EX094's youtube_note repeats its youtube_match
   ("exact").
 """
@@ -167,6 +204,7 @@ FOOD_RAW = PROJECT_ROOT / "data" / "food" / "raw" / "Bangladeshi_Indian_Foods_Nu
 RECIPE_RAW = PROJECT_ROOT / "data" / "recipe" / "raw"
 EXERCISE_RAW = PROJECT_ROOT / "data" / "lifestyle" / "raw" / "exercise_safety_dataset.csv"
 EXERCISE_MET = PROJECT_ROOT / "data" / "reference" / "exercise_met.yaml"
+EXERCISE_NAMES_BN = PROJECT_ROOT / "data" / "lifestyle" / "raw" / "exercise_names_bn.csv"
 FOOD_OUT = PROJECT_ROOT / "data" / "food" / "bd_food.csv"
 CORRECTIONS_OUT = PROJECT_ROOT / "data" / "food" / "corrections_log.csv"
 RECIPES_OUT = PROJECT_ROOT / "data" / "recipe" / "recipes.csv"
@@ -238,7 +276,21 @@ WRONG_FOOD_GAP_FILLS = {
     131: "drumstick leaves (IFCT 2017 C019)",
     178: "amaranth seed (IFCT 2017 A002)",
     266: "lotus root (IFCT 2017 F005)",
+    408: "wood apple, i.e. kodbel (IFCT 2017 E067, Limonia acidissima)",
+    412: "fresh Indian anchovy (IFCT 2017 P003, Stolephorus indicus)",
 }
+# correction 6: source No. -> (donor No., raw headers, donor), each donor the
+# same species as the row; the values are moved to the row's water content
+_MINERALS = ["Calcium (mg)", "Iron (mg)", "Zinc (mg)", "Sodium (mg)", "Potassium (mg)"]
+SAME_SPECIES_BY_WATER = {
+    408: (346, [VIT_A, "Vit C (mg)"], "bael fruit (IFCT 2017 E008, Aegle marmelos)"),
+    412: (413, _MINERALS, "fresh fesha (FCTB 2013 09_0002, Setipinna phasa)"),
+    523: (524, _MINERALS, "fresh silver pomfret, without bones (FCTB 2013 09_0052, Pampus argenteus)"),
+}
+WATER = "Water (g)"
+WATER_CONVERSION = ("dry-matter conversion, FAO/INFOODS Guidelines for Converting Units, "
+                    "Denominators and Expressions v1.0 (2012)")
+FOLATE_RAW = PROJECT_ROOT / "data" / "food" / "raw" / "folate_sources.csv"
 # "Gap Filled" field names -> raw headers
 GAP_FIELDS = {
     "Calcium": "Calcium (mg)", "Iron": "Iron (mg)", "Magnesium": "Magnesium (mg)",
@@ -409,6 +461,40 @@ def apply_corrections(foods: list[FoodRow], log: CorrectionLog) -> None:
         log.set(food, "Energy (kcal)", min(kcal, 900.0), "energy from macros",
                 "4P + 9F + 4C + 2 fibre (FCTB 2013 formula)")
 
+    # 6. the same species' values at the row's own water content
+    for no, (donor_no, columns, donor) in SAME_SPECIES_BY_WATER.items():
+        food, source = by_no[no], by_no[donor_no]
+        water, donor_water = _parse(food.raw[WATER]), _parse(source.raw[WATER])
+        factor = (100.0 - water) / (100.0 - donor_water)
+        for column in columns:
+            if source.values[column] is None:
+                continue
+            log.set(food, column, source.values[column] * factor, "same species by water content",
+                    f"{donor} x (100 - {water:g}) / (100 - {donor_water:g}), {WATER_CONVERSION}")
+        food.citations.append(f"{', '.join(c.split(' (')[0] for c in columns)} from {donor}, "
+                              f"by water content (FAO/INFOODS 2012)")
+
+
+def read_folate() -> tuple[dict[tuple[str, str], float | None], dict[int, float | None]]:
+    """The folate each table reports: (table, code) -> ug for FCTB and IFCT,
+    compiled-file No. -> ug for the USDA rows. None = not reported; "Tr" is
+    0; FCTB's brackets (alternative method or low quality) are dropped."""
+    by_code, by_no = {}, {}
+    for row in _read_csv(FOLATE_RAW):
+        value = _parse(row["folate_ug"].strip("[]"))
+        if row["source"] == "USDA SR28":
+            by_no[int(row["food_no"])] = value
+        else:
+            by_code[(row["source"], row["code"])] = value
+    return by_code, by_no
+
+
+def _folate(food: FoodRow, by_code: dict, by_no: dict) -> float | None:
+    source, code = food.raw["Source"].strip(), food.raw["Source Ref"].strip()
+    if source == "USDA SR Legacy":
+        return by_no.get(food.no)
+    return by_code.get((source, code))
+
 
 def _food_group(food: FoodRow) -> str:
     if food.no in SWEET_FOODS:
@@ -475,11 +561,12 @@ def convert_foods() -> tuple[list[dict], list[dict], set[int]]:
     log = CorrectionLog()
     apply_corrections(foods, log)
     recipe_foods = {int(i["food_no"]) for i in _read_csv(RECIPE_RAW / "bd_recipe_ingredients_250.csv")}
+    folate_by_code, folate_by_no = read_folate()
 
     out = []
     for food in foods:
         nutrients = {canonical: food.values[raw] or 0.0 for raw, canonical in NUTRIENT_MAP.items()}
-        nutrients["folate_ug"] = 0.0  # absent from the source
+        nutrients["folate_ug"] = _folate(food, folate_by_code, folate_by_no) or 0.0
         group = _food_group(food)
         script = food.raw["Bangla Name (Script)"].strip()
         name_bn = script or food.raw["Bangla Name (Roman)"].strip()
@@ -521,6 +608,11 @@ def convert_recipes(food_ids: set[str]) -> tuple[list[dict], list[dict], list[di
             "category": r["recipe_category"].strip(),
             "meal_type": "|".join(meal_types),
             "diet_type": r["diet_type"].strip(),
+            # where the dish is eaten and when: "Nationwide", "Sylhet|winter",
+            # "Chittagong Hill Tracts (Chakma)|Biju". The meal planner plans
+            # only nationwide dishes by itself (src/diet/meal_plan.py)
+            "region_or_occasion": "|".join(
+                t.strip() for t in r["region_or_occasion"].split(";") if t.strip()),
             "weekly_frequency_score": int(r["weekly_frequency_score"]),
             "frequency_tier": r["frequency_tier"].strip(),
             "servings": int(r["servings"]),
@@ -560,7 +652,7 @@ def convert_recipes(food_ids: set[str]) -> tuple[list[dict], list[dict], list[di
 
 RECIPE_COLUMNS = [
     "recipe_id", "name_en", "name_bn", "name_bn_roman", "category", "meal_type",
-    "diet_type", "weekly_frequency_score", "frequency_tier", "servings",
+    "diet_type", "region_or_occasion", "weekly_frequency_score", "frequency_tier", "servings",
     "serving_size_g", "cooking_method", "total_time_min", "tags", "notes", "source",
 ]
 INGREDIENT_COLUMNS = [
@@ -643,6 +735,17 @@ def convert_exercises() -> list[dict]:
     if unknown:
         raise SystemExit(f"exercise_met.yaml lists exercises not in the dataset: {sorted(unknown)}")
 
+    names_bn = {}
+    if EXERCISE_NAMES_BN.exists():
+        by_id = {r["exercise_id"]: r for r in raw_rows}
+        for row in _read_csv(EXERCISE_NAMES_BN):
+            source = by_id.get(row["exercise_id"])
+            if source is None or source["exercise_name"] != row["name_en"]:
+                raise SystemExit(f"exercise_names_bn.csv: {row['exercise_id']} is "
+                                 f"{row['name_en']!r} there, "
+                                 f"{source['exercise_name'] if source else 'missing'!r} in the dataset")
+            names_bn[row["exercise_id"]] = " ".join(row["name_bn"].split())
+
     out = []
     for raw in raw_rows:
         eid = raw["exercise_id"]
@@ -669,6 +772,7 @@ def convert_exercises() -> list[dict]:
             tags.append("female_only")
         elif raw["sex_suitability"] == "male":
             tags.append("male_only")
+        tags += [f"injury_{r}" for r in INJURY_REGIONS if raw[f"inj_{r}"] == "avoid"]
 
         traits = []
         if raw["exercise_type"] == "pelvic floor":
@@ -697,7 +801,7 @@ def convert_exercises() -> list[dict]:
         row = {
             "exercise_id": eid,
             "name_en": raw["exercise_name"],
-            "name_bn": "",
+            "name_bn": names_bn.get(eid, ""),
             "category": category,
             "exercise_type": raw["exercise_type"],
             "body_region": raw["primary_body_region"],

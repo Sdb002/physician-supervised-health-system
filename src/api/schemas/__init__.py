@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.diet.excluded_foods import MAX_EXCLUDED
 
@@ -10,6 +10,76 @@ class BiomarkersIn(BaseModel):
     systolic_bp: float | None = Field(None, ge=40, le=300, description="mmHg")
     diastolic_bp: float | None = Field(None, ge=20, le=200, description="mmHg")
     hemoglobin: float | None = Field(None, ge=1, le=25, description="g/dL")
+    # since engine 0.15.0 (bands in data/reference/biomarker_ranges.yaml)
+    hba1c: float | None = Field(None, ge=3, le=20, description="%")
+    # the engine estimates the eGFR from the creatinine when none is entered
+    creatinine: float | None = Field(None, ge=0.1, le=25, description="mg/dL")
+    egfr: float | None = Field(None, ge=1, le=200, description="mL/min/1.73 m²")
+    potassium: float | None = Field(None, ge=1.5, le=10, description="mmol/L")
+    total_cholesterol: float | None = Field(None, ge=40, le=1000, description="mg/dL")
+    ldl_cholesterol: float | None = Field(None, ge=10, le=600, description="mg/dL")
+    hdl_cholesterol: float | None = Field(None, ge=5, le=200, description="mg/dL")
+    triglycerides: float | None = Field(None, ge=10, le=5000, description="mg/dL")
+
+
+class ExerciseScreeningIn(BaseModel):
+    """The ACSM 2015 pre-exercise screening (src/lifestyle/screening.py):
+    None for a question not asked."""
+
+    exercises_regularly: bool | None = None
+    cardiovascular_disease: bool | None = None
+    symptoms: list[str] = Field(default=[], max_length=20)
+
+    @model_validator(mode="after")
+    def _known_symptoms(self):
+        from src.lifestyle.screening import symptom_keys
+        unknown = sorted(set(self.symptoms) - set(symptom_keys()))
+        if unknown:
+            raise ValueError(f"unknown symptoms: {', '.join(unknown)}")
+        return self
+
+
+class RamadanIn(BaseModel):
+    """Whether the patient will fast in Ramadan, and the IDF-DAR 2021 risk
+    answers the record holds (data/reference/ramadan_risk.yaml). HbA1c and
+    eGFR come from the visit; pregnancy from the record, with whether it is
+    within targets answered here."""
+
+    model_config = ConfigDict(extra="forbid")
+    fasting: bool = False
+    diabetes_type: str | None = None
+    duration: str | None = None
+    hypoglycaemia: str | None = None
+    treatment: str | None = None
+    smbg: str | None = None
+    acute_complications: str | None = None
+    macrovascular: str | None = None
+    frailty: str | None = None
+    physical_labour: str | None = None
+    previous_ramadan: str | None = None
+    fasting_hours: str | None = None
+    pregnancy: str | None = Field(None, pattern="^(within_targets|not_within_targets)$")
+
+    @model_validator(mode="after")
+    def _known_answers(self):
+        from src.clinical.ramadan import answer_keys
+        for element, answers in answer_keys().items():
+            value = getattr(self, element)
+            if value is not None and value not in answers:
+                raise ValueError(f"{element}: '{value}' is not one of {', '.join(answers)}")
+        return self
+
+
+def _injury_regions(regions: list[str] | None) -> list[str] | None:
+    """The body regions an injury is recorded at, each once, in the order
+    sent; 422 for a region the exercise dataset does not rate."""
+    if regions is None:
+        return None
+    from src.clinical.contraindication import known_injuries
+    unknown = sorted(set(regions) - set(known_injuries()))
+    if unknown:
+        raise ValueError(f"unknown injury regions: {', '.join(unknown)}")
+    return list(dict.fromkeys(regions))
 
 
 _ACTIVITY_PATTERN = "^(sedentary|light|moderate|active)$"
@@ -40,6 +110,14 @@ class PatientProfile(BaseModel):
     fitness_level: str = Field("beginner", pattern=_FITNESS_PATTERN)
     # None = not recorded: the energy target then assumes a level and says so
     activity_level: str | None = Field(None, pattern=_ACTIVITY_PATTERN)
+    # None = not asked (engine 0.15.0)
+    exercise_screening: ExerciseScreeningIn | None = None
+    ramadan: RamadanIn | None = None
+    # body regions with a current injury or pain (engine 0.16.0), keys of
+    # data/reference/contraindications.yaml `injuries`
+    injuries: list[str] = Field(default=[], max_length=12)
+
+    _known_injuries = field_validator("injuries")(_injury_regions)
 
     @model_validator(mode="after")
     def _trimester_only_in_pregnancy(self):
@@ -66,7 +144,13 @@ class PatientUpdate(BaseModel):
     excluded_foods: list[str | ExcludedFoodPick] | None = Field(None, max_length=MAX_EXCLUDED)
     fitness_level: str | None = Field(None, pattern=_FITNESS_PATTERN)
     activity_level: str | None = Field(None, pattern=_ACTIVITY_PATTERN)
+    exercise_screening: ExerciseScreeningIn | None = None
+    ramadan: RamadanIn | None = None
+    # the whole list as it should be afterwards
+    injuries: list[str] | None = Field(None, max_length=12)
     notes: str | None = None
+
+    _known_injuries = field_validator("injuries")(_injury_regions)
 
 
 class ExcludedFood(BaseModel):
@@ -118,7 +202,15 @@ class VisitOut(BaseModel):
     patient_id: int
     weight_kg: float
     biomarkers: dict
+    # the visit an approved plan was rebuilt from, for a re-issued visit
+    reissue_of_visit_id: int | None = None
     created_at: datetime
+    # filled in by GET /patients/{id}/visits: where the visit's plan stands,
+    # and whether it can be rebuilt on the current engine (approved by an
+    # older engine, no rebuild of it awaiting review)
+    assessment_status: str | None = None
+    engine_version: str | None = None
+    can_reissue: bool = False
 
 
 class AssessmentOut(BaseModel):

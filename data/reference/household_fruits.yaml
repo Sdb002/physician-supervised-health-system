@@ -1,0 +1,137 @@
+# Fruit a Bangladeshi household buys, and when each is in season — consumed
+# by src/diet/household_fruit.py (engine 0.14.0).
+#
+# Fruit is the one food the engine suggests with no household dish behind
+# it, so before 0.14.0 any fresh fruit in the food table could be the day's
+# snack: breadfruit, fig, monkey-jack, 200 g of emblic, and lychee in
+# November. Now a fruit is offered by itself (the meal plan's daily fruit,
+# "top foods", the per-condition food lists) only when:
+#
+# 1. the national household survey names it. The Household Income and
+#    Expenditure Survey records a household's fruit under the named items
+#    below (codes 131-147), and everything else under 148 "Others (specify)".
+#    Labels are quoted as the catalogue gives them.
+#    Bangladesh Bureau of Statistics. Household Income and Expenditure Survey
+#    2016-17, household questionnaire section 9A (daily consumption): value
+#    labels of "Food Item (Code)", variable s9a2q01, file HH_SEC_9A2. IHSN
+#    Survey Catalog 7399:
+#    https://catalog.ihsn.org/catalog/7399/variable/F26/V831?name=s9a2q01
+#    (checked 2026-11-18).
+#
+# 2. it is grown in Bangladesh. "The common imported fruits are orange,
+#    apple, pomegranate, grape, date, and mandarin." Imported fruit is left
+#    to the physician's plan editor: the food table carries no prices, and
+#    this is the plainest line between an everyday fruit and a costly one.
+#
+# The meal plan's fruit must also be in season in the month of the visit,
+# by the harvest months the same encyclopedia gives (quoted per fruit). A
+# fruit it gives no months for is offered in the food lists but not planned
+# for a dated week.
+#    Banglapedia: National Encyclopedia of Bangladesh. "Fruit". Asiatic
+#    Society of Bangladesh. https://en.banglapedia.org/index.php/Fruit
+#    (checked 2026-11-18).
+#
+# `foods` are food-table names (data/food/bd_food.csv name_en), exactly;
+# tests/test_household_fruit.py fails if one goes missing from the table.
+# Every other fruit in the table (bael, wood apple, elephant apple, emblic,
+# breadfruit, custard apple, bullock's heart, fig, monkey-jack, jujube,
+# pomelo, jamrul, golapjam, sweet lime, Asian pear, persimmon, dates) is a
+# survey "other" and is not offered by itself.
+
+fruits:
+  - code: 131
+    label: "Ripe banana"
+    foods: ["Banana, Sagar, ripe, raw"]
+    # "Papaya and banana are produced round the year."
+    year_round: true
+
+  - code: 132
+    label: "Mango"
+    foods: ["Mango, Fazli, orange flesh, ripe, raw", "Mango, Langra, yellow flesh, ripe, raw"]
+    # "June-August is the time to harvest."
+    months: [6, 7, 8]
+
+  - code: 133
+    # Read as the summer melons, তরমুজ/বাঙ্গি (watermelon/muskmelon); futi
+    # is a muskmelon. TODO(verify) against the Bangla questionnaire.
+    label: "Melon/ Bangi"
+    foods: ["Watermelon, ripe, raw", "Muskmelon, Bangee, light orange flesh, ripe, raw",
+            "Melon, Futi, orange flesh, ripe, raw"]
+    # Banglapedia gives no harvest months: offered in the food lists, not planned.
+
+  - code: 134
+    label: "Jack fruit"
+    foods: ["Jackfruit, ripe, raw"]
+    # "June-September is the time to harvest."
+    months: [6, 7, 8, 9]
+
+  - code: 135
+    label: "Leeches"  # sic: litchi
+    foods: ["Lychee, raw"]
+    # "June and July are the months to harvest."
+    months: [6, 7]
+
+  - code: 136
+    label: "Ripe papaya"
+    foods: ["Papaya, ripe, raw"]
+    # "Papaya and banana are produced round the year."
+    year_round: true
+
+  - code: 137
+    label: "Guava"
+    foods: ["Guava, green, raw"]
+    # "can be harvested during July-September."
+    months: [7, 8, 9]
+
+  - code: 138
+    label: "Pineapple"
+    foods: ["Pineapple, ripe, raw", "Pineapple, Joldugee, ripe, raw"]
+    # "Mango, jackfruit, litchi and pineapple are the important fruits
+    # harvested during Modhu Mash" - the Bengali month of Jaistha, mid-May
+    # to mid-June.
+    months: [5, 6]
+
+  - code: 139
+    label: "Safeda"  # sapodilla
+    foods: []  # not in the food table
+    # "A few fruits are available throughout the year. These are the papaya,
+    # sapodilla, coconut and banana."
+    year_round: true
+
+  - code: 141
+    label: "Palm"
+    foods: ["Palmyra palm, pulp, orange flesh, ripe, raw", "Palmyra palm, cotyledon, raw"]
+    # no harvest months given
+
+  - code: 142
+    label: "Bedana"  # pomegranate
+    foods: ["Pomegranate, ripe, with seed, raw"]
+    imported: true
+
+  - code: 143
+    label: "Apple"
+    foods: ["Apple, with skin, raw", "Apple, without skin, raw"]
+    imported: true
+
+  - code: 144
+    label: "Orange"
+    # komola, and malta (sweet orange)
+    foods: ["Orange, raw", "Orange, sweet, ripe, raw"]
+    imported: true
+
+  - code: 145
+    label: "Grape"
+    foods: ["Grapes, green, raw"]
+    imported: true
+
+  - code: 146
+    label: "Black berry"  # kalo jam, jambolan
+    foods: ["Jambolan, raw"]
+    # "fruit is harvested in July."
+    months: [7]
+
+  - code: 147
+    label: "Amra/Kamranga"  # hog plum, star fruit
+    foods: ["Hog plum, raw", "Carambola, raw"]
+    # Banglapedia lists both among the fruits of "the rest of months",
+    # without months: offered in the food lists, not planned.

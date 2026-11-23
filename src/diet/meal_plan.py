@@ -21,22 +21,41 @@ already went through the contraindication gate.
 Version 0.1/0.2 filled food-group slots straight from the food table, which
 put rice bran, raw dried pulses and frog legs on the plan: anything that was
 nutrient-dense per 100 g won, whether or not anyone eats it as a meal.
+
+Engine 0.14.0 keeps the week to what an ordinary household eats: dishes cooked
+across the country at least a few times a month (see everyday), breakfasts
+that change from morning to morning (see _breakfast_side_pool and
+_Week.breakfast_allowance), and fruit a household buys in its season
+(the caller passes those: src.diet.household_fruit).
+
+Engine 0.15.0 holds the week's meat and egg to what an average person in
+Bangladesh eats (HIES 2022, data/reference/household_intake.yaml): the
+planner counts the meat and egg ingredients of every dish it plans and takes
+a dish only while the week stays within 7 x the survey's daily grams, so
+fish, dal or a vegetable dish fills the other main courses (see
+household_caps and _Week.fits).
 """
 
 import math
+from functools import lru_cache
 
+from src.core.config import REFERENCE_DIR, load_yaml
 from src.diet import matcher
 from src.diet.food_db import NUTRIENT_COLUMNS, Food, display_name
+from src.diet.habits import MEALS_PER_WEEK_MIDPOINT
 from src.diet.recipe import Recipe
 
 MEAL_SPLIT = {"breakfast": 0.25, "lunch": 0.35, "dinner": 0.30, "snack": 0.10}
 
 # meal -> its courses in serving order: (course, dish categories it draws on).
 # Category order is not a preference; the scorer decides between them.
+# Breakfast is ruti or another breakfast staple with an egg or a vegetable
+# bhaji. Dal stays at lunch, where it is the one course a rice meal is never
+# without: a breakfast dal could take the only one the gate leaves a patient.
 MEAL_COURSES: dict[str, tuple[tuple[str, tuple[str, ...]], ...]] = {
     "breakfast": (
         ("staple", ("Bread & Pitha", "Rice & Grain")),
-        ("side", ("Egg", "Vegetable", "Bhorta", "Dal", "Leafy Green")),
+        ("side", ("Egg", "Vegetable")),
     ),
     "lunch": (
         ("staple", ("Rice & Grain",)),
@@ -74,7 +93,9 @@ WEEKDAYS = ("saturday", "sunday", "monday", "tuesday", "wednesday", "thursday", 
 # more than MAX_WEEKLY_SERVINGS times - whenever the gate leaves a choice.
 # Eating a variety of foods is the first key message of the national
 # guidelines (FPMU, Food Based Dietary Guidelines for Bangladesh, 2020). The
-# staple is exempt, as it is within a day: ruti every morning is normal.
+# staple is exempt, as it is within a day: rice at lunch and dinner every day
+# is how most of the country eats. The breakfast staple has its own weekly
+# allowance instead (see _Week.breakfast_allowance).
 MAX_WEEKLY_SERVINGS = 2
 MIN_DAYS_BETWEEN_REPEATS = 3
 
@@ -131,6 +152,34 @@ _EMPHASIS_SATURATION = 1.5
 _SALT_STEP_G = 0.1
 
 
+@lru_cache(maxsize=1)
+def _household_intake() -> dict:
+    return load_yaml(REFERENCE_DIR / "household_intake.yaml")
+
+
+def household_caps() -> dict[str, float]:
+    """Grams of each capped kind ("meat", "egg") a week of meals may hold:
+    7 x the HIES 2022 national grams per person per day."""
+    daily = _household_intake()["daily_g"]
+    return {kind: round(7 * float(spec["total"]), 2) for kind, spec in daily.items()}
+
+
+def capped_grams(recipe: Recipe, foods_by_id: dict[str, Food]) -> dict[str, float]:
+    """Grams per serving of each capped kind in a dish: its ingredients from
+    the food groups household_intake.yaml counts toward that kind."""
+    groups = _household_intake()["food_groups"]
+    servings = recipe.servings or 1
+    grams = {kind: 0.0 for kind in groups}
+    for food_id, qty_g in recipe.ingredients:
+        food = foods_by_id.get(food_id)
+        if food is None:
+            continue
+        for kind, kind_groups in groups.items():
+            if food.food_group in kind_groups:
+                grams[kind] += qty_g / servings
+    return grams
+
+
 def plannable(recipe: Recipe) -> bool:
     """Whether a gated dish may be planned or suggested without the
     physician choosing it: no sweets, drinks or high-sugar dishes, and
@@ -140,8 +189,40 @@ def plannable(recipe: Recipe) -> bool:
             and recipe.per_serving.get("vit_a_ug", 0.0) <= MAX_VIT_A_UG_PER_SERVING)
 
 
+# A week is planned from everyday dishes: ones the recipe dataset says are
+# eaten "Nationwide" and scores at least 4 on its 1-10 household frequency
+# scale ("Regular", a few times a month; see data/recipe/schema.md). The
+# patient's region is not recorded, so a regional dish is not local to most
+# patients (Haash-baash, a Sylheti winter curry of duck and bamboo shoot;
+# Mezbani beef from Chattogram; Chakma dishes of the Hill Tracts), and a dish
+# scored 1-3 is eaten from a few times a year to about once a month, not in
+# an ordinary week. Until engine 0.14.0 each course worked through every
+# dish not yet served that week before repeating one, so by midweek dinners
+# reached duck with bamboo shoot and beef kababs. Now an everyday dish is
+# repeated, spaced as the variety rules allow, before any other is planned;
+# the others are planned only for a course with no everyday dish left at
+# all, and the physician's plan editor can add any of them.
+EVERYDAY_MIN_FREQUENCY = 4
+NATIONWIDE = "Nationwide"
+
+
+def everyday(recipe: Recipe) -> bool:
+    """An everyday dish: eaten nationwide (or of no recorded region) and
+    cooked at least a few times a month (or of no recorded frequency)."""
+    nationwide = not recipe.region or NATIONWIDE in recipe.region
+    score = recipe.weekly_frequency_score
+    return nationwide and (score is None or score >= EVERYDAY_MIN_FREQUENCY)
+
+
 def is_plain_staple(recipe: Recipe) -> bool:
     return recipe.group_shares.get("grain", 0.0) >= STAPLE_MIN_GRAIN_SHARE
+
+
+def _breakfast_staple(recipe: Recipe, meal: str) -> bool:
+    """At breakfast the staple may also be a breakfast dish that is a meal
+    in itself, chira pulao or an egg-stuffed paratha, served with one side.
+    At lunch and dinner it is plain rice or ruti beside dal and curries."""
+    return meal == "breakfast" and "breakfast" in recipe.meal_type
 
 
 def serving_grams(recipe: Recipe) -> float:
@@ -209,19 +290,48 @@ def _scorer(score, items: list, key):
     return scores
 
 
+_MAIN_MEALS = {"breakfast", "lunch", "dinner"}
+
+
+def _breakfast_side_pool(pool: list[Recipe], week: "_Week") -> list[Recipe]:
+    """The breakfast side changes from morning to morning: an egg one day, a
+    vegetable bhaji the next, and a dish the week has not served yet. Until
+    engine 0.14.0 the side was drawn from breakfast-tagged dishes first, and
+    the recipe dataset tags only four egg dishes and potato bhaji for
+    breakfast, so every morning was ruti with an egg or with potato. Any egg
+    or vegetable dish of a main meal may now be the side (ruti with a mixed
+    vegetable curry or an egg curry is an ordinary breakfast); a dish tagged
+    for breakfast is still preferred among the ones the variety rules leave."""
+    pool = [r for r in pool if _MAIN_MEALS & set(r.meal_type)] or pool
+    yesterday = week.breakfast_side_kind(week.day - 1)
+    pool = [r for r in pool if r.category != yesterday] or pool
+    pool = week.varied(pool, lambda r: r.recipe_id)
+    return [r for r in pool if "breakfast" in r.meal_type] or pool
+
+
 def _pick_dish(recipes: list[Recipe], meal: str, course: str, categories: tuple[str, ...],
                scores: dict[str, float], used_ids: set[str],
                used_kinds: set[str], used_keys: set[str],
                foods_by_id: dict[str, Food], week: "_Week") -> Recipe | None:
     pool = [r for r in recipes if r.category in categories and plannable(r)]
     if course == "staple":
-        pool = [r for r in pool if is_plain_staple(r)]
+        pool = [r for r in pool if is_plain_staple(r) or _breakfast_staple(r, meal)]
     else:
         pool = [r for r in pool if r.recipe_id not in used_ids]
-    # a dish tagged for this meal first; any dish of the right kind otherwise
-    pool = [r for r in pool if meal in r.meal_type] or pool
-    if course != "staple":
-        pool = week.varied(pool, lambda r: r.recipe_id)
+    # the week's meat and egg stay within the household survey's, before any
+    # preference narrows the pool (no fallback: past the cap the course takes
+    # another kind of dish - fish, dal or a vegetable)
+    pool = [r for r in pool if week.fits(r, max(STAPLE_SERVINGS) if course == "staple" else 1.0)]
+    # everyday dishes first; another only when the course has none left
+    pool = [r for r in pool if everyday(r)] or pool
+    if meal == "breakfast":
+        pool = (_breakfast_side_pool(pool, week) if course == "side"
+                else week.breakfast_allowance(pool))
+    else:
+        # a dish tagged for this meal first; any dish of the right kind otherwise
+        pool = [r for r in pool if meal in r.meal_type] or pool
+        if course != "staple":
+            pool = week.varied(pool, lambda r: r.recipe_id)
     if course in _VARIED_COURSES:
         pool = [r for r in pool if r.category not in used_kinds] or pool
     if course != "staple":
@@ -337,12 +447,67 @@ def _pick_fruit(fruits: list[Food], scores: dict[str, float],
 
 
 class _Week:
-    """What the week has served so far, for the variety rules."""
+    """What the week has served so far, for the variety rules and the
+    household caps on meat and egg."""
 
-    def __init__(self) -> None:
+    def __init__(self, caps: dict[str, float] | None = None,
+                 grams_per_serving: dict[str, dict[str, float]] | None = None) -> None:
+        self.caps = caps or {}
+        self.grams_per_serving = grams_per_serving or {}
+        self.capped_served = {kind: 0.0 for kind in self.caps}
         self.day = 0
         self.uses: dict[str, int] = {}
         self.last_day: dict[str, int] = {}
+        # mornings each breakfast staple has been served on, and the dish
+        # category of each day's breakfast side
+        self.breakfast_staples: dict[str, int] = {}
+        self.breakfast_sides: dict[int, str] = {}
+
+    def breakfast_allowance(self, pool: list[Recipe]) -> list[Recipe]:
+        """The staples that may be served this morning. Each is served on no
+        more mornings than households eat it in a week (the recipe dataset's
+        meals-per-week midpoint for its frequency score: ruti, "most days of
+        the week", 5), spread through the week: by the end of day d, at most
+        that many x (d + 1) / 7 mornings, rounded up. Ruti then takes five
+        mornings and leaves Tuesday and Friday to paratha, chira pulao or
+        another breakfast staple. When every breakfast staple has had its
+        mornings (a patient who eats no wheat has panta bhat and rice-flour
+        ruti, once a week each), plain rice, the rural breakfast with an egg
+        or a bhaji; when every staple has had its week, the one served least
+        for how often households eat it. Before engine 0.14.0 the
+        best-scoring staple was served every morning."""
+        def per_week(recipe: Recipe) -> float | None:
+            score = recipe.weekly_frequency_score
+            return None if score is None else MEALS_PER_WEEK_MIDPOINT[min(max(score, 1), 10)]
+
+        def served(recipe: Recipe) -> int:
+            return self.breakfast_staples.get(recipe.recipe_id, 0)
+
+        def under(recipe: Recipe, share: float) -> bool:
+            limit = per_week(recipe)
+            return limit is None or served(recipe) < math.ceil(round(limit * share, 6))
+
+        breakfast = [r for r in pool if "breakfast" in r.meal_type]
+        so_far = (self.day + 1) / len(WEEKDAYS)
+        for candidates, share in ((breakfast, so_far), (pool, so_far), (breakfast, 1.0),
+                                  (pool, 1.0)):
+            allowed = [r for r in candidates if under(r, share)]
+            if allowed:
+                return allowed
+        if not pool:
+            return pool
+        least = min(served(r) / per_week(r) for r in pool)
+        return [r for r in pool if served(r) / per_week(r) == least]
+
+    def serve_breakfast(self, course: str, recipe: Recipe) -> None:
+        if course == "staple":
+            self.breakfast_staples[recipe.recipe_id] = (
+                self.breakfast_staples.get(recipe.recipe_id, 0) + 1)
+        else:
+            self.breakfast_sides[self.day] = recipe.category
+
+    def breakfast_side_kind(self, day: int) -> str | None:
+        return self.breakfast_sides.get(day)
 
     def _gap(self, item_id: str) -> int:
         last = self.last_day.get(item_id)
@@ -367,6 +532,25 @@ class _Week:
     def serve(self, item_id: str) -> None:
         self.uses[item_id] = self.uses.get(item_id, 0) + 1
         self.last_day[item_id] = self.day
+
+    def fits(self, recipe: Recipe, servings: float) -> bool:
+        """Whether this many servings of the dish keep the week's meat and
+        egg within their caps. A staple is checked at its largest portion,
+        since its servings are set after the meal's dishes are chosen."""
+        grams = self.grams_per_serving.get(recipe.recipe_id) or {}
+        return all(self.capped_served[kind] + grams.get(kind, 0.0) * servings
+                   <= cap + 1e-9 for kind, cap in self.caps.items())
+
+    def count_capped(self, recipe: Recipe, servings: float) -> None:
+        grams = self.grams_per_serving.get(recipe.recipe_id) or {}
+        for kind in self.capped_served:
+            self.capped_served[kind] += grams.get(kind, 0.0) * servings
+
+    def cap_report(self) -> dict:
+        """The week's meat and egg against their caps, in grams."""
+        return {f"{kind}_g": {"planned": round(self.capped_served[kind], 1),
+                              "cap": round(cap, 1)}
+                for kind, cap in self.caps.items()}
 
     def next_day(self) -> None:
         self.day += 1
@@ -419,11 +603,16 @@ def _build_day(recipes: list[Recipe], fruits: list[Food], target_kcal: float, ta
                 continue
             chosen.append((course, dish))
             used_ids.add(dish.recipe_id)
+            if meal == "breakfast":
+                week.serve_breakfast(course, dish)
             if course in _VARIED_COURSES:
                 used_kinds.add(dish.category)
             if course != "staple":
                 used_keys.update(key_ingredients(dish, foods_by_id))
                 week.serve(dish.recipe_id)
+            elif not is_plain_staple(dish):
+                # an egg-stuffed paratha is the morning's egg
+                used_keys.update(key_ingredients(dish, foods_by_id))
 
         staple = next((r for c, r in chosen if c == "staple"), None)
         sides = [r for c, r in chosen if c != "staple"]
@@ -436,6 +625,7 @@ def _build_day(recipes: list[Recipe], fruits: list[Food], target_kcal: float, ta
             item, nutrients = _dish_item(dish, course, servings)
             add(items, item, nutrients)
             dishes.append((item, dish, servings))
+            week.count_capped(dish, servings)
         meals[meal] = items
     return meals, totals, ration_salt(dishes, totals, sodium_limit_mg)
 
@@ -454,7 +644,7 @@ def build_meal_plan(recipes: list[Recipe], fruits: list[Food], target_kcal: floa
     It and `findings`, the patient's finding keys, also go to the scorers
     (see src.diet.matcher.score_recipes).
     `untracked` lists the nutrients the food table records for no food at
-    all (folate in the current dataset): coverage cannot be computed for
+    all (folate, until engine 0.16.0): coverage cannot be computed for
     them, so they are reported as untracked instead of as a misleading 0%,
     and they are left out of the emphasis the dishes are picked on.
     `foods_by_id` (the whole food table) lets each day avoid repeating a
@@ -478,7 +668,16 @@ def build_meal_plan(recipes: list[Recipe], fruits: list[Food], target_kcal: floa
     fruit_scores = _scorer(
         lambda foods, emphasis: matcher.score_foods(foods, emphasis, targets, findings, limits),
         fruits, lambda f: f.food_id)
-    week = _Week()
+    # meat and egg held to the household survey's week (needs the food table
+    # to tell a dish's meat from the rest of it)
+    caps = household_caps() if foods_by_id else {}
+    if not any(r.category in ("Fish", "Meat") and plannable(r) for r in recipes):
+        # the survey's egg figure is for households that eat fish and meat;
+        # for a patient who eats neither, egg and dal are the main dishes
+        # (_MEATLESS_MAIN_CATEGORIES) and the survey says nothing of them
+        caps.pop("egg", None)
+    week = _Week(caps, {r.recipe_id: capped_grams(r, foods_by_id) for r in recipes}
+                 if caps else None)
     days = []
     for weekday in WEEKDAYS:
         meals, totals, salt = _build_day(recipes, fruits, target_kcal, targets, emphasize,
@@ -486,7 +685,10 @@ def build_meal_plan(recipes: list[Recipe], fruits: list[Food], target_kcal: floa
                                          fruit_scores, sodium_limit_mg)
         days.append((weekday, meals, totals, salt))
         week.next_day()
-    return summarize_week(days, target_kcal, targets, untracked)
+    plan = summarize_week(days, target_kcal, targets, untracked)
+    if caps:
+        plan["household_caps"] = week.cap_report()
+    return plan
 
 
 def summarize_week(days: list[tuple[str, dict, dict, dict]], target_kcal: float,
