@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FYDP Phase-I Report</title>
+<style>
+@page {
+  size: 8.5in 11in;
+  margin: 0.95in 1in 0.85in 1in;
+  @top-left {
+    content: "FYDP (Phase-I) Evaluation Report [Version 2.0]";
+    font-family: "Times New Roman", serif;
+    font-style: italic;
+    font-size: 11pt;
+    vertical-align: bottom;
+    padding-bottom: 3pt;
+    margin-bottom: 14pt;
+    border-bottom: 0.75pt solid #000;
+    width: 6.5in;
+  }
+  @bottom-left {
+    content: "\00A9  Copyright 2025 Department of Computer Science and Engineering, Daffodil International University";
+    font-family: Calibri, "Segoe UI", Arial, sans-serif;
+    font-weight: bold;
+    font-size: 7.5pt;
+    vertical-align: middle;
+    width: 5.6in;
+  }
+  @bottom-right {
+    content: counter(page);
+    font-family: Calibri, "Segoe UI", Arial, sans-serif;
+    font-size: 8pt;
+    vertical-align: middle;
+  }
+}
+
+:root {
+  --rule: #000;
+  --head-bg: #f2f2f2;
+  --soft: #f4f6fa;
+  --ink-blue: #1f3a68;
+  --est: #2e75b6;
+  --act: #70ad47;
+}
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #fff; }
+body {
+  font-family: "Times New Roman", "Nirmala UI", serif;
+  font-size: 12pt;
+  line-height: 1.33;
+  color: #000;
+  background: #fff;
+  margin: 0;
+}
+@media screen {
+  html { background: #d9dde3; }
+  body { max-width: 6.5in; margin: 24px auto; padding: 0.9in 1in; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
+}
+p { margin: 0 0 8pt; text-align: justify; }
+ul, ol { margin: 0 0 8pt; padding-left: 22pt; }
+li { margin-bottom: 3pt; text-align: left; }
+b, strong { font-weight: bold; }
+.mono { font-family: Consolas, "Courier New", monospace; font-size: 10pt; }
+
+/* ---------- headings ---------- */
+h2 { font-size: 14pt; font-weight: bold; margin: 18pt 0 8pt; break-after: avoid; }
+h3 { font-size: 12pt; font-weight: bold; margin: 13pt 0 6pt; break-after: avoid; }
+h2 .num, h3 .num { display: inline-block; min-width: 0.4in; }
+h4 { font-size: 12pt; font-weight: bold; font-style: italic; margin: 10pt 0 4pt; break-after: avoid; }
+
+/* ---------- cover ---------- */
+.cover { text-align: center; }
+.cover img.logo { width: 0.78in; height: auto; display: block; margin: 0 auto 10pt; }
+.cover .uni { font-size: 14.5pt; font-weight: bold; letter-spacing: 0.2pt; margin: 4pt 0; }
+.cover .rep { font-size: 14pt; font-weight: bold; font-variant: small-caps; margin: 6pt 0 2pt; }
+.cover .period { font-size: 11pt; font-weight: bold; font-variant: small-caps; margin: 6pt 0 14pt; }
+.cover .period .yr { font-size: 12.5pt; }
+.block-title { font-size: 14pt; font-weight: bold; margin: 12pt 0 6pt; text-align: left; break-after: avoid; }
+
+table.form { border-collapse: collapse; width: 100%; font-size: 11.5pt; line-height: 1.3; }
+table.form td, table.form th { border: 0.75pt solid var(--rule); padding: 4pt 6pt; vertical-align: top; text-align: left; }
+table.form td.lab { font-weight: bold; width: 1.85in; }
+.blank { display: inline-block; border-bottom: 0.6pt solid #000; min-width: 1.55in; height: 11pt; vertical-align: bottom; }
+.blank.short { min-width: 1.1in; }
+.cert { font-family: Calibri, "Segoe UI", Arial, sans-serif; font-size: 10.5pt; text-align: justify; line-height: 1.32; }
+.sig { font-family: Calibri, "Segoe UI", Arial, sans-serif; font-style: italic; font-size: 8pt; text-align: center; vertical-align: bottom !important; width: 1.75in; }
+table.form.fixed { table-layout: fixed; }
+table.form.compact td { padding-top: 1.5pt; padding-bottom: 1.5pt; }
+table.form td.th-cont { border-top-style: hidden; }
+.mrow { display: flex; align-items: baseline; gap: 8pt; white-space: nowrap; margin: 1pt 0 3pt; }
+.mrow .mname { flex: 1; }
+.keep-with-table { break-inside: avoid; }
+.hint { font-size: 7.5pt; font-style: italic; font-weight: bold; display: block; margin-top: 2pt; }
+.chk { font-family: "Segoe UI Symbol", "Segoe UI", sans-serif; text-align: center; width: 2.0in; font-size: 11pt; }
+.chk.on { font-weight: bold; color: #000; }
+table.form tr { break-inside: avoid; }
+
+/* ---------- content tables ---------- */
+table.t { border-collapse: collapse; width: 100%; font-size: 10.5pt; line-height: 1.3; margin: 4pt 0 6pt; }
+table.t th, table.t td { border: 0.75pt solid var(--rule); padding: 3.5pt 5pt; vertical-align: top; text-align: left; }
+table.t thead th { background: var(--head-bg); font-weight: bold; }
+table.t tr { break-inside: avoid; }
+table.t td.c, table.t th.c { text-align: center; }
+table.t td.r, table.t th.r { text-align: right; }
+table.t td.nowrap { white-space: nowrap; }
+table.t .sub { font-weight: bold; background: var(--soft); }
+.tcap { font-size: 10.5pt; font-weight: bold; margin: 10pt 0 2pt; break-after: avoid; }
+.tnote { font-size: 9.5pt; line-height: 1.3; margin: 2pt 0 10pt; text-align: left; }
+.best { font-weight: bold; }
+table.t6 td.mono { font-size: 9pt; }
+
+/* ---------- boxes ---------- */
+.box { border: 0.75pt solid #000; background: var(--soft); padding: 7pt 10pt 4pt; margin: 8pt 0 10pt; break-inside: avoid; font-size: 11pt; }
+.box .box-title { font-weight: bold; margin-bottom: 4pt; }
+.box dl { margin: 0; display: grid; grid-template-columns: 1.35in 1fr; gap: 2pt 8pt; }
+.box dt { font-weight: bold; }
+.box dd { margin: 0; text-align: left; }
+.callout { border-left: 3pt solid #000; padding: 4pt 0 4pt 9pt; margin: 6pt 0 10pt; background: var(--soft); break-inside: avoid; }
+.callout p { margin-bottom: 4pt; }
+
+/* ---------- figures & diagrams ---------- */
+/* inline-block makes a figure monolithic: Chromium never splits it across pages */
+figure { margin: 10pt 0 12pt; break-inside: avoid; display: inline-block; width: 100%; vertical-align: top; }
+figcaption { font-size: 10pt; text-align: center; margin-top: 5pt; line-height: 1.3; }
+figcaption b { font-weight: bold; }
+.diagram { font-family: Calibri, "Segoe UI", Arial, sans-serif; font-size: 9pt; line-height: 1.22; }
+.diagram small { font-size: 8pt; color: #333; display: block; margin-top: 1pt; }
+.users { display: flex; justify-content: center; gap: 14pt; }
+.pill { border: 0.75pt solid #000; border-radius: 10pt; padding: 2pt 14pt; font-weight: bold; background: #fff; }
+.vlink { text-align: center; font-size: 8pt; color: #333; margin: 2pt 0; }
+.vlink span { font-size: 9pt; color: #000; }
+.layer { border: 0.9pt solid #000; padding: 5pt 6pt 6pt; background: var(--soft); }
+.layer-title { font-weight: bold; font-size: 9.5pt; margin-bottom: 4pt; }
+.layer-title span { font-weight: normal; color: #333; font-size: 8.5pt; margin-left: 6pt; }
+.cells { display: flex; gap: 5pt; }
+.cell { flex: 1; border: 0.75pt solid #555; background: #fff; padding: 3pt 4pt; text-align: center; font-weight: bold; font-size: 8.8pt; }
+.cell.key { border: 1.4pt solid #000; }
+.side-note { margin-top: 6pt; border: 0.75pt dashed #000; padding: 3pt 6pt; font-size: 8.5pt; text-align: center; }
+.flow-row { display: flex; align-items: stretch; gap: 0; }
+.step { flex: 1; border: 0.75pt solid #000; background: #fff; padding: 4pt 4pt 5pt; text-align: center; position: relative; }
+.step.key { border: 1.4pt solid #000; background: var(--soft); }
+.step .n { display: inline-block; width: 12pt; height: 12pt; line-height: 12pt; border-radius: 6pt; background: #000; color: #fff; font-size: 7.5pt; font-weight: bold; margin-bottom: 2pt; }
+.step b { display: block; font-size: 9.2pt; }
+.arr { display: flex; align-items: center; justify-content: center; width: 13pt; font-size: 11pt; font-weight: bold; }
+.pipeline { margin: 8pt 0 0; border: 0.75pt dashed #000; padding: 4pt 6pt 6pt; }
+.pl-title { font-weight: bold; font-size: 8.5pt; margin-bottom: 3pt; }
+.pl-row { display: flex; align-items: stretch; }
+.pl { flex: 1; border: 0.75pt solid #555; background: #fff; padding: 3pt 4pt; text-align: center; font-size: 8.6pt; }
+.pl.gate { border: 1.4pt solid #000; font-weight: bold; }
+.audit { margin-top: 7pt; background: #000; color: #fff; padding: 3pt 6pt; text-align: center; font-size: 8.6pt; font-weight: bold; }
+.legend { margin-top: 4pt; font-size: 8pt; text-align: center; color: #333; }
+
+/* ---------- Gantt ---------- */
+table.gantt { border-collapse: collapse; width: 100%; font-size: 8.6pt; line-height: 1.15; table-layout: fixed; margin-top: 4pt; }
+table.gantt th, table.gantt td { border: 0.6pt solid #000; padding: 0; height: 9.5pt; }
+table.gantt th { font-weight: bold; text-align: center; padding: 2pt 0; }
+table.gantt td.task { padding: 1.5pt 4pt; text-align: left; vertical-align: middle; height: auto; }
+table.gantt col.taskcol { width: 2.25in; }
+table.gantt td.e { background: var(--est); }
+table.gantt td.a { background: var(--act); }
+table.gantt tr.phase th { background: var(--head-bg); font-size: 8pt; text-align: left; padding: 1.5pt 4pt; }
+table.gantt tr { break-inside: avoid; }
+.legend-g { margin: 8pt auto 4pt; border-collapse: collapse; font-size: 10pt; }
+.legend-g td { border: 0.75pt solid #000; padding: 2pt 8pt; font-weight: bold; }
+.legend-g td.sw { width: 0.9in; }
+
+/* ---------- references ---------- */
+ol.refs { list-style: none; padding-left: 0; margin: 0; font-size: 10pt; line-height: 1.3; }
+ol.refs li { display: grid; grid-template-columns: 0.38in 1fr; margin-bottom: 3.5pt; text-align: left; break-inside: avoid; }
+ol.refs li .rn { font-weight: normal; }
+ol.refs a { color: #000; text-decoration: none; word-break: break-all; }
+
+/* ---------- appendix ---------- */
+.page-break { break-before: page; }
+.shot { border: 0.6pt solid #888; display: block; margin: 0 auto; }
+.shots-row { display: flex; gap: 14pt; align-items: flex-start; justify-content: center; }
+.shots-row figure { margin: 0; }
+.keep { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ======================= COVER ======================= -->
+<section class="cover">
+  <img class="logo" src="assets/diu_logo.png" alt="Daffodil International University logo">
+  <div class="uni">DAFFODIL INTERNATIONAL UNIVERSITY</div>
+  <div class="uni">DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING</div>
+  <div class="rep">FYDP (Phase-I) Evaluation Report</div>
+  <div class="period">reporting period- fall <span class="yr">2026</span></div>
+</section>
+
+<div class="block-title">Project Identification:</div>
+<table class="form fixed">
+  <colgroup><col style="width:1.85in"><col style="width:2.95in"><col style="width:1.7in"></colgroup>
+  <tr>
+    <td class="lab">I. Project Title</td>
+    <td colspan="2"><b>Physician-Supervised Health System:</b> A Diet and Exercise Recommendation Web Application for Bangladeshi Patients</td>
+  </tr>
+  <tr>
+    <td class="lab">II. Group Members</td>
+    <td colspan="2">
+      <div class="mrow"><span>1.</span><span class="mname">Name: <span class="blank"></span></span><span>Student ID: <span class="blank short"></span></span></div>
+      <div class="mrow"><span>2.</span><span class="mname">Name: <span class="blank"></span></span><span>Student ID: <span class="blank short"></span></span></div>
+    </td>
+  </tr>
+  <tr>
+    <td class="lab">III. Supervisor</td>
+    <td colspan="2">Name: <span class="blank"></span><br>Designation: <span class="blank"></span></td>
+  </tr>
+  <tr>
+    <td class="lab">IV. Co-Supervisor</td>
+    <td colspan="2">Name: <span class="blank"></span><br>Designation: <span class="blank"></span></td>
+  </tr>
+  <tr>
+    <td class="lab">V. Submission Date:</td>
+    <td colspan="2">&nbsp;</td>
+  </tr>
+  <tr>
+    <td class="lab">VI. Certificate:</td>
+    <td class="cert">“This is to certify that the final year design project work until Phase-I evaluation held on ___________________, titled as stated in <i>Sec. I</i>, executed by the students’ group mentioned in <i>Sec. II</i>, have been found satisfactory and every section of this report is reflecting the same.”</td>
+    <td class="sig">(Signature of Supervisor &amp; date)</td>
+  </tr>
+</table>
+
+<div class="block-title" style="margin-top:16pt">Project Insights</div>
+<table class="form fixed compact">
+  <colgroup><col style="width:1.85in"><col style="width:3.35in"><col style="width:1.3in"></colgroup>
+  <tr>
+    <td class="lab">Thematic Area(s):<span class="hint">[Just click the check box]</span></td>
+    <td>Artificial Intelligence and Machine Learning</td><td class="chk on">☑</td>
+  </tr>
+  <tr><td class="th-cont"></td><td>Deep Learning</td><td class="chk">☐</td></tr>
+  <tr><td class="th-cont"></td><td>Health Informatics</td><td class="chk on">☑</td></tr>
+  <tr><td class="th-cont"></td><td>Cybersecurity</td><td class="chk">☐</td></tr>
+  <tr><td class="th-cont"></td><td>Software Engineering and Development</td><td class="chk on">☑</td></tr>
+  <tr><td class="th-cont"></td><td>Blockchain Technology</td><td class="chk">☐</td></tr>
+  <tr><td class="th-cont"></td><td>Internet of Things (IoT)</td><td class="chk">☐</td></tr>
+  <tr><td class="th-cont"></td><td>Computer Networks</td><td class="chk">☐</td></tr>
+  <tr><td class="th-cont"></td><td>Computer Vision</td><td class="chk on">☑</td></tr>
+  <tr><td class="th-cont"></td><td>Natural Language Processing (NLP)</td><td class="chk">☐</td></tr>
+  <tr><td class="th-cont"></td><td>Robotics</td><td class="chk">☐</td></tr>
+  <tr><td class="th-cont"></td><td>Game Development</td><td class="chk">☐</td></tr>
+  <tr><td class="th-cont"></td><td>Cloud Computing</td><td class="chk">☐</td></tr>
+  <tr><td class="th-cont"></td><td>Image Processing</td><td class="chk">☐</td></tr>
+  <tr><td class="th-cont"></td><td colspan="2" style="padding-top:3pt; padding-bottom:3pt"><b>Others</b> <i style="font-size:9pt">(please specify)</i><b>:</b> Clinical decision support systems; recommender systems</td></tr>
+  <tr>
+    <td class="lab">Software packages, tools, and programming languages</td>
+    <td colspan="2" style="font-size:10.5pt; line-height:1.32; padding-top:3pt; padding-bottom:3pt">
+      <b>Languages:</b> Python 3.14, TypeScript, SQL, HTML/CSS.<br>
+      <b>Backend:</b> FastAPI, Uvicorn, SQLAlchemy 2, Alembic, Pydantic.<br>
+      <b>Machine learning:</b> scikit-learn, NumPy, SciPy, joblib.<br>
+      <b>Lab-slip reading:</b> RapidOCR (PP-OCR models on ONNX Runtime), OpenCV, pypdfium2, Pillow.<br>
+      <b>Frontend:</b> Next.js 16, React 19, Tailwind CSS 4.<br>
+      <b>Databases:</b> SQLite (local), PostgreSQL (Neon, cloud).<br>
+      <b>Optional AI service:</b> Anthropic Claude API (report phrasing and photo reading only).<br>
+      <b>Tools:</b> Git, GitHub, GitHub Actions, pytest, Node.js test runner, ESLint, Jupyter Notebook, Visual Studio Code, Claude Code (AI coding assistant), Vercel.
+    </td>
+  </tr>
+</table>
+
+<h2 style="text-align:center; margin-top:20pt">CO Description for FYDP-Phase-I</h2>
+<table class="form">
+  <tr><th style="width:0.55in; text-align:center">CO</th><th style="text-align:center">CO Descriptions</th><th style="width:0.55in; text-align:center">PO</th></tr>
+  <tr><td><b>CO4</b></td><td style="text-align:justify">Perform economic evaluation, cost estimation, and apply suitable project management procedures throughout the FYDP lifecycle in the context of developing the “Physician-Supervised Health System” project.</td><td style="text-align:center"><b>PO11</b></td></tr>
+  <tr><td><b>CO6</b></td><td style="text-align:justify">Select and apply appropriate methodologies, resources, and contemporary engineering/IT tools for prediction, modeling, and solving complex engineering processes for the “Physician-Supervised Health System” project.</td><td style="text-align:center"><b>PO5</b></td></tr>
+  <tr><td><b>CO7</b></td><td style="text-align:justify">Assess societal, health, safety, legal, and cultural issues and responsibilities in professional engineering practice related to the FYDP problem.</td><td style="text-align:center"><b>PO6</b></td></tr>
+  <tr><td><b>CO10</b></td><td style="text-align:justify">Operate effectively as an individual and as a member/leader in multidisciplinary teams during FYDP.</td><td style="text-align:center"><b>PO9</b></td></tr>
+</table>
+
+<!-- ======================= 1. PROJECT OVERVIEW ======================= -->
+<h2><span class="num">1.</span>Project Overview</h2>
+
+<h3><span class="num">1.1</span>Introduction</h3>
+<p>Diet-related conditions such as diabetes, high blood pressure and anaemia are common in Bangladesh. Changing what a patient eats, how much salt they use and how active they are is a central part of managing these conditions, but giving such advice takes time, and physicians in Bangladesh have very little of it: the country has about seven medical doctors for every 10,000 people [1], and an average primary-care consultation lasts 48 seconds [2].</p>
+<p>This project builds a web application that prepares a personalised diet and exercise plan for each patient and gives it to the patient’s physician to check. The physician enters the patient’s basic health data (weight, height, fasting blood glucose, blood pressure and haemoglobin), the conditions the patient has, and the foods the patient does not eat. A photo or PDF of a lab report can fill in the numbers automatically. In about 0.15 seconds the system then prepares a draft plan containing:</p>
+<ul>
+  <li>a seven-day meal plan (Saturday to Friday) built from common Bangladeshi home dishes, with each day’s cooking salt set so that sodium stays under the World Health Organization (WHO) limit of 2,000 mg a day [3];</li>
+  <li>ranked lists of suitable foods and home recipes and, for each of the patient’s conditions, foods to eat and foods to avoid;</li>
+  <li>an exercise prescription (aerobic, strength and flexibility work, plus balance training from age 65) that follows the FITT-VP method of the American College of Sports Medicine (ACSM) [4].</li>
+</ul>
+<p>The physician reviews the draft, can change it, reads the exact report the patient will receive (in English and Bangla), and then approves or rejects it. The patient sees nothing until the physician approves.</p>
+<p><b>Main goal.</b> To help physicians give personalised, guideline-based diet and exercise advice quickly, while every medical decision stays rule-based, traceable to a published guideline and checked by a physician.</p>
+<p><b>Three guarantees.</b> The design rests on three rules, and each one is checked by automated tests that run on every code change:</p>
+<ol>
+  <li><b>Medical decisions never depend on an AI language model.</b> The clinical code is not allowed to use the AI text-writing code at all.</li>
+  <li><b>Unsuitable items never reach the recommendations.</b> A safety filter, the <i>contraindication gate</i>, removes foods, dishes and exercises that are unsuitable for the patient’s conditions before anything is ranked.</li>
+  <li><b>No report without physician approval.</b> The patient’s report stays locked until the physician approves it, and it contains exactly the wording the physician read and approved.</li>
+</ol>
+<p>The application also works without any paid AI service: lab slips are read by an open-source OCR engine running on the clinic’s own server, and reports are written from a fixed English and Bangla template when no AI service is configured.</p>
+
+<div class="box">
+  <div class="box-title">Key terms used in this report</div>
+  <dl>
+    <dt>OCR</dt><dd>Optical character recognition: software that reads printed text from a photo or a scan.</dd>
+    <dt>LLM</dt><dd>Large language model: an AI system that writes text, such as ChatGPT or Claude.</dd>
+    <dt>Contraindication</dt><dd>A reason why a food or an exercise is unsuitable for a particular patient (for example, salty dishes for a patient with high blood pressure).</dd>
+    <dt>Rule engine</dt><dd>Program code that applies fixed, written rules, so the same input always gives the same output.</dd>
+    <dt>FITT-VP</dt><dd>Frequency, Intensity, Time, Type, Volume and Progression: the ACSM framework for prescribing exercise.</dd>
+    <dt>Synthetic data</dt><dd>Made-up but realistic data. All patients, model training labels and lab slips used so far are synthetic.</dd>
+  </dl>
+</div>
+
+<h3><span class="num">1.2</span>Background Study</h3>
+<p><b>Health burden in Bangladesh.</b> In 2024 an estimated 13.9 million Bangladeshi adults had diabetes, and 39.1% of them did not know it [5]. The Bangladesh Demographic and Health Survey 2022 found diabetes in 17% of women and 15% of men aged 18 and over, and high blood pressure in 23% of women and 17% of men [6]. In the 2018 WHO STEPS survey, adults ate on average 9.0 g of salt a day, and 89.6% ate fewer than five servings of fruit and vegetables a day [7]. Diet is therefore central to managing these conditions, yet, as noted above, there is little time for individual advice [1], [2].</p>
+<p><b>Digital health in Bangladesh.</b> Phone-based programmes have been tried. In the DMagic trial, voice messages had no effect on diabetes and intermediate hyperglycaemia, while community groups did [8]; for rural adults with high blood pressure, text messages added nothing over health education alone [9]. One reading of these results is that a digital tool may do more when it supports a health professional than when it sends general advice straight to patients.</p>
+<p><b>Diet recommender systems.</b> A diet recommender suggests foods or meals that suit a person’s health. A 2026 scoping review of diet recommenders for people with chronic conditions found only 15 eligible systems: none had been tested in a randomised controlled trial, accuracy was the most common evaluation criterion, and dietitians checked the recommendations in only three evaluations [10]. The systems closest to ours first remove unsuitable items and then choose among the rest. DIETOS filters foods for kidney disease, high blood pressure and diabetes using guideline flowcharts built with clinicians [11]. PROTEIN AI Advisor uses expert rules to reject unsuitable meals before planning a week [12]. Yera Toledo et al. remove foods that fail nutritional criteria and then build a daily plan by optimisation [13]. These systems use foods from other countries, cover a few conditions, and do not require a clinician to approve each plan before the user sees it.</p>
+<p><b>AI language models in health care.</b> LLMs write fluent advice, but they are not reliable enough to make medical decisions on their own. A study in <i>Nature Medicine</i> found that LLMs followed neither diagnostic nor treatment guidelines and could not interpret laboratory results [14]. ChatGPT’s dietary advice for non-communicable diseases was appropriate in 55.5% to 73.3% of cases, and became contradictory or inappropriate for patients with several conditions [15]. Errors appear even when an LLM only rewrites text: when discharge summaries were rewritten in plain language, 18 of 100 physician reviews noted safety concerns [16]. Physicians who edited LLM-drafted replies stayed close to the drafts, which the authors linked to automation bias [17]. WHO guidance states that humans should remain in control of health-care systems and medical decisions [18]. For these reasons our system makes every medical decision with rules, and lets an LLM, if one is configured, only phrase the report, which the physician reads before approving.</p>
+<p><b>Exercise prescription.</b> ACSM describes exercise prescription with the FITT-VP framework [4]. Digital tools such as EXPERT encode literature-based prescription and safety rules for conditions including diabetes, obesity, hypertension and kidney failure [19]. These rules apply to a condition as a whole. Our literature search did not find a system that rates each individual exercise as safe, needing changes, or to be avoided for named conditions, which our exercise dataset does.</p>
+<p><b>Reading lab reports.</b> Lab results usually reach the clinic as a printed slip or a PDF file. Ma et al. read paper lab reports with the PP-OCR engine and layout rules, and physicians corrected the extracted values [20]. We follow the same “OCR plus rules” idea but use it only to pre-fill the intake form: the physician confirms every value. We found no published lab-report OCR work from Bangladesh.</p>
+<p><b>Local food data.</b> The nutrient content of Bangladeshi foods is recorded in the Food Composition Table for Bangladesh (FCTB) [21]; foods missing from it can be taken from the Indian Food Composition Tables [22] and the USDA database [23]. FoodNetBD (2026) compiles 600 Bangladeshi foods from the same three sources and tags them by condition [24]; it is a dataset, not a recommender. Because people eat mixed dishes rather than single foods, the nutrients of a dish have to be calculated from its ingredients, allowing for the vitamins lost in cooking [25].</p>
+
+<h3><span class="num">1.3</span>Gap Analysis</h3>
+<p>Table 1 summarises the gaps we observed in the background study and how this project responds to each. The literature search behind it was broad but not systematic, so “not found” means not found in our search, not proof that no such system exists.</p>
+<div class="tcap">Table 1. Gaps observed and the project’s response</div>
+<table class="t">
+  <thead><tr><th style="width:1.15in">Gap</th><th>What we observed</th><th>How this project responds</th></tr></thead>
+  <tbody>
+    <tr><td><b>Local food</b></td><td>Diet recommenders mostly use foods from other countries, or single foods rather than the dishes families cook [10]–[13].</td><td>250 Bangladeshi home recipes whose nutrition is calculated from Bangladeshi food tables; dishes commonly cooked at home are preferred.</td></tr>
+    <tr><td><b>Several conditions at once</b></td><td>Diabetes dominates the field, while kidney disease, high cholesterol and iron deficiency are covered by few systems [10] and pregnancy rarely; we found no system that handles them together.</td><td>One engine handles diabetes, high blood pressure, anaemia, high cholesterol, chronic kidney disease, pregnancy and knee osteoarthritis, plus overweight and obesity from BMI, in any combination.</td></tr>
+    <tr><td><b>Physician oversight</b></td><td>Clinicians help build the rules or rate plans in studies, but we found no diet recommender that requires a physician to approve each patient’s plan before the patient sees it.</td><td>The report is locked until the physician approves it. This is enforced by the API and checked by tests.</td></tr>
+    <tr><td><b>Safe use of LLMs</b></td><td>LLM-written health advice contains errors, also when the LLM only rewrites text [14]–[17].</td><td>The LLM is kept out of all clinical code (tested). It may only phrase the report, and the physician approves the exact wording. Without an LLM, a fixed template is used.</td></tr>
+    <tr><td><b>Strength of the safety filter</b></td><td>Existing filters are often weighted scores, so a strong point in one criterion can offset a weak one in another [13].</td><td>A hard gate: an item contraindicated for the patient is removed whatever its other scores, before any ranking. Machine-learning models only reorder what the gate allowed.</td></tr>
+    <tr><td><b>Lab data entry</b></td><td>Typing lab values is slow and can introduce errors; the closest OCR work used reports from other countries [20].</td><td>A local OCR reader pre-fills the form from a photo or PDF and leaves a field empty rather than guess; the physician confirms every value.</td></tr>
+    <tr><td><b>Evaluation</b></td><td>Few diet recommenders have been evaluated with clinicians or patients [10].</td><td>Phase-II plans a blinded rating study with Bangladeshi physicians and dietitians (Section 6).</td></tr>
+  </tbody>
+</table>
+<p>Each part of the system has a precedent somewhere. What we did not find is the combination: Bangladeshi home dishes, several conditions at once, a hard rule-based safety gate before machine-learning ranking, and physician approval of every plan and its wording.</p>
+
+<!-- ======================= 2. OBJECTIVES ======================= -->
+<h2><span class="num">2.</span>Objectives</h2>
+<p>The objectives of Phase-I were:</p>
+<ol>
+  <li><b>Datasets.</b> Prepare clean, validated and documented datasets of Bangladeshi foods, home recipes and exercises, with every correction to the sources logged.</li>
+  <li><b>Rule engine.</b> Build a deterministic engine that calculates BMI, risk levels and daily nutrient targets, using thresholds taken from published clinical guidelines.</li>
+  <li><b>Safety gate.</b> Remove foods, dishes and exercises that are unsuitable for the patient’s conditions, age or sex before any ranking.</li>
+  <li><b>Plans.</b> Produce a realistic Saturday-to-Friday meal plan that keeps sodium under 2,000 mg a day, and an exercise prescription that follows ACSM’s FITT-VP method.</li>
+  <li><b>Machine learning.</b> Train models that reorder only the items the gate allowed, and evaluate them fairly on synthetic patient types that were kept out of both training and tuning.</li>
+  <li><b>Web application.</b> Build a role-based web application (admin, doctor and patient portals) in English and Bangla, in which nothing reaches a patient before physician approval and every decision is written to an audit log.</li>
+  <li><b>Lab-slip reading.</b> Read fasting glucose, blood pressure and haemoglobin from a lab-slip photo or PDF to pre-fill the intake form.</li>
+  <li><b>Verification.</b> Check the three guarantees and the guideline thresholds with automated tests that run on every change.</li>
+</ol>
+
+<!-- ======================= 3. METHODOLOGY ======================= -->
+<h2><span class="num">3.</span>Methodology/ Requirement Specification:</h2>
+
+<h3><span class="num">3.1</span>Research Design/ Prototype Design</h3>
+<p>We used an iterative prototype design. The system was built in small versions; after each version we ran the tests, reviewed the plans it produced, and fixed what the review found. The engine went from version 0.1 to version 0.14.0 in this way, and every change that alters its behaviour raises the version number and updates the documentation.</p>
+<p><b>Architecture.</b> Figure 1 shows the three layers of the system.</p>
+
+<figure class="diagram">
+  <div class="users"><div class="pill">Admin</div><div class="pill">Doctor</div><div class="pill">Patient</div></div>
+  <div class="vlink"><span>▼</span> web browser (computer or phone)</div>
+  <div class="layer">
+    <div class="layer-title">Web dashboard<span>Next.js 16 · React 19 · TypeScript · Tailwind CSS</span></div>
+    <div class="cells">
+      <div class="cell">Admin portal<small>doctor approvals, users, audit log</small></div>
+      <div class="cell">Doctor portal<small>patients, intake, review queue, reports</small></div>
+      <div class="cell">Patient portal<small>report, meals, recipes, exercise, daily tasks</small></div>
+      <div class="cell">Two languages<small>English / বাংলা</small></div>
+    </div>
+  </div>
+  <div class="vlink"><span>▲▼</span> HTTPS · JSON</div>
+  <div class="layer">
+    <div class="layer-title">Backend API<span>Python 3.14 · FastAPI</span></div>
+    <div class="cells">
+      <div class="cell">Sign-in &amp; access rules<small>each patient belongs to one doctor</small></div>
+      <div class="cell">Intake &amp; lab-slip reader<small>RapidOCR + parsing rules</small></div>
+      <div class="cell key">Clinical engine<small>clinical · diet · lifestyle modules; no LLM</small></div>
+      <div class="cell key">Review &amp; approval gate<small>report locked until approved</small></div>
+      <div class="cell">Report wording<small>template, or optional LLM</small></div>
+    </div>
+  </div>
+  <div class="vlink"><span>▲▼</span></div>
+  <div class="layer">
+    <div class="layer-title">Data</div>
+    <div class="cells">
+      <div class="cell">Database<small>SQLite or PostgreSQL: patients, visits, assessments, approvals, append-only audit log</small></div>
+      <div class="cell">Datasets &amp; cited reference files<small>foods, recipes, exercises; YAML rule files</small></div>
+      <div class="cell">Trained models<small>scikit-learn: food, recipe, exercise</small></div>
+    </div>
+  </div>
+  <div class="side-note">Optional outside service: Anthropic Claude API, used only for report phrasing and photo reading when it is configured, never for medical decisions.</div>
+  <figcaption><b>Figure 1.</b> System architecture. Bold boxes mark the parts that carry the guarantees.</figcaption>
+</figure>
+
+<ul>
+  <li>The <b>web dashboard</b> is the user interface, with one portal per role. The admin approves doctor accounts and reads the audit log; the doctor registers patients, enters visits and reviews plans; the patient reads approved reports and follows a daily checklist. Patient pages are designed for phones first.</li>
+  <li>The <b>backend API</b> holds the logic. Its clinical engine has three modules: <i>clinical</i> (BMI, risk scoring, targets and the gate), <i>diet</i> (foods, recipes, rankings and the meal plan) and <i>lifestyle</i> (exercises, ranking and the prescription). None of them may import the optional LLM module.</li>
+  <li>The <b>data layer</b> stores patients, visits, assessments, approvals and an append-only audit log in a SQL database, next to the datasets, the cited reference files and the trained models.</li>
+</ul>
+
+<p><b>Workflow.</b> Figure 2 shows how one visit moves through the system.</p>
+<figure class="diagram">
+  <div class="flow-row">
+    <div class="step"><div class="n">1</div><b>Intake</b><small>Weight, glucose, blood pressure, haemoglobin, conditions, foods not eaten. A lab-slip photo or PDF can pre-fill it.</small></div>
+    <div class="arr">→</div>
+    <div class="step key"><div class="n">2</div><b>Rule engine</b><small>Cited rules work out the findings and build the plan. No LLM (G1).</small></div>
+    <div class="arr">→</div>
+    <div class="step"><div class="n">3</div><b>Pending plan</b><small>Stored and placed in the doctor’s review queue, highest risk first.</small></div>
+    <div class="arr">→</div>
+    <div class="step key"><div class="n">4</div><b>Physician review</b><small>Edit the plan, preview the report wording, approve or reject.</small></div>
+    <div class="arr">→</div>
+    <div class="step"><div class="n">5</div><b>Patient report</b><small>Opens only after approval, with exactly the approved wording (G3).</small></div>
+  </div>
+  <div class="pipeline">
+    <div class="pl-title">Inside step 2</div>
+    <div class="pl-row">
+      <div class="pl">Risk scoring and nutrient targets</div><div class="arr">→</div>
+      <div class="pl gate">Contraindication gate (G2)</div><div class="arr">→</div>
+      <div class="pl">Ranking: trained model, or formula</div><div class="arr">→</div>
+      <div class="pl">Week of meals and exercise prescription</div>
+    </div>
+  </div>
+  <div class="audit">Append-only audit log: every assessment, edit, report wording and decision is recorded</div>
+  <div class="legend">G1, G2 and G3 are the three guarantees of Section 1.1. If the physician rejects the plan, no report is ever produced (the API answers HTTP 403).</div>
+  <figcaption><b>Figure 2.</b> Workflow of one visit, from intake to the patient’s report.</figcaption>
+</figure>
+
+<p>After approval the patient can also use a daily checklist (“Today”): the day’s meals from the approved week and the exercises scheduled for that day, each ticked off when done, with a streak of completed days.</p>
+
+<p><b>Requirements.</b> Table 2 lists the main requirements of the prototype.</p>
+<div class="tcap">Table 2. Main requirements</div>
+<table class="t">
+  <thead><tr><th style="width:0.55in">ID</th><th>Requirement</th></tr></thead>
+  <tbody>
+    <tr><td colspan="2" class="sub">Functional requirements</td></tr>
+    <tr><td>FR1</td><td>Register patients and record visits: weight, fasting glucose, blood pressure, haemoglobin, conditions, pregnancy, daily activity and foods not eaten.</td></tr>
+    <tr><td>FR2</td><td>Pre-fill the intake form from a lab-slip photo or PDF; the physician confirms every value.</td></tr>
+    <tr><td>FR3</td><td>Produce an assessment: findings, nutrient targets, food and recipe rankings, a weekly meal plan and an exercise prescription.</td></tr>
+    <tr><td>FR4</td><td>Let the physician edit the plan, preview the report wording, and approve or reject.</td></tr>
+    <tr><td>FR5</td><td>Show the approved report to the patient in English or Bangla, on screen or printed.</td></tr>
+    <tr><td>FR6</td><td>Give the patient a daily task list of meals and exercises, with a streak.</td></tr>
+    <tr><td>FR7</td><td>Let the admin approve doctor accounts, assign patients and read the audit log.</td></tr>
+    <tr><td colspan="2" class="sub">Non-functional requirements</td></tr>
+    <tr><td>NFR1</td><td>The three guarantees hold, and automated tests check them on every change.</td></tr>
+    <tr><td>NFR2</td><td>Every clinical threshold cites its source, and every decision is recorded in the audit log.</td></tr>
+    <tr><td>NFR3</td><td>The system runs without any paid AI service.</td></tr>
+    <tr><td>NFR4</td><td>Lab-slip photos are read on the clinic’s server; each patient belongs to one doctor, and other doctors cannot open the record.</td></tr>
+    <tr><td>NFR5</td><td>The whole interface is available in English and Bangla.</td></tr>
+    <tr><td>NFR6</td><td>An assessment is produced in well under one second.</td></tr>
+  </tbody>
+</table>
+
+<h3><span class="num">3.2</span>Data Collection/ Need Assessment</h3>
+<p><b>Need assessment.</b> The background study (Section 1.2) showed a high burden of diet-related disease and very short consultations. The tool therefore has to prepare the plan before the physician opens the patient’s file, so that the physician only needs to check and adjust it. The conditions covered were chosen from the most common diet-related problems in Bangladesh (diabetes, high blood pressure, anaemia, overweight and obesity), situations in which diet advice must change (pregnancy and chronic kidney disease), high cholesterol, and knee osteoarthritis, which mainly affects the choice of exercises.</p>
+<p><b>Data sources.</b> No real patient data was collected in Phase-I. Table 3 lists the data used.</p>
+<div class="tcap">Table 3. Data used in Phase-I</div>
+<table class="t">
+  <thead><tr><th style="width:0.85in">Data</th><th style="width:1.25in">Size</th><th>Source</th><th>Processing</th></tr></thead>
+  <tbody>
+    <tr><td><b>Foods</b></td><td>672 foods; energy and 12 nutrient columns per 100 g</td><td>A compilation of 700 foods: FCTB 2013 (381 rows) [21], IFCT 2017 (294) [22], USDA SR Legacy (23) [23] and the literature (2)</td><td>28 duplicate variety rows left out; 145 wrong source values corrected, each logged with its evidence. The source has no folate values.</td></tr>
+    <tr><td><b>Recipes</b></td><td>250 home dishes; 2,349 ingredient rows using 172 foods; 1,105 cooking steps</td><td>Bangladeshi Recipe Dataset 250 (version 2), which also scores how often each dish is cooked at home, from 1 to 10</td><td>Nutrition per serving calculated from the ingredients with USDA retention factors [25]; matches the source workbook exactly for every recipe that uses no corrected food</td></tr>
+    <tr><td><b>Exercises</b></td><td>408 exercises</td><td>An exercise safety dataset drawn from 88 cited sources, such as NHS pages, AAOS OrthoInfo, the US National Institute on Aging, ACE and the Otago programme</td><td>Each exercise is rated safe, modify or avoid for pregnancy, hypertension, diabetes, anaemia and knee osteoarthritis; every “avoid” becomes a gate rule; energy cost (MET) from the 2024 Compendium of Physical Activities [26]</td></tr>
+    <tr><td><b>Clinical reference values</b></td><td>7 cited reference files</td><td>ADA 2024 for glucose [27], ACC/AHA 2017 for blood pressure [28], WHO 2011 for haemoglobin [29], WHO 2004 Asian BMI cut-offs [30], Institute of Medicine dietary reference intakes [31], WHO 2012 sodium limit [3], ACSM [4]</td><td>Stored as YAML files, each value with its citation; changed only with a new citation</td></tr>
+    <tr><td><b>Household fruit</b></td><td>Fruit list and harvest months</td><td>Fruit items of the Household Income and Expenditure Survey 2016–17 [32]; harvest months from Banglapedia [33]</td><td>A fruit is offered only if households buy it and it is grown in Bangladesh; the meal plan also requires it to be in season</td></tr>
+    <tr><td><b>Synthetic patients</b></td><td>4 demo patients; 168 + 1,120 patient types; 351 lab-slip fields</td><td>Generated for this project</td><td>Used for testing, for model training (168 types for foods and recipes, 1,120 for exercises) and for the OCR benchmark</td></tr>
+  </tbody>
+</table>
+<p><b>Tools and techniques.</b> A conversion script turns each raw source into the cleaned tables and documents every decision it makes; the generated tables are never edited by hand. A validation script then checks data types, value ranges, ID formats and the links between tables (for example, every recipe ingredient must exist in the food table) and writes a validation report. On 18 November 2026 all three datasets passed with 0 errors and 0 warnings. Each released version of a dataset is kept as a dated snapshot.</p>
+
+<h3><span class="num">3.3</span>Analysis Techniques</h3>
+<h4>a) Clinical rules</h4>
+<p>Each lab value is placed in the band its guideline defines. For example, a fasting glucose of 100–125 mg/dL is prediabetes and 126 mg/dL or more is in the diabetes range [27]; blood pressure follows the ACC/AHA 2017 categories [28]; anaemia follows the WHO haemoglobin cut-offs [29]. BMI uses the WHO cut-offs for Asian populations (23.0 for overweight, 27.5 for obesity) [30]. Daily energy need is estimated with the Mifflin–St Jeor equation [34], with extra energy in pregnancy [31], and nutrient targets come from the dietary reference intakes for the patient’s age and sex, with extra weight on the nutrients the findings call for [31].</p>
+
+<h4>b) Contraindication gate</h4>
+<p>Every food, dish and exercise carries tags (such as <span class="mono">high_sodium</span> or “rated avoid in pregnancy”), and every condition lists the tags it excludes (Table 4). The gate runs before any ranking and is <i>hard</i>: no score can bring an excluded item back. Rules for age and sex, for example no exercise rated unsuitable from age 65, pass through the same gate.</p>
+<div class="keep-with-table">
+<div class="tcap">Table 4. What the gate removes for each condition</div>
+<table class="t">
+  <thead><tr><th style="width:1.15in">Condition</th><th>Removed from foods and dishes</th><th>Removed from exercises</th><th style="width:0.6in" class="c">Source</th></tr></thead>
+  <tbody>
+    <tr><td>High blood pressure</td><td>High-sodium items</td><td>Exercises rated “avoid” for hypertension, such as heavy barbell lifts</td><td class="c">[3], [4]</td></tr>
+    <tr><td>Diabetes</td><td>High-sugar items</td><td>None rated “avoid”; cautions are shown with each exercise</td><td class="c">[27]</td></tr>
+    <tr><td>High cholesterol</td><td>Dishes cooked in solid fats: ghee, butter, vanaspati, margarine, coconut or palm oil</td><td>None</td><td class="c">[35]</td></tr>
+    <tr><td>Anaemia</td><td>None</td><td>Vigorous exercises, deferred until treated</td><td class="c">[4]</td></tr>
+    <tr><td>Pregnancy</td><td>Liver, high-mercury fish, alcohol</td><td>Exercises rated “avoid” in pregnancy, and exercises done lying on the back</td><td class="c">[36]</td></tr>
+    <tr><td>Chronic kidney disease</td><td>No blanket exclusion; potassium is no longer emphasised</td><td>None</td><td class="c">[37]</td></tr>
+    <tr><td>Knee osteoarthritis</td><td>None</td><td>High-impact exercises and deep loaded knee bends</td><td class="c">[38]</td></tr>
+  </tbody>
+</table>
+<p class="tnote">The full citation of every rule, including the separate sources for the food rules in pregnancy, is recorded in the project file <span class="mono">data/reference/contraindications.yaml</span>.</p>
+</div>
+
+<h4>c) Ranking and model evaluation</h4>
+<p>After the gate, the remaining items are ranked in one of two ways.</p>
+<ul>
+  <li><b>Formula.</b> A fixed score of how well an item’s nutrients fit the patient’s targets. For recipes it is multiplied by a familiarity factor, 0.25 + 0.75 × (score − 1)/9, where the score (1 to 10) says how commonly the dish is cooked at home; for single foods, by the share of a week’s 21 main meals at which households eat them. So, among dishes that suit the patient, common ones come first, but a dish that does nothing for the patient’s targets is never lifted.</li>
+  <li><b>Trained models.</b> Regression models that predict how suitable an item is for a given patient. Because no real physician decisions exist yet, the training labels are synthetic: they come from a hand-written suitability function based on cited guidance (the formula plus guideline-based adjustments), computed for synthetic patient types. We compared a HistGradientBoostingRegressor, a RandomForestRegressor, an untuned GradientBoostingRegressor, a LinearRegression baseline and the formula. The shipped models are trained with monotonic constraints, so more of a helpful nutrient never lowers a score and more sodium never raises one. If no model file is present, the application falls back to the formula.</li>
+  <li><b>Evaluation.</b> Nested, grouped cross-validation [39]. The patient types are split into five groups. Each group is held out in turn, and the hyperparameter search (three inner folds, eight candidates per model) runs only on the other four, so a held-out patient type never influences the model tested on it. For each held-out patient we compare the model’s ranking with the label’s ranking, using the Spearman rank correlation (1.0 means exactly the same order) and the overlap of the top 10 items (the top 3 for exercises, because the prescription lists two to four exercises per group).</li>
+</ul>
+
+<h4>d) Meal planning</h4>
+<p>The planner fills each day’s courses: breakfast (a staple with an egg or vegetable side), lunch (rice, dal, a fish, meat or egg dish, and a vegetable), dinner (a staple, a main dish and a vegetable) and a fruit snack. Rules keep the week realistic: everyday dishes eaten across the country come first, breakfast changes every morning, and the fruit must be grown locally and be in season. Each day’s cooking salt is then set so that the day’s sodium stays under 2,000 mg [3].</p>
+
+<h4>e) Exercise prescription</h4>
+<p>Aerobic, strength and flexibility exercises, and balance work from age 65, are chosen from the gated list at the patient’s fitness level, each with its FITT-VP dose, a target heart-rate range, an easier version, notes for the patient’s conditions and a demonstration video [4]. A scheduler spreads them over the week and never places strength work on two consecutive days.</p>
+
+<h4>f) Lab-slip reading</h4>
+<p>A photo is read by RapidOCR [40] on the server. A rule-based parser then rebuilds the rows of the result table, skips look-alike results (such as 2-hour glucose, HbA1c and reference ranges), converts glucose from mmol/L to mg/dL (× 18.016), handles photos taken sideways or upside down, and rejects impossible values. If a value cannot be read cleanly, the field is left empty rather than guessed. Lab PDFs are read directly from their text. We measured the reader on 351 fields from synthetic lab slips (five layouts, three fonts and nine kinds of photo damage, such as tilt, shadow, blur and distance).</p>
+
+<h4>g) Testing</h4>
+<p>Automated tests (pytest for the backend, the Node.js test runner for the dashboard) check the guarantees, the guideline thresholds, the datasets, the models and the API. Continuous integration on GitHub Actions runs both suites, the code linter and a production build on every push to the main branch and on every pull request.</p>
+
+<!-- ======================= 4. PROGRESS ======================= -->
+<div class="keep-with-table">
+<h2><span class="num">4.</span>Progress Achieved:</h2>
+<h3><span class="num">4.1</span>Completed Tasks</h3>
+<p>Table 5 lists the milestones completed in Phase-I. Dates come from the project’s Git history and working notes.</p>
+<div class="tcap">Table 5. Milestones completed in Phase-I</div>
+<table class="t" id="t5">
+  <thead><tr><th style="width:0.95in">When</th><th style="width:1.45in">Milestone</th><th>What was done</th></tr></thead>
+  <tbody>
+    <tr><td>Jul–Aug 2026</td><td><b>Requirements and first prototype</b></td><td>Requirement analysis, demonstration datasets (first snapshots dated 25 July 2026) and the first version of the rule engine.</td></tr>
+    <tr><td>Sep 2026</td><td><b>First working system</b></td><td>Rule engine, contraindication gate, FastAPI backend, and the admin, doctor and patient portals with the approval gate (first commit, 24 September 2026).</td></tr>
+    <tr><td>Oct 2026</td><td><b>Engine 0.2 to 0.7</b></td><td>Dish-based weekly meal plans; a daily salt ration under 2,000 mg of sodium; pregnancy energy, age bands, dietary restrictions and a kidney caution; database migrations; a dashboard redesign; continuous integration (committed 10 October 2026).</td></tr>
+    <tr><td>Oct 2026</td><td><b>Real datasets</b></td><td>The 700-food compilation and the 250-recipe dataset were integrated on 8 October, with every correction logged; on 23 October the 408-exercise safety dataset replaced the demonstration exercise data.</td></tr>
+    <tr><td>Oct–Nov 2026</td><td><b>Engine 0.8 to 0.13</b></td><td>Trained food and recipe recommenders (0.8.0); high cholesterol (0.10.0); foods a patient does not eat (0.11.0); the exercise dataset and a third model (0.12.0); food ranking by meals per week, and eat and avoid lists for each condition (0.13.0).</td></tr>
+    <tr><td>Nov 2026</td><td><b>Local lab-slip reader</b></td><td>RapidOCR with the rule-based parser; photos at any angle; PDF reports; benchmark on synthetic slips.</td></tr>
+    <tr><td>Nov 2026</td><td><b>Patient features</b></td><td>Daily checklist with a streak; the whole interface switchable to Bangla; each patient belongs to one doctor (committed 11 November 2026).</td></tr>
+    <tr><td>15–16 Nov 2026</td><td><b>Literature review</b></td><td>Six topic notes and a written synthesis; every paper was checked against its source page.</td></tr>
+    <tr><td>17 Nov 2026</td><td><b>Review fixes and deployment set-up</b></td><td>Report wording moved before approval; nested cross-validation; configuration for a cloud deployment on Vercel with a PostgreSQL database.</td></tr>
+    <tr><td>18 Nov 2026</td><td><b>Engine 0.14.0</b></td><td>A realistic household week: everyday dishes first, a different breakfast each morning, and only local fruit in season.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3><span class="num">4.2</span>Results Obtained</h3>
+<p><b>1. A working prototype.</b> The complete workflow runs from intake to approved report (screenshots in Appendix A). A doctor registers a patient and enters or photographs the lab values; the system prepares the plan in about 0.15 seconds (0.08 seconds when the formula is used instead of the models); the doctor reviews and approves it; and the patient can then open the report, meals, recipes, exercise plan and daily checklist in English or Bangla. The project has also been configured for a cloud deployment on Vercel with a PostgreSQL database, using synthetic demonstration data only; testing of the online version was still in progress at the time of writing.</p>
+<p><b>2. Example output for a synthetic patient.</b> For the demonstration patient “Fatema Begum” (synthetic; pregnant; haemoglobin 9.8 g/dL), the engine found moderate anaemia by the pregnancy cut-off, removed liver, high-mercury fish and alcohol from her foods and the exercises unsuitable in pregnancy or with anaemia, and planned a week whose daily sodium ranged from 1,965 mg to 1,997 mg, all under the 2,000 mg limit. Because no pregnancy trimester had been recorded, the review screen asked the physician to check this before approving (Figure A1).</p>
+<p><b>3. Datasets.</b> All three datasets passed validation with 0 errors and 0 warnings: 672 foods, 250 recipes and 408 exercises. The 145 corrected source values are logged one by one, and the recipe nutrition calculation reproduces the source workbook exactly for every recipe that uses no corrected food.</p>
+<p><b>4. Guarantees and guideline thresholds.</b> All 369 backend tests (in 29 files) and all 20 dashboard tests passed on 19 November 2026. Table 6 lists the most important ones.</p>
+<div class="tcap">Table 6. Key automated tests (all passed on 19 November 2026)</div>
+<table class="t t6">
+  <thead><tr><th style="width:2.0in">Test file</th><th>What it checks</th><th class="c" style="width:0.5in">Tests</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">test_llm_isolation.py</td><td>Engine code never imports LLM code (guarantee 1)</td><td class="c">3</td></tr>
+    <tr><td class="mono">test_contraindication.py</td><td>Gated items never reach a recommendation (guarantee 2)</td><td class="c">12</td></tr>
+    <tr><td class="mono">test_api_gate.py</td><td>No report (HTTP 403) before approval (guarantee 3)</td><td class="c">6</td></tr>
+    <tr><td class="mono">test_report_wording.py</td><td>Report text is exactly the approved wording; no LLM in the report route (guarantee 3)</td><td class="c">26</td></tr>
+    <tr><td class="mono">test_risk_scoring.py</td><td>Thresholds match the cited guidelines (validation table)</td><td class="c">33</td></tr>
+    <tr><td class="mono">test_recipe_nutrients.py</td><td>Recipe nutrition matches the source workbook</td><td class="c">13</td></tr>
+    <tr><td class="mono">test_trained_models.py<br>test_trained_exercise_model.py</td><td>Trained models respect the gate and their monotonic constraints</td><td class="c">11 + 9</td></tr>
+    <tr><td class="mono">test_nested_cv.py</td><td>Held-out patient types never reach the tuning step</td><td class="c">4</td></tr>
+  </tbody>
+</table>
+
+<div class="keep-with-table">
+<p><b>5. Recommender models.</b> Table 7 compares the models on synthetic patient types that were kept out of training and tuning.</p>
+<div class="tcap">Table 7. Agreement with the synthetic label on held-out patient types</div>
+<table class="t">
+  <thead><tr><th>Model</th><th class="c">Foods</th><th class="c">Recipes</th><th class="c">Exercises</th></tr></thead>
+  <tbody>
+    <tr><td><b>HistGradientBoosting (shipped)</b></td><td class="c best">0.999 (0.98)</td><td class="c best">0.998 (0.95)</td><td class="c best">0.986 (0.99)</td></tr>
+    <tr><td>RandomForest</td><td class="c">0.979 (0.96)</td><td class="c">0.974 (0.86)</td><td class="c">0.891 (0.87)</td></tr>
+    <tr><td>GradientBoosting (untuned)</td><td class="c">0.969 (0.94)</td><td class="c">0.985 (0.88)</td><td class="c">0.932 (0.93)</td></tr>
+    <tr><td>Deterministic formula</td><td class="c">0.844 (0.75)</td><td class="c">0.794 (0.70)</td><td class="c">0.768 (0.54)</td></tr>
+    <tr><td>LinearRegression</td><td class="c">0.442 (0.58)</td><td class="c">0.471 (0.29)</td><td class="c">0.857 (0.83)</td></tr>
+  </tbody>
+</table>
+<p class="tnote">Values are the Spearman rank correlation with the synthetic label, averaged over held-out patient types; in brackets, the share of the label’s top 10 items that the model also places in its top 10 (top 3 for exercises). Foods and recipes were evaluated on 168 patient types and exercises on 1,120. Source: <span class="mono">thesis/results/*_recommender_comparison.csv</span>.</p>
+</div>
+<p>The shipped HistGradientBoosting models followed the label most closely for all three item types, well ahead of the formula. Repeating the evaluation the earlier, non-nested way gave almost the same figures (foods 0.9987 both ways; recipes 0.9981 both ways; exercises 0.9865 nested and 0.9836 the earlier way), so the earlier evaluation had not overstated the results at this precision.</p>
+<div class="callout">
+  <p><b>What these numbers mean.</b> The labels are synthetic. The models learn a hand-written suitability function built from cited guidance, so these figures show how faithfully the models reproduce that function for patient types they have not seen. They do not show that the rankings are good for real patients, or that physicians would agree with them; that is what the Phase-II study will test.</p>
+</div>
+<p><b>6. Lab-slip reading.</b> On the 351 fields from synthetic slips, 73.8% were read correctly before the orientation and “never guess” rules were added, and 99.7% after. The one field still missed was left empty, not filled with a wrong value. Reading takes about 1.5 seconds per photo on an ordinary CPU. These slips were made up for testing: the reader has not yet been tested on real phone photos, on Bangla text or on handwriting.</p>
+
+<!-- ======================= 5. CHALLENGES ======================= -->
+<div class="keep-with-table">
+<h2><span class="num">5.</span>Challenges Faced:</h2>
+<p>Table 8 lists the main challenges of Phase-I and how we dealt with them.</p>
+<div class="tcap">Table 8. Challenges and strategies</div>
+<table class="t">
+  <thead><tr><th class="c" style="width:0.45in">S.No.</th><th style="width:2.75in">Issues and Challenges</th><th>Strategies or Plans</th></tr></thead>
+  <tbody>
+    <tr><td class="c">1</td><td>No real patient data or physician decisions to learn from.</td><td>Trained the models on synthetic patient types with labels from a guideline-based function, constrained them to behave sensibly, and kept the formula as a fallback. Physicians’ edits will provide real labels in Phase-II.</td></tr>
+    <tr><td class="c">2</td><td>Errors in the source food tables, for example Indian vitamin A values stored as β-carotene, gaps filled from the wrong food, and placeholder mineral values.</td><td>The conversion script fixes only demonstrable errors and logs every changed cell (145 cells) with its evidence; a validation script runs after every change; generated tables are never edited by hand.</td></tr>
+    <tr><td class="c">3</td><td>LLM text could reach a patient unchecked: an internal code review on 16 November 2026 found that the report was being phrased after approval, so a patient could read wording the physician had never seen.</td><td>The wording is now written before approval, shown to the physician, approved by its fingerprint and stored with the approval; 26 tests hold the report to that text.</td></tr>
+    <tr><td class="c">4</td><td>Possibly optimistic model evaluation: the hyperparameter search had used the same patient types as the evaluation.</td><td>Switched to nested cross-validation (Section 3.3); the earlier figures turned out not to be inflated at three decimal places.</td></tr>
+    <tr><td class="c">5</td><td>Choosing an OCR engine: PaddleOCR had no build for Python 3.14, Tesseract needs a separate installation and did worse on phone photos, and other engines require PyTorch.</td><td>Chose RapidOCR (PaddleOCR’s models on ONNX Runtime) and added rules for tilted and upside-down photos, unit conversion and look-alike results; a field is left empty rather than guessed.</td></tr>
+    <tr><td class="c">6</td><td>Unrealistic meal plans found in review: the same breakfast every day, a regional dish at dinner, and lychee in a November plan.</td><td>Engine 0.14.0: everyday dishes eaten nationwide come first, breakfast changes every morning, and only fruit that households buy, grown locally and in season, is planned.</td></tr>
+    <tr><td class="c">7</td><td>Cloud size limit: with the OCR libraries the cloud function measured 549 MB, over Vercel’s 500 MB limit.</td><td>The online version leaves the local reader out (lab PDFs are still read; photos are read by Claude when configured, or typed in), while a clinic installation keeps the full reader.</td></tr>
+    <tr><td class="c">8</td><td>Missing nutrients: the food table has no saturated fat or cholesterol values.</td><td>The high-cholesterol plan removes dishes cooked in solid fats and favours fibre, and the review screen tells the physician that these nutrients are not counted.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ======================= 6. NEXT STEPS ======================= -->
+<div class="keep-with-table">
+<h2><span class="num">6.</span>Next Steps:</h2>
+<p>Table 9 lists the tasks planned for Phase-II.</p>
+<div class="tcap">Table 9. Planned tasks for Phase-II</div>
+<table class="t">
+  <thead><tr><th class="c" style="width:0.45in">S.No.</th><th>Next Task</th><th class="c" style="width:1.45in">Estimate completion time (MM-YY)</th></tr></thead>
+  <tbody>
+    <tr><td class="c">1</td><td>Finish testing the online deployment on Vercel, with synthetic demonstration data only.</td><td class="c">12-26</td></tr>
+    <tr><td class="c">2</td><td>Check every generated plan against fixed targets (sodium under 2,000 mg, energy against the target, variety across the week), and add ranking measures that focus on the top of each list (nDCG@10) plus a comparison with an unconstrained model.</td><td class="c">12-26</td></tr>
+    <tr><td class="c">3</td><td>Obtain ethics approval and prepare anonymised case vignettes for an expert rating study.</td><td class="c">01-27</td></tr>
+    <tr><td class="c">4</td><td>Collect 50 to 100 real lab-slip photos with consent and measure the OCR reader on them.</td><td class="c">02-27</td></tr>
+    <tr><td class="c">5</td><td>Have a clinician review the Bangla interface and report wording; add Bangla names for the exercises.</td><td class="c">02-27</td></tr>
+    <tr><td class="c">6</td><td>Run a blinded study in which Bangladeshi physicians and dietitians rate top-10 lists from the model, the label function, the formula and a dietitian without knowing which is which, and measure their agreement.</td><td class="c">03-27</td></tr>
+    <tr><td class="c">7</td><td>Use physicians’ edits as training labels where available, write the research paper, and complete the final report and defence.</td><td class="c">04-27</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ======================= 7. TIMELINE ======================= -->
+<div class="keep-with-table">
+<h2><span class="num">7.</span>Updated Timeline:</h2>
+<p>Figure 3 shows the timeline from July 2026 to April 2027; each month is split into two halves. Blue cells are the estimated (planned) work periods and green cells the actual ones. Tasks 10 to 13 belong to Phase-II and have no actual period yet.</p>
+<figure>
+<table class="gantt">
+  <colgroup><col class="taskcol"><col span="20"></colgroup>
+  <thead>
+    <tr><th rowspan="2">Tasks</th><th colspan="12">2026</th><th colspan="8">2027</th></tr>
+    <tr><th colspan="2">Jul</th><th colspan="2">Aug</th><th colspan="2">Sep</th><th colspan="2">Oct</th><th colspan="2">Nov</th><th colspan="2">Dec</th><th colspan="2">Jan</th><th colspan="2">Feb</th><th colspan="2">Mar</th><th colspan="2">Apr</th></tr>
+  </thead>
+  <tbody id="gantt-body"></tbody>
+</table>
+<table class="legend-g">
+  <tr><td>Estimated Work Period</td><td class="sw" style="background:var(--est)"></td></tr>
+  <tr><td>Actual Work Period</td><td class="sw" style="background:var(--act)"></td></tr>
+</table>
+<figcaption><b>Figure 3.</b> Updated project timeline (Phase-I: tasks 1–9; Phase-II: tasks 10–13).</figcaption>
+</figure>
+</div>
+<p><b>Adjustments.</b> Four changes to the original plan are visible in the chart:</p>
+<ul>
+  <li>The structured literature search was carried out on 15–16 November to prepare the research paper.</li>
+  <li>The local lab-slip reader was added in early November, so that reading a lab photo no longer needs an outside AI service.</li>
+  <li>Two findings of the November code review added work: report wording before approval, and nested cross-validation (both finished on 17 November).</li>
+  <li>Engine 0.14.0 was added on 18 November after a review of the generated meal plans.</li>
+</ul>
+
+<!-- ======================= 8. RESOURCES ======================= -->
+<h2><span class="num">8.</span>Resources Utilized:</h2>
+<ul>
+  <li><b>Hardware:</b> a personal computer with 16 logical CPU cores, used for development and model training (retraining all three models with nested cross-validation takes about 110 minutes), and a phone-sized browser view for testing the patient pages.</li>
+  <li><b>Software:</b> the open-source packages, languages and development tools listed under “Software packages, tools, and programming languages” on page 2.</li>
+  <li><b>Data:</b> FCTB 2013, IFCT 2017, USDA SR Legacy, the Bangladeshi Recipe Dataset 250, the exercise safety dataset (88 sources), the 2024 Compendium of Physical Activities, HIES 2016–17 and Banglapedia (Table 3).</li>
+  <li><b>Clinical guidelines:</b> ADA 2024, ACC/AHA 2017, WHO 2011, WHO 2004, the Institute of Medicine dietary reference intakes, WHO 2012, ACSM, AHA 2021, ACOG Committee Opinion 804, KDOQI 2020 and OARSI 2019.</li>
+  <li><b>Online services:</b> GitHub (code hosting and continuous integration), Vercel (web hosting) and Neon (PostgreSQL database); the Anthropic Claude API is optional and not needed to run the system.</li>
+  <li><b>Literature databases:</b> PubMed, Europe PMC, Crossref, OpenAlex, arXiv and publisher websites.</li>
+</ul>
+
+<!-- ======================= 9. PM & FINANCE ======================= -->
+<h2><span class="num">9.</span>Project Management and Financial Analysis:</h2>
+<p><b>Project management.</b> The project was managed as a series of small, tested releases.</p>
+<ul>
+  <li><b>Versioned increments.</b> Each change to the engine’s behaviour raises the engine version (0.1 to 0.14.0) and updates the README, which describes how the system works.</li>
+  <li><b>Version control.</b> All code and data scripts are kept in Git on GitHub; each milestone is a commit, and larger changes are developed on separate branches.</li>
+  <li><b>Quality gates.</b> 369 backend and 20 dashboard tests; continuous integration runs them, the linter and a production build on every push and pull request.</li>
+  <li><b>Risk control.</b> The highest risks (an unsuitable recommendation, an unapproved report, an LLM error reaching a patient) are handled by the three guarantees and their tests, and the append-only audit log records every decision.</li>
+  <li><b>Data management.</b> Raw sources are kept unchanged; cleaned tables are regenerated by script, validated and saved as dated snapshots; every correction is logged.</li>
+  <li><b>Review cycles.</b> After each version the generated plans and the code were reviewed, and the findings became the next version’s tasks (for example, engine 0.14.0 and the report-wording fix).</li>
+</ul>
+<p><b>Cost of running the system.</b> All software used is open source. The prototype needs no paid service: AI wording and AI photo reading are optional, and the hosting services used (Vercel and Neon) offer free plans for small projects. Running the system in a clinic on an existing computer therefore has no licence cost.</p>
+<div class="keep-with-table">
+<p><b>Estimated budget for Phase-II.</b> Table 10 gives a planning estimate for the remaining work; the amounts will be confirmed with the supervisor.</p>
+<div class="tcap">Table 10. Estimated Phase-II budget (planning estimate)</div>
+<table class="t">
+  <thead><tr><th>Item</th><th>Purpose</th><th class="r" style="width:1.1in">Estimate (BDT)</th></tr></thead>
+  <tbody>
+    <tr><td>Honorarium for expert reviewers</td><td>6 physicians or dietitians × 2,000 BDT for the rating study</td><td class="r">12,000</td></tr>
+    <tr><td>Travel</td><td>Meetings with clinicians and collection of lab-slip photos</td><td class="r">2,000</td></tr>
+    <tr><td>Printing</td><td>Study materials, consent forms and copies of the final report</td><td class="r">1,500</td></tr>
+    <tr><td>Domain name</td><td>A named address for the demonstration site (one year)</td><td class="r">1,500</td></tr>
+    <tr><td>Paid hosting</td><td>Only if the free limits are exceeded during the study</td><td class="r">2,500</td></tr>
+    <tr><td>Optional AI service</td><td>Testing AI-worded Bangla reports</td><td class="r">1,000</td></tr>
+    <tr><td>Contingency</td><td>10% of the items above</td><td class="r">2,050</td></tr>
+    <tr><td colspan="2"><b>Total</b></td><td class="r"><b>22,550</b></td></tr>
+  </tbody>
+</table>
+</div>
+<p>The expected economic benefit of the system is a shorter physician time per patient plan than writing one by hand. This has not been measured yet; Phase-II will record how long a review takes.</p>
+
+<!-- ======================= 10. FUTURE ======================= -->
+<h2><span class="num">10.</span>Future Considerations:</h2>
+<ul>
+  <li><b>Ethics and privacy.</b> Before any real patient data is used, the study needs ethics approval and informed consent, and the data must be stored securely. The local OCR reader keeps lab photos on the clinic’s server; the optional Claude reader sends the image to an outside company, so it needs a clear consent policy or should stay switched off for real patients.</li>
+  <li><b>The physician’s role.</b> The system recommends; the physician decides. Approval is a workflow step, not proof that the engine is correct. Reviewers may approve drafts without enough checking (automation bias [17]); the review screen lists what to check first, and Phase-II will measure review time and how often physicians edit plans.</li>
+  <li><b>Regulation.</b> International guidance on AI in health care, such as WHO’s [18], will serve as a reference standard. It does not govern Bangladesh directly, and the system must not be presented as a medical device.</li>
+  <li><b>Access.</b> In Bangladesh, 25% of women own a smartphone, against 40% of men [41]. The printable report and the clinic-based workflow help, but some patients will remain hard to reach.</li>
+  <li><b>Known data gaps.</b> There are no saturated fat or cholesterol values and no food prices, so affordability is not considered; exercise injury ratings are stored but not yet used; exercises have no Bangla names; and the Bangla wording has not been reviewed by a clinician.</li>
+  <li><b>Exercise screening.</b> The system does not yet run a pre-exercise screening questionnaire; it relies on the physician to clear a patient for exercise.</li>
+  <li><b>Generalisation.</b> The models learned a synthetic function. Real physicians may rank items differently, and results measured offline may not hold in practice.</li>
+</ul>
+
+<!-- ======================= 11. CONCLUSION ======================= -->
+<h2><span class="num">11.</span>Conclusion:</h2>
+<p>In Phase-I we built a working prototype of a physician-supervised diet and exercise recommendation system for Bangladeshi patients. It combines cleaned datasets of 672 foods, 250 home recipes and 408 exercises; a rule engine whose thresholds come from cited guidelines; a hard contraindication gate that runs before any ranking; trained models that only reorder what the gate allows; a realistic weekly meal plan that keeps sodium under 2,000 mg a day; an ACSM-based exercise prescription; a local lab-slip reader; and a web application in English and Bangla in which no report reaches a patient before the physician approves its exact wording. All 389 automated tests pass, including the tests of the three guarantees.</p>
+<p>The main limitation is evidence. No real patients have used the system, and the model labels and lab slips are synthetic, so the results show that the system works as designed, not how good its plans are for real patients. Phase-II will address this with a blinded rating study by Bangladeshi physicians and dietitians, a test on real lab-slip photos, a clinician review of the Bangla wording, and a research paper.</p>
+
+<!-- ======================= REFERENCES ======================= -->
+<h2>References</h2>
+<ol class="refs">
+  <li><span class="rn">[1]</span><span>World Health Organization, “Medical doctors (per 10 000 population),” Global Health Observatory, indicator HWF_0001, data for Bangladesh. [Online]. Available: https://ghoapi.azureedge.net/api/HWF_0001</span></li>
+  <li><span class="rn">[2]</span><span>G. Irving, A. L. Neves, H. Dambha-Miller, A. Oishi, H. Tagashira, A. Verho, and J. Holden, “International variations in primary care physician consultation time: A systematic review of 67 countries,” <i>BMJ Open</i>, vol. 7, no. 10, Art. no. e017902, 2017, doi: 10.1136/bmjopen-2017-017902.</span></li>
+  <li><span class="rn">[3]</span><span>World Health Organization, <i>Guideline: Sodium Intake for Adults and Children</i>. Geneva, Switzerland: WHO, 2012.</span></li>
+  <li><span class="rn">[4]</span><span>American College of Sports Medicine, <i>ACSM’s Guidelines for Exercise Testing and Prescription</i>, 11th ed. Philadelphia, PA, USA: Lippincott Williams &amp; Wilkins, 2021.</span></li>
+  <li><span class="rn">[5]</span><span>International Diabetes Federation, “IDF Diabetes Atlas, 11th edition: South-East Asia factsheet,” 2025. [Online]. Available: https://international-diabetes-federation.s3.eu-west-1.amazonaws.com/media/uploads/sites/3/2025/08/IDF_Atlas_11_2025_SEA_Factsheet.pdf</span></li>
+  <li><span class="rn">[6]</span><span>National Institute of Population Research and Training (NIPORT) and ICF, <i>Bangladesh Demographic and Health Survey 2022: Final Report</i>. Dhaka, Bangladesh, and Rockville, MD, USA: NIPORT and ICF, 2024. [Online]. Available: https://www.dhsprogram.com/pubs/pdf/FR386/FR386.pdf</span></li>
+  <li><span class="rn">[7]</span><span>World Health Organization and NIPSOM, “2018 STEPS fact sheet: Bangladesh,” 2018. [Online]. Available: https://cdn.who.int/media/docs/default-source/searo/bangladesh/publications/2018-steps-fact-sheet-bangladesh.pdf</span></li>
+  <li><span class="rn">[8]</span><span>E. Fottrell <i>et al.</i>, “Community groups or mobile phone messaging to prevent and control type 2 diabetes and intermediate hyperglycaemia in Bangladesh (DMagic): A cluster-randomised controlled trial,” <i>Lancet Diabetes Endocrinol.</i>, vol. 7, no. 3, pp. 200–212, 2019, doi: 10.1016/S2213-8587(19)30001-4.</span></li>
+  <li><span class="rn">[9]</span><span>Y. Jahan <i>et al.</i>, “Awareness development and usage of mobile health technology among individuals with hypertension in a rural community of Bangladesh: Randomized controlled trial,” <i>J. Med. Internet Res.</i>, vol. 22, no. 12, Art. no. e19137, 2020, doi: 10.2196/19137.</span></li>
+  <li><span class="rn">[10]</span><span>X. Dong <i>et al.</i>, “Diet-related health recommender systems for patients with chronic health conditions: Scoping review,” <i>J. Med. Internet Res.</i>, vol. 28, Art. no. e77726, 2026, doi: 10.2196/77726.</span></li>
+  <li><span class="rn">[11]</span><span>G. Agapito <i>et al.</i>, “DIETOS: A dietary recommender system for chronic diseases monitoring and management,” <i>Comput. Methods Programs Biomed.</i>, vol. 153, pp. 93–104, 2018, doi: 10.1016/j.cmpb.2017.10.014.</span></li>
+  <li><span class="rn">[12]</span><span>K. Stefanidis <i>et al.</i>, “PROTEIN AI Advisor: A knowledge-based recommendation framework using expert-validated meals for healthy diets,” <i>Nutrients</i>, vol. 14, no. 20, Art. no. 4435, 2022, doi: 10.3390/nu14204435.</span></li>
+  <li><span class="rn">[13]</span><span>R. Yera Toledo, A. A. Alzahrani, and L. Martínez, “A food recommender system considering nutritional information and user preferences,” <i>IEEE Access</i>, vol. 7, pp. 96695–96711, 2019, doi: 10.1109/ACCESS.2019.2929413.</span></li>
+  <li><span class="rn">[14]</span><span>P. Hager <i>et al.</i>, “Evaluation and mitigation of the limitations of large language models in clinical decision-making,” <i>Nat. Med.</i>, vol. 30, no. 9, pp. 2613–2622, 2024, doi: 10.1038/s41591-024-03097-1.</span></li>
+  <li><span class="rn">[15]</span><span>V. Ponzo <i>et al.</i>, “Is ChatGPT an effective tool for providing dietary advice?,” <i>Nutrients</i>, vol. 16, no. 4, Art. no. 469, 2024, doi: 10.3390/nu16040469.</span></li>
+  <li><span class="rn">[16]</span><span>J. Zaretsky <i>et al.</i>, “Generative artificial intelligence to transform inpatient discharge summaries to patient-friendly language and format,” <i>JAMA Netw. Open</i>, vol. 7, no. 3, Art. no. e240357, 2024, doi: 10.1001/jamanetworkopen.2024.0357.</span></li>
+  <li><span class="rn">[17]</span><span>S. Chen <i>et al.</i>, “The effect of using a large language model to respond to patient messages,” <i>Lancet Digit. Health</i>, vol. 6, no. 6, pp. e379–e381, 2024, doi: 10.1016/S2589-7500(24)00060-8.</span></li>
+  <li><span class="rn">[18]</span><span>World Health Organization, <i>Ethics and Governance of Artificial Intelligence for Health: WHO Guidance</i>. Geneva, Switzerland: WHO, 2021, ISBN 978-92-4-002920-0.</span></li>
+  <li><span class="rn">[19]</span><span>D. Hansen <i>et al.</i>, “The European Association of Preventive Cardiology Exercise Prescription in Everyday Practice and Rehabilitative Training (EXPERT) tool: A digital training and decision support system for optimized exercise prescription in cardiovascular disease. Concept, definitions and construction methodology,” <i>Eur. J. Prev. Cardiol.</i>, vol. 24, no. 10, pp. 1017–1031, 2017, doi: 10.1177/2047487317702042.</span></li>
+  <li><span class="rn">[20]</span><span>M.-W. Ma <i>et al.</i>, “Extracting laboratory test information from paper-based reports,” <i>BMC Med. Inform. Decis. Mak.</i>, vol. 23, no. 1, Art. no. 251, 2023, doi: 10.1186/s12911-023-02346-6.</span></li>
+  <li><span class="rn">[21]</span><span>N. Shaheen <i>et al.</i>, <i>Food Composition Table for Bangladesh</i>. Dhaka, Bangladesh: Institute of Nutrition and Food Science, University of Dhaka, 2013, ISBN 978-984-33-7522-3.</span></li>
+  <li><span class="rn">[22]</span><span>T. Longvah, R. Ananthan, K. Bhaskarachary, and K. Venkaiah, <i>Indian Food Composition Tables 2017</i>. Hyderabad, India: National Institute of Nutrition (ICMR), 2017.</span></li>
+  <li><span class="rn">[23]</span><span>U.S. Department of Agriculture, Agricultural Research Service, “FoodData Central: SR Legacy.” [Online]. Available: https://fdc.nal.usda.gov/</span></li>
+  <li><span class="rn">[24]</span><span>S. R. Suma, K. M. A. Hasan, and A. A. Shafi, “FoodNetBD: A bilingual, disease-annotated nutritional dataset for Bangladesh,” Mendeley Data, 2026, doi: 10.17632/23f7yxnvy7.</span></li>
+  <li><span class="rn">[25]</span><span>USDA Agricultural Research Service, Nutrient Data Laboratory, <i>USDA Table of Nutrient Retention Factors, Release 6</i>. Beltsville, MD, USA, 2007, doi: 10.15482/USDA.ADC/1409034.</span></li>
+  <li><span class="rn">[26]</span><span>S. D. Herrmann <i>et al.</i>, “2024 Adult Compendium of Physical Activities: A third update of the energy costs of human activities,” <i>J. Sport Health Sci.</i>, vol. 13, no. 1, pp. 6–12, 2024.</span></li>
+  <li><span class="rn">[27]</span><span>American Diabetes Association, “Standards of Care in Diabetes—2024,” <i>Diabetes Care</i>, vol. 47, suppl. 1, 2024.</span></li>
+  <li><span class="rn">[28]</span><span>P. K. Whelton <i>et al.</i>, “2017 ACC/AHA guideline for the prevention, detection, evaluation, and management of high blood pressure in adults,” <i>Hypertension</i>, vol. 71, no. 6, pp. e13–e115, 2018.</span></li>
+  <li><span class="rn">[29]</span><span>World Health Organization, “Haemoglobin concentrations for the diagnosis of anaemia and assessment of severity,” WHO/NMH/NHD/MNM/11.1, Geneva, Switzerland, 2011.</span></li>
+  <li><span class="rn">[30]</span><span>WHO Expert Consultation, “Appropriate body-mass index for Asian populations and its implications for policy and intervention strategies,” <i>Lancet</i>, vol. 363, no. 9403, pp. 157–163, 2004, doi: 10.1016/S0140-6736(03)15268-3.</span></li>
+  <li><span class="rn">[31]</span><span>Institute of Medicine, <i>Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids</i>. Washington, DC, USA: National Academies Press, 2005.</span></li>
+  <li><span class="rn">[32]</span><span>Bangladesh Bureau of Statistics, <i>Household Income and Expenditure Survey 2016–17</i>, household questionnaire, section 9A. [Online]. Available: https://catalog.ihsn.org/catalog/7399</span></li>
+  <li><span class="rn">[33]</span><span>Asiatic Society of Bangladesh, “Fruit,” in <i>Banglapedia: National Encyclopedia of Bangladesh</i>. [Online]. Available: https://en.banglapedia.org/index.php/Fruit</span></li>
+  <li><span class="rn">[34]</span><span>M. D. Mifflin <i>et al.</i>, “A new predictive equation for resting energy expenditure in healthy individuals,” <i>Am. J. Clin. Nutr.</i>, vol. 51, no. 2, pp. 241–247, 1990, doi: 10.1093/ajcn/51.2.241.</span></li>
+  <li><span class="rn">[35]</span><span>A. H. Lichtenstein <i>et al.</i>, “2021 dietary guidance to improve cardiovascular health: A scientific statement from the American Heart Association,” <i>Circulation</i>, vol. 144, no. 23, pp. e472–e487, 2021, doi: 10.1161/CIR.0000000000001031.</span></li>
+  <li><span class="rn">[36]</span><span>American College of Obstetricians and Gynecologists, “Physical activity and exercise during pregnancy and the postpartum period: ACOG Committee Opinion No. 804,” <i>Obstet. Gynecol.</i>, vol. 135, no. 4, pp. e178–e188, 2020, doi: 10.1097/AOG.0000000000003772.</span></li>
+  <li><span class="rn">[37]</span><span>T. A. Ikizler <i>et al.</i>, “KDOQI clinical practice guideline for nutrition in CKD: 2020 update,” <i>Am. J. Kidney Dis.</i>, vol. 76, no. 3, suppl. 1, pp. S1–S107, 2020, doi: 10.1053/j.ajkd.2020.05.006.</span></li>
+  <li><span class="rn">[38]</span><span>R. R. Bannuru <i>et al.</i>, “OARSI guidelines for the non-surgical management of knee, hip, and polyarticular osteoarthritis,” <i>Osteoarthritis Cartilage</i>, vol. 27, no. 11, pp. 1578–1589, 2019, doi: 10.1016/j.joca.2019.06.011.</span></li>
+  <li><span class="rn">[39]</span><span>S. Varma and R. Simon, “Bias in error estimation when using cross-validation for model selection,” <i>BMC Bioinformatics</i>, vol. 7, Art. no. 91, 2006, doi: 10.1186/1471-2105-7-91.</span></li>
+  <li><span class="rn">[40]</span><span>RapidAI, “RapidOCR,” GitHub repository. [Online]. Available: https://github.com/RapidAI/RapidOCR</span></li>
+  <li><span class="rn">[41]</span><span>GSMA, “The Mobile Gender Gap Report 2025,” 2025. [Online]. Available: https://www.gsma.com/wp-content/uploads/2025/12/The-Mobile-Gender-Gap-Report-2025.pdf</span></li>
+</ol>
+
+<!-- ======================= APPENDIX ======================= -->
+<h2 class="page-break">Appendix</h2>
+<h3>A. Screenshots of the prototype</h3>
+<p>All patients shown are synthetic demonstration patients; no real patient data was used. The screenshots were taken from the running application (engine 0.14.0) on 19 November 2026.</p>
+<figure>
+  <img class="shot" src="assets/fig_review.png" style="width:5.15in" alt="Physician review page">
+  <figcaption><b>Figure A1.</b> The physician’s review page for a synthetic pregnant patient: the findings with their guideline bands, a “check before approving” warning, the safety exclusions applied, one day of the meal plan, and (bottom) the bar where the physician previews the report before approving or rejecting.</figcaption>
+</figure>
+<figure>
+  <img class="shot" src="assets/fig_report.png" style="width:5.3in" alt="Approved patient report">
+  <figcaption><b>Figure A2.</b> The approved report as the patient sees it: the approving physician and date, the physician’s note, the findings, and why this plan was chosen.</figcaption>
+</figure>
+<figure>
+  <img class="shot" src="assets/fig_exercise.png" style="width:5.6in" alt="Patient exercise page">
+  <figcaption><b>Figure A3.</b> The patient’s exercise page: weekly minutes of brisk activity, the target heart-rate range, and the chosen exercises with their condition notes and demonstration videos.</figcaption>
+</figure>
+<div class="shots-row keep">
+  <figure style="flex:1">
+    <img class="shot" src="assets/fig_queue.png" style="width:3.95in" alt="Review queue">
+    <figcaption><b>Figure A4.</b> The physician’s review queue: plans waiting for a decision, highest risk first.</figcaption>
+  </figure>
+  <figure>
+    <img class="shot" src="assets/fig_today_bn.png" style="width:1.95in" alt="Daily checklist in Bangla">
+    <figcaption style="width:1.95in"><b>Figure A5.</b> The patient’s daily checklist on a phone, in Bangla.</figcaption>
+  </figure>
+</div>
+
+<h3>B. Where the numbers in this report come from</h3>
+<table class="t">
+  <thead><tr><th style="width:2.3in">Figure or result</th><th>Source in the project repository</th></tr></thead>
+  <tbody>
+    <tr><td>Dataset sizes and validation status</td><td><span class="mono">data/food</span>, <span class="mono">data/recipe</span>, <span class="mono">data/lifestyle</span>: <span class="mono">schema.md</span> and <span class="mono">validation_report.md</span>; corrections in <span class="mono">data/food/corrections_log.csv</span></td></tr>
+    <tr><td>Clinical thresholds and gate rules</td><td><span class="mono">data/reference/*.yaml</span>; validation table <span class="mono">tests/test_risk_scoring.py</span></td></tr>
+    <tr><td>Model comparison (Table 7)</td><td><span class="mono">thesis/results/*_recommender_comparison.csv</span> and <span class="mono">*_recommender_nested_cv.csv</span>; <span class="mono">data/models/*_metrics.json</span></td></tr>
+    <tr><td>Test counts (Table 6)</td><td>Run of <span class="mono">pytest</span> (369 passed) and <span class="mono">npm test</span> in <span class="mono">dashboard/</span> (20 passed) on 19 November 2026</td></tr>
+    <tr><td>OCR benchmark, speed figures</td><td>Project README, sections “Lab-slip reading” and “Food and recipe recommendation models”</td></tr>
+    <tr><td>Example output (Section 4.2) and Figures A1–A5</td><td>The four synthetic demonstration patients from <span class="mono">scripts/seed_db.py</span>, run through engine 0.14.0</td></tr>
+  </tbody>
+</table>
+
+<script>
+/* Gantt rows: [label, estimated half-month cells, actual half-month cells];
+   1 = first half of Jul 2026 ... 20 = second half of Apr 2027 */
+(function () {
+  const N = 20;
+  const rows = [
+    ["1. Background study and requirements", [1,2,3], [2,3,10]],
+    ["2. Datasets: collection, cleaning, validation", [3,4,5,6], [2,7,8,10]],
+    ["3. Rule engine and contraindication gate", [3,4,5,6], [2,3,4,5,6,7]],
+    ["4. Meal planner and exercise prescription", [6,7,8], [7,8,9,10]],
+    ["5. ML recommenders and evaluation", [8,9], [7,8,9,10]],
+    ["6. Web app, approval workflow, Bangla", [4,5,6,7,8,9], [4,5,6,7,8,9,10]],
+    ["7. Lab-slip reader (OCR)", [8,9], [9]],
+    ["8. Testing, CI and deployment", [9,10], [7,8,9,10]],
+    ["9. Phase-I report and evaluation", [10,11], [10]],
+    ["10. Online deployment test; plan checks; extra metrics", [11,12], []],
+    ["11. Expert rating study (ethics, vignettes, analysis)", [12,13,14,15,16,17,18], []],
+    ["12. Real lab-slip photos; Bangla wording review", [13,14,15,16], []],
+    ["13. Research paper, final report, defence", [17,18,19,20], []],
+  ];
+  const body = document.getElementById("gantt-body");
+  const phase = (txt) => { const tr = document.createElement("tr"); tr.className = "phase"; const th = document.createElement("th"); th.colSpan = N + 1; th.textContent = txt; tr.appendChild(th); body.appendChild(tr); };
+  rows.forEach(([label, est, act], i) => {
+    if (i === 0) phase("Phase-I");
+    if (i === 9) phase("Phase-II (planned)");
+    [est, act].forEach((cells, k) => {
+      const tr = document.createElement("tr");
+      if (k === 0) { const td = document.createElement("td"); td.className = "task"; td.rowSpan = 2; td.textContent = label; tr.appendChild(td); }
+      for (let c = 1; c <= N; c++) { const td = document.createElement("td"); if (cells.includes(c)) td.className = k === 0 ? "e" : "a"; tr.appendChild(td); }
+      body.appendChild(tr);
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -357,7 +357,7 @@ Describe the model table as a simulation study of emulation fidelity: how well e
 ### Inferences
 - The single most important reframing: the object that needs validating next is the label function g, not the model. The model's fidelity to g is already near ceiling (0.998/0.984). Every later study should report g, the formula and the model side by side against human judgement.
 - The paper should answer "why ML if g exists?" explicitly. The defensible answer is that the trained ranker is the component built to absorb real physician-review labels (step 3) while keeping monotone guarantees. If that is not the plan, a reviewer may reasonably ask the authors to ship g.
-- Concede up front that 168 archetypes is a small number of groups. Per-archetype CIs and worst-case archetypes will matter more to reviewers than the mean.
+- Concede up front that 144 archetypes (distinct patient types; 168 before the copies were removed on 2026-11-22) is a small number of groups. Per-archetype CIs and worst-case archetypes will matter more to reviewers than the mean.
 - Keep outcome words out of the text, consistent with the project's own writing rules. "Recovers the labelling function", "agreement with physicians" and "usability" are the defensible terms at each stage.
 
 ### Gaps
