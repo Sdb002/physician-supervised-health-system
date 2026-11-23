@@ -86,6 +86,43 @@ export interface Biomarkers {
   systolic_bp?: number | null;
   diastolic_bp?: number | null;
   hemoglobin?: number | null;
+  /** engine 0.15.0 onwards */
+  hba1c?: number | null;
+  creatinine?: number | null;
+  egfr?: number | null;
+  potassium?: number | null;
+  total_cholesterol?: number | null;
+  ldl_cholesterol?: number | null;
+  hdl_cholesterol?: number | null;
+  triglycerides?: number | null;
+}
+
+/** The ACSM 2015 pre-exercise screening as the record holds it (engine
+ * 0.15.0); null for a question not asked. */
+export interface ExerciseScreeningRecord {
+  exercises_regularly: boolean | null;
+  cardiovascular_disease: boolean | null;
+  /** keys of data/reference/exercise_screening.yaml */
+  symptoms: string[];
+}
+
+/** Whether the patient will fast in Ramadan, and the IDF-DAR 2021 answers
+ * (keys of data/reference/ramadan_risk.yaml); HbA1c and eGFR come from the
+ * visit (engine 0.15.0). */
+export interface RamadanRecord {
+  fasting: boolean;
+  diabetes_type?: string | null;
+  duration?: string | null;
+  hypoglycaemia?: string | null;
+  treatment?: string | null;
+  smbg?: string | null;
+  acute_complications?: string | null;
+  macrovascular?: string | null;
+  frailty?: string | null;
+  physical_labour?: string | null;
+  previous_ramadan?: string | null;
+  fasting_hours?: string | null;
+  pregnancy?: string | null;
 }
 
 export interface Patient {
@@ -107,6 +144,11 @@ export interface Patient {
   fitness_level: string;
   /** sedentary | light | moderate | active; null = not recorded */
   activity_level: string | null;
+  /** null = not asked (engine 0.15.0 onwards) */
+  exercise_screening?: ExerciseScreeningRecord | null;
+  ramadan?: RamadanRecord | null;
+  /** body regions with a current injury or pain (engine 0.16.0 onwards) */
+  injuries?: string[];
   notes: string;
   created_at: string;
 }
@@ -166,6 +208,9 @@ export type PatientUpdate = Partial<
     | "excluded_foods"
     | "fitness_level"
     | "activity_level"
+    | "exercise_screening"
+    | "ramadan"
+    | "injuries"
     | "notes"
   >
 >;
@@ -175,7 +220,15 @@ export interface Visit {
   patient_id: number;
   weight_kg: number;
   biomarkers: Record<string, number>;
+  /** a visit that rebuilt an approved plan on a newer engine: the visit its
+   * values came from (engine 0.15.0 onwards) */
+  reissue_of_visit_id?: number | null;
   created_at: string;
+  /** from GET /patients/{id}/visits: where the visit's plan stands */
+  assessment_status?: "pending" | "approved" | "rejected" | null;
+  engine_version?: string | null;
+  /** approved by an older engine, with no rebuild of it awaiting review */
+  can_reissue?: boolean;
 }
 
 export interface RiskFlag {
@@ -219,6 +272,9 @@ export interface ConditionFoods {
   avoid_tags: string[];
   avoid_foods: ConditionAvoidItem[];
   avoid_dishes: ConditionAvoidItem[];
+  /** what to keep away from meals, told and not gated (tea for anaemia;
+   * engine 0.15.0 onwards) */
+  avoid_advice?: { en: string; bn: string };
 }
 
 /** One of today's tasks: a meal of today's plan, or an exercise group the
@@ -352,6 +408,8 @@ export interface AssessmentResult {
   bp_category: string | null;
   overall_risk: string;
   conditions: string[];
+  /** the body regions with an injury the exercise gate read (engine 0.16.0 onwards) */
+  injuries?: string[];
   /** what the patient does not eat (engine 0.7.0 onwards) */
   dietary_restrictions?: string[];
   /** the single foods and dishes the patient does not eat (engine 0.11.0 onwards) */
@@ -359,6 +417,27 @@ export interface AssessmentResult {
   /** what the reviewing physician should check before approving (engine
    * 0.7.0 onwards); never sent to the patient */
   cautions?: string[];
+  /** kidney function as scored: the laboratory's eGFR or the engine's
+   * estimate from the creatinine (engine 0.15.0 onwards) */
+  egfr?: { value: number; source: "reported" | "ckd_epi_2021" };
+  /** for the reviewing physician only (engine 0.15.0 onwards) */
+  exercise_screening?: {
+    recorded: boolean;
+    known_disease: string[];
+    symptoms: string[];
+    clearance: "not_needed" | "before_vigorous" | "before_any" | null;
+    start_light: boolean;
+    recommendation_en: string | null;
+  };
+  ramadan?: {
+    score: number;
+    complete: boolean;
+    possible_max: number;
+    category: "low" | "moderate" | "high";
+    advice_en: string;
+    elements: { element: string; label: string; answer: string | null; answer_label?: string; score: number | null; source: string }[];
+    missing: string[];
+  };
   exclusions: {
     food_tags: string[];
     exercise_tags: string[];
@@ -401,6 +480,9 @@ export interface AssessmentResult {
       coverage: Record<string, number>;
       /** nutrients the food table records for no food (no coverage figure) */
       untracked?: string[];
+      /** the week's meat and egg against HIES 2022's national grams (engine
+       * 0.15.0 onwards); no egg entry for a patient who eats no fish or meat */
+      household_caps?: Record<string, { planned: number; cap: number }>;
       note?: string;
     };
   };
@@ -441,7 +523,11 @@ export interface ExerciseItem {
   /** the dataset's note for each of the patient's conditions it has one for;
    * `modify`: the exercise is allowed with care for that condition */
   condition_notes?: { condition: string; note: string; modify: boolean }[];
-  /** 65 and over, and suitable at that age only in its easier version */
+  /** the patient's injured body regions the dataset rates it "modify" for
+   * (engine 0.16.0 onwards): start easier, stay pain-free */
+  injury_modify?: string[];
+  /** start with the easier version: 65 and over and suitable at that age
+   * only in it, or an injury it is rated "modify" for */
   use_easier_version?: boolean;
   video?: { url: string; title: string; channel: string; match: string } | null;
   source?: { name: string; url: string };
@@ -528,6 +614,7 @@ export interface PatientProfileIn {
   excluded_foods?: ExcludedFoodPick[];
   fitness_level?: string;
   activity_level?: string | null;
+  injuries?: string[];
 }
 
 export interface RegisterIn {
@@ -663,6 +750,9 @@ export const api = {
 
   createVisit: (patientId: number | string, data: { weight_kg: number; biomarkers: Biomarkers; ocr_raw?: object | null }) =>
     request<Assessment>(`/patients/${patientId}/visits`, { method: "POST", body: JSON.stringify(data) }),
+  /** rebuild an approved plan on the current engine, as a new pending review */
+  reissueVisit: (patientId: number | string, visitId: number | string) =>
+    request<Assessment>(`/patients/${patientId}/visits/${visitId}/reissue`, { method: "POST" }),
 
   ocr: (file: File) => {
     const form = new FormData();

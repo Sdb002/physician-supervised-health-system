@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ReactNode } from "react";
-import { conditionName } from "@/lib/clinical-terms";
+import { conditionName, injuryName } from "@/lib/clinical-terms";
 import { useT } from "@/lib/use-t";
 import { IconChevronLeft, IconSearch } from "@/components/icons";
 
@@ -261,6 +261,7 @@ export function PatientBanner({
   weightKg,
   pregnant,
   conditions,
+  injuries = [],
   action,
 }: {
   name: string;
@@ -271,6 +272,8 @@ export function PatientBanner({
   weightKg?: number;
   pregnant?: boolean;
   conditions: string[];
+  /** body regions with a current injury or pain (engine 0.16.0) */
+  injuries?: string[];
   action?: ReactNode;
 }) {
   const { t, lang } = useT();
@@ -307,6 +310,16 @@ export function PatientBanner({
           {conditions.map((c) => (
             <Badge key={c} kind="condition">
               {conditionName(c, lang)}
+            </Badge>
+          ))}
+        </div>
+      )}
+      {injuries.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-line bg-surface-soft px-5 py-2.5">
+          <span className="text-xs text-ink-muted">{t("Injury or pain now")}</span>
+          {injuries.map((r) => (
+            <Badge key={r} kind="condition">
+              {injuryName(r, lang)}
             </Badge>
           ))}
         </div>

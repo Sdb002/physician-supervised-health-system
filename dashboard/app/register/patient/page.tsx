@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ExcludedFood, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { AuthLayout } from "@/components/auth-layout";
-import { CONDITION_OPTIONS_PLAIN, DIETARY_RESTRICTION_OPTIONS } from "@/lib/patient-options";
+import { CONDITION_OPTIONS_PLAIN, DIETARY_RESTRICTION_OPTIONS, INJURY_OPTIONS } from "@/lib/patient-options";
 import { ActivityField, OptionChecks, PregnancyFields, choiceRow } from "@/components/patient-fields";
 import { ExcludedFoodsField, excludedFoodPicks } from "@/components/excluded-foods";
 import { ErrorNote, Field, buttonPrimary, inputClass } from "@/components/ui";
@@ -34,6 +34,7 @@ export default function PatientRegisterPage() {
     excluded_foods: [] as ExcludedFood[],
     fitness_level: "beginner",
     activity_level: null as string | null,
+    injuries: [] as string[],
   });
 
   const set = (key: string, value: unknown) => setForm((f) => ({ ...f, [key]: value }));
@@ -59,6 +60,7 @@ export default function PatientRegisterPage() {
           excluded_foods: excludedFoodPicks(form.excluded_foods),
           fitness_level: form.fitness_level,
           activity_level: form.activity_level,
+          injuries: form.injuries,
         },
       });
       const session = await api.login({ email: form.email, password: form.password });
@@ -206,6 +208,20 @@ export default function PatientRegisterPage() {
               options={CONDITION_OPTIONS_PLAIN}
               value={form.conditions}
               onChange={(conditions) => set("conditions", conditions)}
+            />
+          </div>
+        </fieldset>
+
+        <fieldset className="border-t border-line pt-6">
+          <legend className={`${legendClass} float-left w-full`}>{t("Where you have an injury or pain now")}</legend>
+          <p className="clear-both pt-1 text-sm text-ink-muted">
+            {t("Exercises that could hurt it are left out of your plan. Leave all unticked if none.")}
+          </p>
+          <div className="mt-3">
+            <OptionChecks
+              options={INJURY_OPTIONS}
+              value={form.injuries}
+              onChange={(injuries) => set("injuries", injuries)}
             />
           </div>
         </fieldset>

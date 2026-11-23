@@ -443,6 +443,7 @@ export default function ReviewDetailPage() {
         weightKg={item.visit.weight_kg}
         pregnant={item.patient.pregnant}
         conditions={item.patient.conditions}
+        injuries={item.patient.injuries ?? []}
         action={<Badge kind={r.overall_risk}>{riskLabel(r.overall_risk, t)}</Badge>}
       />
 

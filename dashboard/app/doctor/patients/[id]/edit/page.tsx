@@ -4,8 +4,9 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, ExcludedFood, Patient, PatientUpdate } from "@/lib/api";
 import { CONDITION_OPTIONS, DIETARY_RESTRICTION_OPTIONS } from "@/lib/patient-options";
-import { ActivityField, OptionChecks, PregnancyFields } from "@/components/patient-fields";
+import { ActivityField, InjuryField, OptionChecks, PregnancyFields } from "@/components/patient-fields";
 import { ExcludedFoodsField, excludedFoodPicks } from "@/components/excluded-foods";
+import { ExerciseScreeningFields, RamadanFields } from "@/components/screening-fields";
 import { ErrorNote, Field, PageHeader, Skeleton, buttonPrimary, inputClass } from "@/components/ui";
 import { useT } from "@/lib/use-t";
 
@@ -26,6 +27,9 @@ const editable = (p: Patient): EditForm => ({
   excluded_foods: p.excluded_foods ?? [],
   fitness_level: p.fitness_level,
   activity_level: p.activity_level,
+  exercise_screening: p.exercise_screening ?? null,
+  ramadan: p.ramadan ?? null,
+  injuries: p.injuries ?? [],
   notes: p.notes,
 });
 
@@ -171,6 +175,32 @@ export default function EditPatientPage() {
               <ExcludedFoodsField value={form.excluded_foods} onChange={(excluded_foods) => set({ excluded_foods })} />
             </fieldset>
           </div>
+        </section>
+
+        <section className={sectionClass}>
+          <div>
+            <h2 className="font-semibold text-ink">{t("Before exercise")}</h2>
+            <p className="mt-0.5 text-sm text-ink-muted">
+              {t("The ACSM 2015 pre-exercise screening.")}
+            </p>
+          </div>
+          <div className="space-y-6">
+            <ExerciseScreeningFields
+              value={form.exercise_screening}
+              onChange={(exercise_screening) => set({ exercise_screening })}
+            />
+            <InjuryField value={form.injuries} onChange={(injuries) => set({ injuries })} />
+          </div>
+        </section>
+
+        <section className={sectionClass}>
+          <div>
+            <h2 className="font-semibold text-ink">{t("Ramadan")}</h2>
+            <p className="mt-0.5 text-sm text-ink-muted">
+              {t("Fasting with diabetes: the IDF-DAR 2021 risk questions.")}
+            </p>
+          </div>
+          <RamadanFields value={form.ramadan} onChange={(ramadan) => set({ ramadan })} pregnant={form.pregnant} />
         </section>
 
         <section className={sectionClass}>

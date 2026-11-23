@@ -70,6 +70,8 @@ function ConditionBlock({
 }) {
   const t = L[lang];
   const hasAvoid = entry.avoid_foods.length > 0 || entry.avoid_dishes.length > 0;
+  // what to keep away from meals: told, not left out (tea for anaemia)
+  const advice = entry.avoid_advice?.[lang] ?? entry.avoid_advice?.en;
   const reasons = entry.avoid_tags.map((tag) => avoidReasonName(tag, lang)).join(t.and);
   const subhead = "mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted";
   return (
@@ -117,8 +119,9 @@ function ConditionBlock({
               </div>
             </>
           ) : (
-            <p className="text-sm text-ink-muted">{t.noAvoid}</p>
+            !advice && <p className="text-sm text-ink-muted">{t.noAvoid}</p>
           )}
+          {advice && <p className={`text-sm text-ink-strong ${hasAvoid ? "mt-3" : ""}`}>{advice}</p>}
         </div>
       </div>
     </section>

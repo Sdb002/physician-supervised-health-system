@@ -1,6 +1,6 @@
 "use client";
 
-import { ACTIVITY_OPTIONS, Option, TRIMESTER_OPTIONS } from "@/lib/patient-options";
+import { ACTIVITY_OPTIONS, INJURY_OPTIONS, Option, TRIMESTER_OPTIONS } from "@/lib/patient-options";
 import { Field, checkboxClass, inputClass } from "@/components/ui";
 import { useT } from "@/lib/use-t";
 
@@ -40,6 +40,22 @@ export function OptionChecks({
         </label>
       ))}
     </div>
+  );
+}
+
+/** The body regions with a current injury or pain (engine 0.16.0): the
+ * exercise gate leaves out what the dataset rates "avoid" with an injury
+ * there; what it rates "modify" starts in its easier version. */
+export function InjuryField({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
+  const { t } = useT();
+  return (
+    <fieldset>
+      <legend className="text-sm font-semibold text-ink-strong">{t("Injury or pain now")}</legend>
+      <p className="mb-1.5 text-xs text-ink-muted">
+        {t("Exercises the exercise dataset rates unsafe with an injury there leave the plan; those it allows with care start in their easier version.")}
+      </p>
+      <OptionChecks options={INJURY_OPTIONS} value={value} onChange={onChange} />
+    </fieldset>
   );
 }
 

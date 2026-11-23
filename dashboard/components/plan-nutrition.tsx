@@ -86,6 +86,13 @@ const L = {
             b.adjustment_kcal < 0 ? "loss" : "gain"
           } (body mass index ${a.bmi}, ${a.bmi_category}) = ${a.target_kcal} kcal a day.`,
     floor: (b: EnergyBasis) => `Raised to the ${b.floor_kcal} kcal minimum.`,
+    caps: (parts: string, over: boolean) =>
+      over
+        ? `This week holds ${parts}: more than an average person in Bangladesh eats in a week (HIES 2022).`
+        : `This week holds ${parts}: within what an average person in Bangladesh eats in a week (HIES 2022).`,
+    capPart: (kind: string, planned: string, cap: string) =>
+      `${planned} g of ${kind === "meat" ? "meat" : "egg"} (up to ${cap} g)`,
+    and: " and ",
   },
   bn: {
     byDay: "দিনভিত্তিক পুষ্টি",
@@ -142,6 +149,13 @@ const L = {
             b.adjustment_kcal < 0 ? "কম" : "বেশি"
           } (বডি মাস ইনডেক্স ${a.bmi}) = দিনে ${a.target_kcal} কিলোক্যালরি।`,
     floor: (b: EnergyBasis) => `ন্যূনতম ${b.floor_kcal} কিলোক্যালরিতে তোলা হয়েছে।`,
+    caps: (parts: string, over: boolean) =>
+      over
+        ? `এই সপ্তাহে আছে ${parts}: বাংলাদেশের একজন গড় মানুষ সপ্তাহে যা খান তার চেয়ে বেশি (খানা আয়-ব্যয় জরিপ ২০২২)।`
+        : `এই সপ্তাহে আছে ${parts}: বাংলাদেশের একজন গড় মানুষ সপ্তাহে যা খান তার মধ্যে (খানা আয়-ব্যয় জরিপ ২০২২)।`,
+    capPart: (kind: string, planned: string, cap: string) =>
+      `${kind === "meat" ? "মাংস" : "ডিম"} ${planned} গ্রাম (সর্বোচ্চ ${cap} গ্রাম)`,
+    and: " ও ",
   },
 } as const;
 
@@ -204,6 +218,11 @@ export function PlanNutrition({
   const fattiest = [...dishes.values()].sort((a, b) => (b.fat_g ?? 0) - (a.fat_g ?? 0)).slice(0, FATTIEST_DISHES);
 
   const basis = anthropometrics?.basis;
+  // engine 0.15.0 onwards: the week's meat and egg against HIES 2022's grams
+  const caps = Object.entries(plan.household_caps ?? {}).map(
+    ([key, c]) => [key.replace(/_g$/, ""), c] as const
+  );
+  const capsOver = caps.some(([, c]) => c.planned > c.cap);
 
   return (
     <>
@@ -304,6 +323,11 @@ export function PlanNutrition({
             </p>
           )
         ) : null}
+        {staff && caps.length > 0 && (
+          <p className={`mt-2 text-sm ${capsOver ? "font-semibold text-watch-ink" : "text-ink-soft"}`}>
+            {t.caps(caps.map(([kind, c]) => t.capPart(kind, num(c.planned), num(c.cap))).join(t.and), capsOver)}
+          </p>
+        )}
         <p className="mt-2 text-sm text-ink-muted">{salted ? t.basisSalted : t.basis}</p>
       </section>
 

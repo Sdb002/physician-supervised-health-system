@@ -12,12 +12,28 @@ const BIOMARKERS: Record<Lang, Record<string, string>> = {
     systolic_bp: "Blood pressure, upper",
     diastolic_bp: "Blood pressure, lower",
     hemoglobin: "Haemoglobin",
+    hba1c: "HbA1c (average blood sugar)",
+    creatinine: "Serum creatinine",
+    egfr: "Kidney function (eGFR)",
+    potassium: "Blood potassium",
+    total_cholesterol: "Total cholesterol",
+    ldl_cholesterol: "LDL cholesterol",
+    hdl_cholesterol: "HDL cholesterol",
+    triglycerides: "Triglycerides",
   },
   bn: {
     fasting_glucose: "খালি পেটে রক্তে গ্লুকোজ",
     systolic_bp: "রক্তচাপ (উপরের)",
     diastolic_bp: "রক্তচাপ (নিচের)",
     hemoglobin: "হিমোগ্লোবিন",
+    hba1c: "এইচবিএওয়ানসি (গড় রক্তে শর্করা)",
+    creatinine: "সিরাম ক্রিয়েটিনিন",
+    egfr: "কিডনির কার্যক্ষমতা (ইজিএফআর)",
+    potassium: "রক্তে পটাশিয়াম",
+    total_cholesterol: "মোট কোলেস্টেরল",
+    ldl_cholesterol: "এলডিএল কোলেস্টেরল",
+    hdl_cholesterol: "এইচডিএল কোলেস্টেরল",
+    triglycerides: "ট্রাইগ্লিসারাইড",
   },
 };
 
@@ -34,6 +50,24 @@ const FINDINGS: Record<Lang, Record<string, string>> = {
     mild_anemia: "Mild anaemia",
     moderate_anemia: "Moderate anaemia",
     severe_anemia: "Severe anaemia",
+    mildly_decreased: "Mildly lower than a young adult's",
+    ckd_g3a: "Kidney function moderately reduced (stage 3a)",
+    ckd_g3b: "Kidney function reduced (stage 3b)",
+    ckd_g4: "Kidney function severely reduced (stage 4)",
+    kidney_failure: "Kidney failure range (stage 5)",
+    hyperkalemia: "High potassium",
+    hyperkalemia_over_5_5: "High potassium, above 5.5",
+    desirable: "Desirable",
+    optimal: "Optimal",
+    near_optimal: "Near optimal",
+    borderline_high: "Borderline high",
+    high_total_cholesterol: "High",
+    high_ldl: "High",
+    very_high_ldl: "Very high",
+    low_hdl: "Low",
+    high_hdl: "High (protective)",
+    high_triglycerides: "High",
+    very_high_triglycerides: "Very high",
   },
   bn: {
     normal: "স্বাভাবিক",
@@ -47,6 +81,24 @@ const FINDINGS: Record<Lang, Record<string, string>> = {
     mild_anemia: "মৃদু রক্তস্বল্পতা",
     moderate_anemia: "মাঝারি রক্তস্বল্পতা",
     severe_anemia: "তীব্র রক্তস্বল্পতা",
+    mildly_decreased: "তরুণ বয়সের তুলনায় সামান্য কম",
+    ckd_g3a: "কিডনির কার্যক্ষমতা মাঝারি কম (ধাপ ৩ক)",
+    ckd_g3b: "কিডনির কার্যক্ষমতা কম (ধাপ ৩খ)",
+    ckd_g4: "কিডনির কার্যক্ষমতা অনেক কম (ধাপ ৪)",
+    kidney_failure: "কিডনি বিকলের মাত্রা (ধাপ ৫)",
+    hyperkalemia: "পটাশিয়াম বেশি",
+    hyperkalemia_over_5_5: "পটাশিয়াম বেশি, ৫.৫-এর উপরে",
+    desirable: "কাম্য",
+    optimal: "সর্বোত্তম",
+    near_optimal: "প্রায় সর্বোত্তম",
+    borderline_high: "সীমারেখায় বেশি",
+    high_total_cholesterol: "বেশি",
+    high_ldl: "বেশি",
+    very_high_ldl: "অনেক বেশি",
+    low_hdl: "কম",
+    high_hdl: "বেশি (উপকারী)",
+    high_triglycerides: "বেশি",
+    very_high_triglycerides: "অনেক বেশি",
   },
 };
 
@@ -58,6 +110,7 @@ const CONDITIONS: Record<Lang, Record<string, string>> = {
     anemia: "Anaemia",
     pregnancy: "Pregnancy",
     chronic_kidney_disease: "Kidney disease",
+    hyperkalemia: "High blood potassium",
     knee_osteoarthritis: "Knee osteoarthritis",
   },
   bn: {
@@ -67,7 +120,41 @@ const CONDITIONS: Record<Lang, Record<string, string>> = {
     anemia: "রক্তস্বল্পতা",
     pregnancy: "গর্ভাবস্থা",
     chronic_kidney_disease: "কিডনি রোগ",
+    hyperkalemia: "রক্তে পটাশিয়াম বেশি",
     knee_osteoarthritis: "হাঁটুর অস্টিওআর্থ্রাইটিস",
+  },
+};
+
+/* Body regions an injury is recorded at: data/reference/contraindications.yaml
+ * `injuries` (tests/test_contraindication.py keeps the keys in step). */
+const INJURIES: Record<Lang, Record<string, string>> = {
+  en: {
+    neck: "Neck",
+    shoulder: "Shoulder",
+    chest: "Chest",
+    upperarm_elbow: "Upper arm or elbow",
+    forearm_wrist_hand: "Forearm, wrist or hand",
+    upper_back: "Upper back",
+    lower_back: "Lower back",
+    waist_core: "Waist or abdomen",
+    hip: "Hip",
+    knee: "Knee",
+    ankle: "Ankle",
+    foot: "Foot",
+  },
+  bn: {
+    neck: "ঘাড়",
+    shoulder: "কাঁধ",
+    chest: "বুক",
+    upperarm_elbow: "বাহু বা কনুই",
+    forearm_wrist_hand: "কনুইয়ের নিচের হাত, কবজি বা আঙুল",
+    upper_back: "পিঠের উপরের অংশ",
+    lower_back: "কোমর বা পিঠের নিচের অংশ",
+    waist_core: "পেট ও কোমরের চারপাশ",
+    hip: "নিতম্ব বা হিপ জয়েন্ট",
+    knee: "হাঁটু",
+    ankle: "গোড়ালি",
+    foot: "পায়ের পাতা",
   },
 };
 
@@ -109,6 +196,7 @@ function term(table: Record<Lang, Record<string, string>>, lang: Lang, key: stri
 export const biomarkerName = (key: string, lang: Lang = "en") => term(BIOMARKERS, lang, key);
 export const findingName = (label: string, lang: Lang = "en") => term(FINDINGS, lang, label);
 export const conditionName = (key: string, lang: Lang = "en") => term(CONDITIONS, lang, key);
+export const injuryName = (key: string, lang: Lang = "en") => term(INJURIES, lang, key);
 export const bmiCategoryName = (key: string, lang: Lang = "en") => term(BMI_CATEGORIES, lang, key);
 export const riskWords = (risk: string, lang: Lang = "en") => term(RISK_LEVELS, lang, risk);
 export const mealName = (key: string, lang: Lang = "en") => term(MEALS, lang, key);
@@ -321,6 +409,7 @@ const AVOID_REASONS: Record<Lang, Record<string, string>> = {
     liver: "liver",
     high_mercury: "high-mercury fish",
     alcohol: "alcohol",
+    high_potassium: "rich in potassium",
   },
   bn: {
     high_sodium: "বেশি লবণ",
@@ -329,6 +418,7 @@ const AVOID_REASONS: Record<Lang, Record<string, string>> = {
     liver: "কলিজা",
     high_mercury: "বেশি পারদযুক্ত মাছ",
     alcohol: "অ্যালকোহল",
+    high_potassium: "বেশি পটাশিয়াম",
   },
 };
 export const avoidReasonName = (tag: string, lang: Lang = "en") =>

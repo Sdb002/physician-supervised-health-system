@@ -44,6 +44,56 @@ const BIOMARKERS = [
     unit: "g/dL",
     normal: "Normal from 13 (men), 12 (women), 11 (pregnancy) (WHO)",
   },
+  {
+    key: "hba1c",
+    label: "HbA1c",
+    unit: "%",
+    normal: "Under 5.7 normal, 5.7–6.4 prediabetes, 6.5+ diabetes range (ADA)",
+  },
+  {
+    key: "creatinine",
+    label: "Serum creatinine",
+    unit: "mg/dL",
+    normal: "Gives the eGFR (CKD-EPI 2021) when the slip prints none",
+    group: "Kidney function and potassium",
+  },
+  {
+    key: "egfr",
+    label: "eGFR",
+    unit: "mL/min",
+    normal: "Under 60 is kidney disease: 45–59 stage 3a, 30–44 3b, 15–29 stage 4 (KDIGO)",
+  },
+  {
+    key: "potassium",
+    label: "Serum potassium",
+    unit: "mmol/L",
+    normal: "Above 5.0 is high (KDIGO)",
+  },
+  {
+    key: "total_cholesterol",
+    label: "Total cholesterol",
+    unit: "mg/dL",
+    normal: "Under 200 desirable, 240+ high (ATP III)",
+    group: "Lipid profile",
+  },
+  {
+    key: "ldl_cholesterol",
+    label: "LDL cholesterol",
+    unit: "mg/dL",
+    normal: "Under 100 optimal, 130–159 borderline, 160+ high (ATP III)",
+  },
+  {
+    key: "hdl_cholesterol",
+    label: "HDL cholesterol",
+    unit: "mg/dL",
+    normal: "Under 40 low (ATP III)",
+  },
+  {
+    key: "triglycerides",
+    label: "Triglycerides",
+    unit: "mg/dL",
+    normal: "Under 150 normal, 200+ high, 500+ very high (ATP III)",
+  },
 ] as const;
 
 type BiomarkerKey = (typeof BIOMARKERS)[number]["key"];
@@ -102,12 +152,9 @@ export default function IntakePage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [weight, setWeight] = useState("");
-  const [values, setValues] = useState<Record<BiomarkerKey, string>>({
-    fasting_glucose: "",
-    systolic_bp: "",
-    diastolic_bp: "",
-    hemoglobin: "",
-  });
+  const [values, setValues] = useState<Record<BiomarkerKey, string>>(
+    () => Object.fromEntries(BIOMARKERS.map((b) => [b.key, ""])) as Record<BiomarkerKey, string>
+  );
   const [prefilled, setPrefilled] = useState<Set<string>>(new Set());
   const [ocrState, setOcrState] = useState<"idle" | "running" | "done" | "unavailable">("idle");
   const [ocrNotes, setOcrNotes] = useState("");
@@ -183,6 +230,7 @@ export default function IntakePage() {
           heightCm={patient.height_cm}
           pregnant={patient.pregnant}
           conditions={patient.conditions}
+        injuries={patient.injuries ?? []}
         />
       ) : (
         <Skeleton className="h-20" />
@@ -203,7 +251,11 @@ export default function IntakePage() {
               <MeasureInput id="weight" unit="kg" value={weight} onChange={setWeight} required min={3} max={350} />
             </div>
             {BIOMARKERS.map((b) => (
-              <div key={b.key} className="grid gap-x-6 gap-y-1 px-5 py-4 sm:grid-cols-[1fr_12rem] sm:items-center">
+              <div key={b.key}>
+              {"group" in b && (
+                <h3 className="border-b border-line bg-surface-soft px-5 py-2 text-sm font-semibold text-ink-soft">{t(b.group)}</h3>
+              )}
+              <div className="grid gap-x-6 gap-y-1 px-5 py-4 sm:grid-cols-[1fr_12rem] sm:items-center">
                 <div>
                   <label htmlFor={b.key} className="font-semibold text-ink">
                     {t(b.label)}
@@ -225,6 +277,7 @@ export default function IntakePage() {
                   placeholder={t("Not measured")}
                   prefilled={prefilled.has(b.key)}
                 />
+              </div>
               </div>
             ))}
           </div>

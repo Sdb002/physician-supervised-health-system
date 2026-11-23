@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, Patient, Visit } from "@/lib/api";
 import { formatDate, localName } from "@/lib/clinical-terms";
@@ -50,6 +50,22 @@ export default function PatientDetailPage() {
   const [accountError, setAccountError] = useState<string | null>(null);
   const [accountSaving, setAccountSaving] = useState(false);
   const { t, n, rich, lang } = useT();
+  const router = useRouter();
+  const [reissuing, setReissuing] = useState<number | null>(null);
+
+  /* An approved plan from an older engine is rebuilt as a new review; the
+   * patient keeps reading the approved one until the new one is approved. */
+  const reissue = async (visit: Visit) => {
+    setReissuing(visit.id);
+    setError(null);
+    try {
+      const assessment = await api.reissueVisit(id, visit.id);
+      router.push(`/doctor/review/${assessment.id}`);
+    } catch (err) {
+      setError((err as Error).message);
+      setReissuing(null);
+    }
+  };
 
   useEffect(() => {
     Promise.all([api.getPatient(id), api.listVisits(id), api.getPatientAccount(id)])
@@ -114,6 +130,7 @@ export default function PatientDetailPage() {
         weightKg={latestWeight}
         pregnant={patient.pregnant}
         conditions={patient.conditions}
+        injuries={patient.injuries ?? []}
         action={
           <Link href={`/doctor/patients/${patient.id}/intake`} className={buttonPrimary}>
             <IconPlus className="h-4 w-4" /> {t("New visit")}
@@ -160,7 +177,14 @@ export default function PatientDetailPage() {
                   <tbody className="divide-y divide-line">
                     {visits.map((v) => (
                       <tr key={v.id} className="hover:bg-surface-soft">
-                        <td className="whitespace-nowrap px-5 py-3 font-semibold text-ink">{formatDate(v.created_at, lang)}</td>
+                        <td className="whitespace-nowrap px-5 py-3 font-semibold text-ink">
+                          {formatDate(v.created_at, lang)}
+                          {v.reissue_of_visit_id != null && (
+                            <span className="block text-xs font-normal text-ink-muted">
+                              {t("Rebuilt on a newer engine")}
+                            </span>
+                          )}
+                        </td>
                         <td className="px-3 py-3 text-right">{t("{value} kg", { value: v.weight_kg })}</td>
                         {BIOMARKER_COLUMNS.map((c) => (
                           <td key={c.key} className="px-3 py-3 text-right">
@@ -171,6 +195,17 @@ export default function PatientDetailPage() {
                           <Link href={`/doctor/reports/${v.id}`} className={linkButton}>
                             {t("Report")}
                           </Link>
+                          {v.can_reissue && (
+                            <button
+                              type="button"
+                              className={`${linkButton} ml-3`}
+                              disabled={reissuing !== null}
+                              title={t("Made by engine {version}. Rebuilds the plan from this visit's values for a new review; the patient keeps this report until you approve the new one.", { version: v.engine_version ?? "" })}
+                              onClick={() => reissue(v)}
+                            >
+                              {reissuing === v.id ? t("Rebuilding…") : t("Rebuild on current engine")}
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
