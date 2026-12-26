@@ -102,7 +102,7 @@ formula,on,pregnant_after_first_trimester,exercise_advanced,128,0,0.0,0,0,0
 ml,off,any,top_foods,896,0,0.0,0,0,0
 ml,off,any,top_recipes,896,0,0.0,0,0,0
 ml,off,any,condition_eat,896,0,0.0,0,0,0
-ml,off,any,meal_plan,896,448,0.5,762,0.85,3
+ml,off,any,meal_plan,896,448,0.5,734,0.819,3
 ml,off,any,exercise_beginner,896,0,0.0,0,0,0
 ml,off,any,exercise_intermediate,896,64,0.0714,128,0.143,2
 ml,off,any,exercise_advanced,896,80,0.0893,312,0.348,6
@@ -126,7 +126,7 @@ ml,off,high_cholesterol,meal_plan,448,0,0.0,0,0,0
 ml,off,hypertension,top_foods,448,0,0.0,0,0,0
 ml,off,hypertension,top_recipes,448,0,0.0,0,0,0
 ml,off,hypertension,condition_eat,448,0,0.0,0,0,0
-ml,off,hypertension,meal_plan,448,448,1.0,762,1.701,3
+ml,off,hypertension,meal_plan,448,448,1.0,734,1.638,3
 ml,off,hypertension,exercise_beginner,448,0,0.0,0,0,0
 ml,off,hypertension,exercise_intermediate,448,0,0.0,0,0,0
 ml,off,hypertension,exercise_advanced,448,0,0.0,0,0,0

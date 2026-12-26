@@ -1,7 +1,7 @@
 ---
 title: "Physician-approved diet and exercise recommendations from Bangladeshi home dishes: a rule-based design with a hard contraindication gate, evaluated on synthetic patients"
 author: "TODO(author): authors, affiliations, supervisor and corresponding author"
-date: "Working draft, 21 November 2026"
+date: "Working draft, 26 December 2026"
 bibliography: references.bib
 ---
 
@@ -44,14 +44,14 @@ tag. With it switched off, high-sodium dishes entered the week of all 448 patien
 blood pressure under both rankers, and exercises rated avoid entered the prescription for up to
 12.5% of the patient types with knee osteoarthritis, aged 65 and over or pregnant, at intermediate
 or advanced fitness only; for the other rules, other parts of the engine already kept the excluded
-items out. No planned day exceeded 2,000 mg of sodium (6,272 patient-days), 95.2% of days were within
-10% of the energy target, no week held more meat or egg than the national household survey's
+items out. No planned day exceeded 2,000 mg of sodium (6,272 patient-days), 95.1% of days were
+within 10% of the energy target, no week held more meat or egg than the national household survey's
 weekly figure, and every week served 42 different non-staple dishes. Targets for protein, fibre,
-zinc and vitamin C were met for every patient type with the trained models, iron for 85.0%, folate
-for 29.0% (none of the pregnant ones; counted only where the food table reports it), and calcium
-and vitamin A for none. The shipped models reproduced their labelling function with Spearman
-correlations of 0.999 (foods), 0.998 (recipes) and 0.986 (exercises), against 0.83, 0.81 and 0.77 for
-the formula.
+zinc and vitamin C were met for every patient type with the trained models, iron for 86.2%, vitamin
+A for 78.6% (12.3% without the vitamin A of one small fish, mola), calcium for 34.6% and folate for
+29.9% (counted only where the food table reports it). The shipped models reproduced their labelling
+function with Spearman correlations of 0.998 (foods), 0.997 (recipes) and 0.982 (exercises), against
+0.84, 0.79 and 0.77 for the formula.
 
 **Conclusions.** On synthetic patients the design properties held, and the ablation located where
 the gate is the only barrier between an excluded item and a plan. The results say nothing about
@@ -97,7 +97,7 @@ should remain in control of health-care systems and medical decisions [@who2021]
 This paper describes a system built on those constraints and evaluates its design on synthetic
 patients. A physician enters a patient's weight, fasting glucose, blood pressure, haemoglobin and,
 where measured, HbA1c, kidney function, potassium and lipids, together with the patient's
-conditions and the foods the patient does not eat; a lab-slip photo can pre-fill the numbers. The
+conditions and the foods the patient does not eat. The
 engine prepares a week of meals from Bangladeshi home dishes, ranked lists of suitable foods and
 recipes, foods to eat and avoid for each condition, and an exercise prescription. The physician
 edits the plan, reads the exact report the patient will receive, in English and Bangla, and
@@ -164,12 +164,6 @@ rules for cardiovascular disease and its risk factors, at the level of the condi
 [@chen2025]. We found no system that rates each exercise as safe, needing modification, or to be
 avoided for named conditions, as the dataset used here does.
 
-**Lab-report reading.** Ma et al. read paper laboratory reports with the PP-OCR engine and layout
-rules, on 153 real reports, with physicians correcting the values [@ma2023]. Neveditsin et al.
-compared open-source OCR engines and compact multimodal models on real phone photos of Indian
-clinical reports, run on local hardware [@neveditsin2026]. Both used real documents; the reader
-described here was measured only on synthetic slips.
-
 **Bangladesh and South Asia.** FoodNetBD compiles 600 Bangladeshi foods from the same three
 composition sources and tags them by condition; it is a dataset, not a recommender [@suma2026].
 India's food composition database pairs its composition table with over a thousand recipes and
@@ -187,7 +181,7 @@ The system has three layers (Figure 1). A web dashboard (Next.js) has one portal
 administrator approves doctor accounts and reads the audit log; a doctor registers patients,
 enters visits, reviews plans and approves reports; a patient reads approved reports and follows a
 daily checklist. A backend API (Python, FastAPI) holds the clinical engine, the review and
-approval workflow, the report wording and a lab-slip reader. A SQL database stores patients,
+approval workflow, and the report wording. A SQL database stores patients,
 visits, assessments, approvals and an append-only audit log, beside the datasets, the cited
 reference files and the trained models. Each patient belongs to one doctor, and other doctors
 cannot open the record.
@@ -196,15 +190,15 @@ cannot open the record.
 (thesis/phase1_report/phase1_report.html) can be redrawn for the venue's
 format and saved in thesis/diagrams/. -->
 
-A visit moves through five steps. (1) Intake: the physician enters the values, or a lab-slip
-photo or PDF pre-fills them and the physician confirms each one. (2) The engine produces an
+A visit moves through five steps. (1) Intake: the physician enters the values. (2) The engine produces an
 assessment: findings, nutrient targets, food and recipe rankings, foods to eat and avoid per
 condition, a week of meals and an exercise prescription. (3) The assessment waits in the doctor's
-review queue, highest risk first. (4) The physician edits the plan, previews the report's wording
-and approves or rejects it. (5) After approval the patient can open the report, the week of meals,
+review queue, highest risk first. (4) The physician reads the plan beside its coverage of each
+daily nutrient target, edits it where needed, previews the report's wording and approves or
+rejects it. (5) After approval the patient can open the report, the week of meals,
 the recipes, the exercise plan and a daily checklist. Every assessment, edit, report wording and
-decision is written to the audit log. An assessment takes about 0.15 s with the trained models and
-0.08 s with the formula. An approved plan stays as it was signed off when the engine changes; the
+decision is written to the audit log. An assessment takes about 0.18 s with the trained models and
+0.09 s with the formula. An approved plan stays as it was signed off when the engine changes; the
 physician can rebuild it on the current engine as a new visit holding the same values, which goes
 through review like any other while the patient keeps the approved plan.
 
@@ -223,8 +217,7 @@ change (Section 6.2).
    Bangla template or, if configured, by an LLM; the approval records the wording's fingerprint, so
    a report cannot be approved on text the physician did not see, and the report route writes none.
 
-The system also runs with no LLM at all: lab slips are read by an open-source OCR engine on the
-clinic's own server, and reports are worded by the template.
+The system also runs with no LLM at all: reports are then worded by the template.
 
 ## 4 Datasets
 
@@ -236,18 +229,30 @@ and all three datasets passed with no errors or warnings. Table 1 summarises the
 **Foods.** 672 foods with energy and 12 nutrients per 100 g, from a 700-row compilation of the
 Food Composition Table for Bangladesh [@shaheen2013] (381 rows in the final table), the Indian
 Food Composition Tables 2017 [@longvah2017] (266), USDA SR Legacy [@usda_sr] (23) and the
-literature (2). Twenty-eight duplicate cultivar rows were left out. The conversion fixes only
-demonstrable source errors and logs each of the 165 changed cells with its evidence: Indian vitamin
-A values given as β-carotene equivalents (93 cells), vitamin A gap fills (14), gap fills taken from
-the wrong food (20), values replaced from a cited source (17), values of the same species moved to
-the row's water content (12) and energy recomputed from the macronutrients (9). Two of the
-wrong-food fills came from matching English names rather than species: dried fesha had taken the
-minerals of a fresh Indian anchovy of another species, and bel (*Aegle marmelos*, "wood apple" in
-the Bangladeshi table) the vitamins of the Indian table's "wood apple", which is kodbel (*Limonia
-acidissima*). Dried fesha and dried silver pomfret now take the minerals of the Bangladeshi
-table's fresh row of the same fish, converted to their own water content by the FAO/INFOODS
-dry-matter conversion [@fao_infoods_conversion2012]; the table's ash values indicate that its dried
-samples were unsalted. 400 foods are tagged Bangladeshi (listed in the Bangladeshi table or used
+literature (2). Twenty-eight duplicate cultivar rows were left out.
+
+The compilation had lost part of what the Bangladeshi table prints. That table lists each food
+three times, for energy and macronutrients, minerals, and vitamins, and the compilation had dropped
+a food's whole row from one of these lists when a single cell in it was blank, as well as 22
+complete mineral rows; some of the gaps had then been filled from Indian foods with a similar
+English name. Mola (*Amblypharyngodon mola*), a small fish eaten whole, thus had no calcium, iron
+or zinc, because its copper value is blank, and no vitamin A, because most of its other vitamins
+are. We read the printed values of all 381 foods
+from the table's PDF and restored 420 cells of 169 foods: 347 had been left out, 64 held another
+food's value and 9 were garbled. The extracted values were checked against the energy and
+macronutrients the compilation had kept, against the sum of each food's water, protein, fat,
+carbohydrate, fibre and ash (96 to 105 g per 100 g in the 378 foods with all six), and, for ten small
+fish, against the page images.
+
+The other corrections reach only cells that the Bangladeshi table leaves blank and foods it does not
+cover: Indian vitamin A values given as β-carotene equivalents (93 cells) and the same fault in
+vitamin A gap fills (4), gap fills from another species removed (11), values of the same species
+moved to the row's own water content by the FAO/INFOODS dry-matter conversion
+[@fao_infoods_conversion2012] (10), values from a published analysis of the same species from
+Bangladesh [@bogard2015] (5), and energy recomputed from the macronutrients (9). Each of the 552
+changed cells (273 foods) is logged with its evidence. A nutrient that no source gives for a food
+(254 cells of 106 foods, most often folate or vitamin A) counts as zero and is marked as not
+reported. 400 foods are tagged Bangladeshi (listed in the Bangladeshi table or used
 in a household recipe); only these are recommended on their own. The compiled source had no folate
 column, although the Bangladeshi table reports folate for 296 of its 381 foods; each row's folate
 was taken from its own table and code (the Bangladeshi table, read from its PDF; the Indian table
@@ -260,8 +265,9 @@ without added folic acid [@iom1998folate]. The source has no saturated fat or ch
 method steps, from the Bangladeshi Recipe Dataset 250 (version 2). TODO(author): state who
 compiled this dataset and the food compilation, and how. Recipes store no nutrients: nutrition per
 serving is computed from the ingredients against the food table with the dataset's FAO/INFOODS
-mixed-recipe method and USDA retention factors for vitamins A and C [@usda_retention2007], and
-reproduces the source workbook exactly for every recipe that uses no corrected food. Each dish
+mixed-recipe method and USDA retention factors for vitamins A and C [@usda_retention2007]; with the
+corrected food values put back to what the compilation had, the calculation reproduces the source
+workbook's per-serving values for all 250 dishes. Each dish
 carries the dataset author's 1–10 score of how commonly it is cooked at home and its region;
 113 dishes are eaten nationwide and cooked at least a few times a month ("everyday" dishes).
 
@@ -286,7 +292,7 @@ fruit must be in season in the month of the visit [@banglapedia_fruit].
 
 | Dataset | Size | Source | Processing |
 |---|---|---|---|
-| Foods | 672 foods; energy and 12 nutrients per 100 g | FCTB 2013 (381), IFCT 2017 (266), USDA SR Legacy (23), literature (2) | 28 duplicate rows left out; 165 source values corrected and logged; folate from each row's own table (416 foods above zero); no saturated fat or cholesterol |
+| Foods | 672 foods; energy and 12 nutrients per 100 g | FCTB 2013 (381), IFCT 2017 (266), USDA SR Legacy (23), literature (2) | 28 duplicate rows left out; 552 values of 273 foods corrected and logged, 420 of them restored from the Bangladeshi table; folate from each row's own table (416 foods above zero); no saturated fat or cholesterol |
 | Recipes | 250 dishes; 2,349 ingredient rows; 172 foods; 1,105 steps | Bangladeshi Recipe Dataset 250, version 2 | Nutrition per serving computed from ingredients with retention factors; household frequency score 1–10 |
 | Exercises | 408 exercises | Exercise safety dataset, 88 cited sources | Safe, modify or avoid for five conditions; each "avoid" is a gate tag; energy cost from the 2024 Compendium |
 | Reference values | 7 files | ADA 2024, ACC/AHA 2017, WHO 2011, WHO 2004, NIH/IOM, WHO 2012, ACSM and the rule sources of Table 2 | Each value stored with its citation |
@@ -355,13 +361,19 @@ share of a week's 21 main meals at which households eat it; the multiplier only 
 score, so a dish that does nothing for the patient's targets is never lifted by being common.
 
 The **trained models** are HistGradientBoosting regressors that predict an item's suitability for a
-patient from the item's nutrients and the patient's targets, emphasis, findings and sodium limit.
+patient from the item's nutrients, the formula's own score and the patient's targets, emphasis,
+findings and sodium limit.
 They are fitted under monotonic constraints, so more of a helpful nutrient never lowers a score
 and more sodium never raises one, and the same familiarity multiplier is applied to their output.
 No real physician decisions exist yet, so the training labels are synthetic: they come from a
 hand-written suitability function, the formula plus guideline-based adjustments (saturation caps,
 a haem-iron bonus, a sodium penalty and food-group priors by finding), computed for synthetic
-patient archetypes (144 for foods and recipes, 1,120 for exercises). If no model file is present
+patient archetypes (144 for foods and recipes, 1,120 for exercises). The archetypes for foods and
+recipes cover every reference-intake group, pregnancy included, with every combination of findings,
+and each is scored under every kind of list the engine ranks (the suggestions, the foods for one
+condition, and a sample of the shorter lists the planner works through as a day fills up): 580
+lists in all. A test runs the engine for every kind of patient and requires each list of suggestions
+and of foods for a condition to be one the models are trained on. If no model file is present
 the engine falls back to the formula, and each assessment records which one ranked it. The models
 exist so that the ranking step can later learn from physicians' edits while keeping its
 constraints; until then, they reproduce the labelling function, and Section 6.5 measures how
@@ -412,18 +424,6 @@ category (low 0–3, moderate 3.5–6, high above 6) with the guideline's advice
 Unanswered elements count nothing and are listed, so an incomplete score is a lower bound. Both are
 for the physician only; the meal plan is not re-timed for Ramadan.
 
-### 5.6 Lab-slip reading
-
-A photo is read on the server by RapidOCR [@rapidocr], which runs PaddleOCR's models on ONNX
-Runtime. A rule-based parser then rebuilds the rows of the result table, skips look-alike results
-(two-hour and random glucose, HbA1c, reference ranges), converts glucose from mmol/L to mg/dL,
-reads photos taken sideways or upside down, and rejects impossible values. A value that cannot be
-read cleanly is left empty rather than guessed. A laboratory PDF is read from its own text layer.
-HbA1c, creatinine, eGFR, potassium and the lipid profile are read under the same rules, with a
-printed unit deciding any conversion; these fields were tested only on rows built for the tests,
-not on the benchmark of Section 6.6.
-The reader only pre-fills the intake form; the physician confirms every value.
-
 ## 6 Evaluation
 
 The evaluation is a simulation study in the sense of Morris et al. [@morris2019]: the data are
@@ -460,15 +460,18 @@ potassium and 19 for the lipids); the engine placed all 68 in the band the guide
 
 | Test file | What it checks | Tests |
 |---|---|---|
-| `test_llm_isolation.py` | The clinical, diet and lifestyle modules never import LLM code (guarantee 1) | 3 |
-| `test_contraindication.py` | Gated items never reach a recommendation (guarantee 2) | 12 |
+| `test_llm_isolation.py` | The clinical, diet and lifestyle modules never import LLM code (guarantee 1) | 2 |
+| `test_contraindication.py` | Gated items never reach a recommendation (guarantee 2) | 13 |
 | `test_api_gate.py` | No report (HTTP 403) before approval (guarantee 3) | 6 |
 | `test_report_wording.py` | The report is exactly the approved wording; no LLM in the report route (guarantee 3) | 26 |
 | `test_risk_scoring.py` | Thresholds match the cited guidelines (validation table) | 74 |
 | `test_lab_rules.py` | The kidney, potassium, lipid, meat-and-egg, screening, Ramadan and re-issue rules work as cited | 24 |
-| `test_evaluate_plans.py` | The ablation switches restore the gate and the models; no excluded item with the gate on | 8 |
+| `test_food_table.py` | The food table holds what the printed Bangladeshi table gives and marks what no source gives (Section 4) | 19 |
+| `test_evaluate_plans.py` | The ablation switches restore the gate and the models; no excluded item with the gate on; how coverage is counted (Section 6.4) | 10 |
+| `test_nested_cv.py` | No held-out list, nor a twin of it, reaches the training or tuning of the model judged on it (Section 6.5) | 12 |
+| `test_training_grid.py` | For every kind of patient, each list of suggestions and of foods to eat is one the food and recipe models are trained on (Section 5.3) | 7 |
 
-Table: Table 3. Automated tests behind the guarantees and the evaluation. All 450 tests of the backend suite passed on 21 November 2026.
+Table: Table 3. Automated tests behind the guarantees and the evaluation. All 609 tests of the backend suite passed on 26 December 2026.
 
 ### 6.3 Gate ablation
 
@@ -490,10 +493,10 @@ reached the suggested dishes of 48 of the 64 pregnant patient types with high bl
 whom the iron and protein emphasis of pregnancy favours red meat.
 
 *The week of meals did not.* For all 448 patient types with high blood pressure, under both
-rankers, the planner put high-sodium dishes into the week: 1.7 dish lines a week on average with the
+rankers, the planner put high-sodium dishes into the week: 1.6 dish lines a week on average with the
 trained models and 1.4 with the formula. They were three of the four high-sodium dishes that count
-as everyday dishes, all meat curries: with the models, Country Chicken Curry in 392 of the 448
-weeks, Beef Curry with Potato in 278 and Dry Spiced Beef in 92; with the formula, Beef Curry with
+as everyday dishes, all meat curries: with the models, Country Chicken Curry in 386 of the 448
+weeks, Beef Curry with Potato in 254 and Dry Spiced Beef in 94; with the formula, Beef Curry with
 Potato in 272, Dry Spiced Beef in 256 and Country Chicken Curry in 120. The weekly meat cap kept
 the count per week down, not out. The planner serves 14 different main dishes a week, and the
 trained models, which take the sodium limit into account under a constraint that more sodium never
@@ -541,50 +544,73 @@ Table: Table 4. Patient types with at least one excluded item in an output when 
 **Method.** For each patient's week (gate on), we measured each day's sodium against the 2,000 mg
 limit, each day's energy against the patient's target, the week's average day against each
 nutrient target, the week's meat and egg against the household survey's weekly figures, the
-variety of dishes across the week, and the courses left empty for want of an allowed dish.
+variety of dishes across the week, and the courses left empty for want of an allowed dish. A
+nutrient that a condition rules out as a target is not counted for that patient: potassium with
+kidney disease, which leaves 448 patient types with a potassium target. We also worked out each
+week's vitamin A without the share of mola, whose value the food table prints in brackets
+(Section 7.3).
 
 **Results.** No planned day exceeded the 2,000 mg sodium limit under either ranker (Table 5,
 Figure 3a). The limit was met by rationing salt, not by choosing low-sodium dishes: with the trained
-models, the cooking salt was cut below what the recipes call for on 5,242 of 6,272 days (83.6%), to
-a mean of 4.28 g of salt a day against 5.79 g as written, and the median day carried 1,979 mg of
-sodium. Planned energy was within 10% of the patient's target on 95.2% of days, and ranged from
-84.6% to 110.2% of it (Figure 3b). No week held more meat or egg than the survey's weekly figures
-(280.4 g and 89.1 g); the median week held 203 g of meat and 73 g of egg with the models. No week
+models, the cooking salt was cut below what the recipes call for on 5,258 of 6,272 days (83.8%), to
+a mean of 4.21 g of salt a day against 5.79 g as written, and the median day carried 1,977 mg of
+sodium. Planned energy was within 10% of the patient's target on 95.1% of days, and ranged from
+85.5% to 110.9% of it (Figure 3b). No week held more meat or egg than the survey's weekly figures
+(280.4 g and 89.1 g); the median week held 211 g of meat and 73 g of egg with the models. No week
 had an empty course, every week's 42 non-staple dishes
 (breakfast sides, dal, main dishes and vegetables) were all different, and the daily fruit was
 always one in season in November (two different fruits in the median week).
 
 Coverage of the nutrient targets by the week's average day divided the nutrients (Figure 3c).
 With the trained models, protein, fibre, zinc and vitamin C targets were met for every patient type
-(at least 99.1% with the formula). Iron was met for 85.0% overall, but for 50% of the patient types
-of women aged 30 and 45.3% of the pregnant ones, whose targets are highest. Potassium was met for
-83.0%. Folate, counted only for the foods whose own table reports it (416 of 672), was met for
-29.0%: for 126 of the 128 patient types of men aged 30, for 4 of the 384 of women who were not
-pregnant, and for none of the pregnant ones (median 76% of the 600 µg target). Calcium (median 71%
-of the target) and vitamin A (median 46%) were met for no patient type under either ranker. Every
-assessment records these coverage figures with the plan. The formula's weeks gave similar results.
+(at least 99.6% with the formula). Iron was met for 86.2% overall, but for 53.1% of the patient
+types of women aged 30 and 50.0% of the pregnant ones, whose targets are highest. Potassium was met
+for 81.7% of the 448 types with a potassium target. Calcium was met for 34.6% (median 88% of the
+target): for every pregnant type and 100 of the 128 types of men aged 30, but for none of those of
+women aged 60 and 75 or of men aged 75, whose target is highest (1,200 mg). Folate, counted only
+for the foods whose own table reports it (416 of 672), was met for 29.9%: for all 128 patient types
+of men aged 30, but for 6 of the 512 types of women, none of them pregnant (median 78% of the
+600 µg target in pregnancy). The review screen shows the physician these figures for each plan.
+
+*Vitamin A came from one fish.* The vitamin A target was met for 78.6% of the patient types (median
+115% of the target). Every planned week, under both rankers, held half to one serving of a mola
+dish, and one serving of Mola Carplet Medley alone carries 2,021 µg of vitamin A, more than two
+days' target. Without mola's vitamin A, 12.3% of the patient types would have met the target (median
+82%) with the models and 5.4% (median 73%) with the formula.
+
+*What the food table decided.* The same audit had been run on the food table as it stood before the
+printed values were restored (Section 4). Calcium and vitamin A had then been met for no patient
+type under either ranker. The formula and the planning rules are the same in both runs, so under the
+formula the difference comes from the food values alone: calcium rose from 0% to 30.4% of the
+patient types (median from 69.5% to 87% of the target) and vitamin A from 0% to 69.6% (median from
+44.5% to 108.5%). No dish gained or lost a tag that the gate excludes on, and the results of the
+gate ablation did not change under the formula.
 
 | Measure | Trained models | Formula |
 |---|---|---|
 | Patient-days | 6,272 | 6,272 |
 | Days over 2,000 mg of sodium | 0 | 0 |
-| Highest daily sodium, mg | 2,000.0 | 1,999.6 |
-| Days whose cooking salt was cut below the recipes' | 5,242 (83.6%) | 5,220 (83.2%) |
-| Mean daily cooking salt, g (as the recipes are written) | 4.28 (5.79) | 4.27 (5.71) |
-| Days within ±10% of the energy target | 5,970 (95.2%) | 5,980 (95.3%) |
-| Lowest and highest day, % of the energy target | 84.6–110.2 | 85.9–109.0 |
+| Highest daily sodium, mg | 2,000.0 | 1,999.7 |
+| Days whose cooking salt was cut below the recipes' | 5,258 (83.8%) | 5,164 (82.3%) |
+| Mean daily cooking salt, g (as the recipes are written) | 4.21 (5.79) | 4.20 (5.70) |
+| Days within ±10% of the energy target | 5,964 (95.1%) | 6,020 (96.0%) |
+| Lowest and highest day, % of the energy target | 85.5–110.9 | 85.9–109.9 |
 | Weeks over the meat or egg figure (280.4 g, 89.1 g) | 0 | 0 |
-| Median week's meat and egg, g | 203, 73 | 197, 83 |
+| Median week's meat and egg, g | 211, 73 | 195, 83 |
 | Weeks with an empty course | 0 | 0 |
 | Different non-staple dishes per week (of 42) | 42 in every week | 42 in every week |
-| Patient types meeting the target: protein, fibre, zinc, vitamin C | 100%, 100%, 100%, 100% | 100%, 99.6%, 99.1%, 100% |
-| Patient types meeting the target: iron, potassium | 85.0%, 83.0% | 85.3%, 75.0% |
-| Patient types meeting the target: folate (median coverage) | 29.0% (87.5%) | 26.3% (86.5%) |
-| Patient types meeting the target: calcium, vitamin A (median coverage) | 0% (71%), 0% (46%) | 0% (69.5%), 0% (44.5%) |
+| Patient types meeting the target: protein, fibre, zinc, vitamin C | 100%, 100%, 100%, 100% | 100%, 99.6%, 100%, 100% |
+| Patient types meeting the target: iron | 86.2% | 86.2% |
+| Patient types meeting the target: potassium (of the 448 with one) | 81.7% | 81.7% |
+| Patient types meeting the target: folate (median coverage) | 29.9% (88%) | 27.2% (87%) |
+| Patient types meeting the target: calcium (median coverage) | 34.6% (88%) | 30.4% (87%) |
+| Patient types meeting the target: vitamin A (median coverage) | 78.6% (115%) | 69.6% (108.5%) |
+| The same without the vitamin A of mola | 12.3% (82%) | 5.4% (73%) |
+| Before the food values were restored: calcium; vitamin A | 0% (70%); 0% (47%) | 0% (69.5%); 0% (44.5%) |
 
-Table: Table 5. Audit of the planned weeks of 896 synthetic patient types. Source: `thesis/results/plan_audit_summary.csv`, `plan_audit_patients.csv` and `plan_audit_days.csv`.
+Table: Table 5. Audit of the planned weeks of 896 synthetic patient types. Source: `thesis/results/plan_audit_summary.csv`, `plan_audit_patients.csv` and `plan_audit_days.csv`; last row, `plan_audit_summary_engine_0_17_1.csv`.
 
-![Figure 3. The planned weeks against fixed targets (trained models): (a) sodium per planned day against the 2,000 mg limit; (b) energy per day as a percentage of the patient's target, with the ±10% band shaded; (c) each nutrient's coverage by the week's average day (median and 10th–90th percentile over patient types). Folate counts only the foods whose own table reports it.](../figures/plan_audit.png)
+![Figure 3. The planned weeks against fixed targets (trained models): (a) sodium per planned day against the 2,000 mg limit; (b) energy per day as a percentage of the patient's target, with the ±10% band shaded; (c) each nutrient's coverage by the week's average day (median and 10th–90th percentile over patient types). Folate counts only the foods whose own table reports it; potassium is shown for the 448 patient types without kidney disease, since the others have no potassium target.](../figures/plan_audit.png)
 
 ### 6.5 Fidelity of the re-ranking models to their labelling function
 
@@ -594,8 +620,21 @@ synthetic archetypes were split into five groups, each held out in turn, and the
 search (three inner folds, eight candidates per model) ran only on the other four, so no held-out
 archetype took part in tuning. Each archetype was a distinct patient type: combinations that give
 a model identical inputs (women aged 51–70 and over 70 share their reference intakes, and kidney
-disease and a high serum potassium change the emphasis in the same way) were built once, so that
-no held-out archetype had a copy among the training ones. For each held-out archetype we compared
+disease and a high serum potassium change the emphasis in the same way) were built once.
+
+Distinct archetypes can still have the same right answer, because the labelling function takes no
+account of some of what describes a patient: of sex for the exercises, for example, or of the
+intake group for the foods when no nutrient is emphasised. Had each archetype been held out by
+itself, 50% of the held-out food and recipe lists and 99.9% of the exercise lists would have had a
+twin in the training data: a list of another archetype with the same items, scored the same up to a
+constant. Archetypes with a twin list between them were therefore held out together [@roberts2017],
+in the outer and the inner folds (32 groups for foods and for recipes, 10 for exercises), and a test
+checks that no twin is left. Such reuse is a known weakness of the field: in a scoping review of
+diet recommenders for chronic conditions, four of the five offline evaluations used the same data
+for training and testing [@dong2026]. The foods, dishes and exercises were the same in training and
+test by design, since the engine always ranks the same catalogue.
+
+For each held-out archetype we compared
 the model's ranking with the noise-free label's over the items the engine itself offers (133
 foods and 207 dishes before a patient's own exclusions; the exercises the gate and the
 prescription's rules allow) by the Spearman rank correlation, the overlap of the top 10 items (top
@@ -603,36 +642,34 @@ prescription's rules allow) by the Spearman rank correlation, the overlap of the
 [@jarvelin2002].
 
 **Results.** Table 6 gives the results. The shipped models followed the label most closely for all
-three item types, with a standard deviation across the five outer folds of 0.0002 (foods), 0.0001
-(recipes) and 0.0007 (exercises) in Spearman correlation. Tuning the hyperparameters on every
-archetype instead, without nesting, gave nearly the same figures (foods 0.9986 nested against
-0.9987, recipes 0.9981 against 0.9979, exercises 0.9864 against 0.9867), so nesting changed them by
-at most 0.0003. The formula, which the engine uses when no model is present, agreed with the label
-at 0.83 (foods), 0.81 (recipes) and 0.77 (exercises).
+three item types, with a standard deviation across the five outer folds of 0.0006 (foods), 0.0011
+(recipes) and 0.0086 (exercises) in Spearman correlation. Tuning the hyperparameters on every
+archetype instead, without nesting, gave nearly the same figures (foods 0.9979 nested against
+0.9979, recipes 0.9969 against 0.9969, exercises 0.9816 against 0.9797), so nesting changed them by
+at most 0.0019. The models did not depend on having seen an answer: over the held-out lists whose
+right order was nowhere in the training data (97% of the food lists, all of the recipe lists and
+74% of the exercise lists), the correlations were 0.9978, 0.9969 and 0.9814. By intake group they ran
+from 0.997 to 0.998 for foods and from 0.996 to 0.997 for recipes; for the pregnant archetypes they
+were 0.997 and 0.996, against 0.82 and 0.66 for the formula. By exercise group they were 0.973
+(aerobic, lists of only four to eight exercises), 0.989 (strength), 0.982 (flexibility) and 0.995
+(balance). The formula, which the engine uses when no model is present, agreed with the label
+at 0.84 (foods), 0.79 (recipes) and 0.77 (exercises); its score is among each model's inputs and the
+label starts from it, so the difference is what the models add to it.
 
 | Model | Foods: Spearman (top-10, nDCG@10) | Recipes: Spearman (top-10, nDCG@10) | Exercises: Spearman (top-3, nDCG@3) |
 |---|---|---|---|
-| HistGradientBoosting (shipped) | **0.999** (0.98, 0.999) | **0.998** (0.95, 0.999) | **0.986** (0.99, 0.998) |
-| Random forest | 0.987 (0.97, 0.996) | 0.977 (0.87, 0.991) | 0.897 (0.87, 0.970) |
-| Gradient boosting (untuned) | 0.974 (0.94, 0.990) | 0.986 (0.88, 0.992) | 0.930 (0.91, 0.992) |
-| Deterministic formula | 0.833 (0.76, 0.884) | 0.806 (0.72, 0.937) | 0.770 (0.54, 0.894) |
-| Linear regression | 0.518 (0.57, 0.631) | 0.462 (0.31, 0.668) | 0.859 (0.83, 0.972) |
+| HistGradientBoosting (shipped) | **0.998** (0.97, 0.999) | **0.997** (0.94, 0.998) | **0.982** (0.97, 0.996) |
+| Random forest | 0.982 (0.94, 0.988) | 0.968 (0.87, 0.989) | 0.878 (0.85, 0.967) |
+| Gradient boosting (untuned) | 0.971 (0.93, 0.987) | 0.981 (0.88, 0.990) | 0.930 (0.93, 0.992) |
+| Deterministic formula | 0.841 (0.75, 0.880) | 0.785 (0.73, 0.932) | 0.771 (0.55, 0.896) |
+| Linear regression | 0.525 (0.59, 0.636) | 0.479 (0.31, 0.681) | 0.846 (0.81, 0.966) |
 
-Table: Table 6. Agreement with the synthetic labelling function on held-out archetypes (nested cross-validation; means over archetypes). Source: `thesis/results/*_recommender_comparison.csv`.
+Table: Table 6. Agreement with the synthetic labelling function on held-out archetypes (nested cross-validation; means over the held-out lists). Source: `thesis/results/*_recommender_comparison.csv`.
 
 These figures measure fidelity to a known function, as a metamodel is validated against the model
 it emulates [@degeling2020], and nothing more. The labelling function is a hand-written
 combination of cited guidance; that the models reproduce it says nothing about whether its
 rankings are good for real patients or whether physicians would agree with them.
-
-### 6.6 Lab-slip reading
-
-On 351 fields from synthetic lab slips (five layouts, three fonts and nine kinds of photo damage,
-such as tilt, rotation, shadow, blur and distance), 73.8% were read correctly before the
-orientation and abstention rules were added and 99.7% after; the one field still missed was left
-empty, not filled with a wrong value. Reading took about 1.5 s per photo on a CPU. The slips were
-made up for testing, and the rules were developed against them, so these are development-set
-figures; the reader has not been tested on real phone photos, Bangla text or handwriting.
 
 ## 7 Discussion
 
@@ -660,22 +697,31 @@ what is preferred (the ranking) is what kept these dishes out of the plan. This 
 view that safety should not rest on the learned component [@li2026], although that preprint's
 pipeline, task and data differ from ours and its numbers are not comparable.
 
-The plan audit shows what a week of Bangladeshi home dishes, planned this way, does not supply. No
-week reached the calcium or vitamin A reference intake; iron fell short for half of the weeks of
-women aged 30 and 55% of those of pregnant patient types; and folate fell short in every pregnant
-week and in all but 4 of the 384 weeks of the other women, although it counts only the foods whose
-own table reports it, so these weeks may hold more. We did not investigate how much of each
-shortfall comes from the dishes and how much from the food table's values; a dietitian's review of
-these plans is needed. Either way, these are decisions for the physician, for example about
-supplements, and the audit shows them before any physician opens a plan.
+The plan audit shows what a week of Bangladeshi home dishes, planned this way, does not supply.
+Calcium fell short for about two thirds of the patient types, among them every one whose target is
+1,200 mg; iron fell short in 47% of the weeks of women aged 30 and half of those of pregnant patient
+types; and folate fell short in nearly every week planned for a woman, although it counts only the
+foods whose own table reports it, so these weeks may hold more. Vitamin A mostly reached its target,
+but on the strength of one small fish, whose vitamin A the body may use poorly (Section 7.3). A
+dietitian's review of these plans is needed. The shortfalls
+are decisions for the physician, for example about supplements, and the review screen now shows
+them for each plan before it is approved.
+
+A food table can decide such a result as much as the dishes do. Restoring what the compilation had
+lost from the printed table took vitamin A from met for no patient type to met for most, with no
+change to a dish, a rule or the formula. A food table that
+stores an unknown value as zero hides such a loss, because the plan then looks poor rather than
+unmeasured. The table now marks the 254 values that no source gives, and a test holds it to the
+printed book; systems that plan meals from a compiled food table may need the same two safeguards.
 
 The models' fidelity to their labelling function is near its ceiling, as expected of a flexible
 model fitted to a known function [@degeling2020]. Training on labels produced by hand-written rules
 resembles weak supervision [@ratner2017], but without an independent reference standard such
 figures cannot speak to plan quality. The baselines were also not equally tuned or constrained, and
 tuned simple models often match complex ones [@ferraridacrema2019]; a tuned, unconstrained
-HistGradientBoosting model is the missing comparison. Per-archetype distributions and subgroup
-results, as TRIPOD+AI recommends [@collins2024], should accompany the next retraining.
+HistGradientBoosting model is the missing comparison. Section 6.5 gives the results by intake group
+and by exercise group; per-archetype distributions, as TRIPOD+AI recommends [@collins2024], should
+accompany the next retraining.
 
 ### 7.2 Comparison with prior work
 
@@ -697,8 +743,10 @@ guideline, which is the "information rather than recommendation" mitigation of a
 - **Synthetic labels.** The models learn a hand-written suitability function built from cited
   guidance. The figures in Table 6 say how faithfully it is recovered, not that the rankings are
   good. Synthetic data used as if it were real yields models that do not generalise to real data
-  [@vanbreugel2023], and holding out archetypes of a full factorial grid tests interpolation, not
-  extrapolation [@saeb2017; @roberts2017].
+  [@vanbreugel2023], and holding out groups of archetypes from a full factorial grid still tests
+  interpolation more than extrapolation [@saeb2017; @roberts2017]. Every item was in both training
+  and test, so nothing is known about how the models would score a food, dish or exercise added
+  later.
 - **The gate is only as good as its tags and rules.** The ablation shows that the gate removes what
   its tags name; whether every unsuitable item carries the right tag was not tested. An audit
   against an independently hand-labelled set of contraindications is needed, and rule compliance
@@ -710,9 +758,14 @@ guideline, which is the "information rather than recommendation" mitigation of a
   solid-fat dishes instead of counting saturated fat. Matched by species to the Indian table or
   USDA SR28, ingredients with a saturated-fat candidate carried a median 99.6% of each recipe's fat
   (`thesis/results/fat_coverage_summary.csv`), but each match still needs checking by hand. Dried
-  fish values are for unsalted samples; salted dried fish carries much more sodium.
-- **OCR on synthetic slips only.** The lab-slip reader is untested on real phone photos, Bangla
-  text and handwriting.
+  fish values are for unsalted samples; salted dried fish carries much more sodium. A nutrient no
+  source reports for a food counts as zero (254 values of 106 foods), so real coverage may be higher.
+  The vitamin A figure rests on the value of mola, 2,680 µg per 100 g, which the Bangladeshi table
+  prints in brackets, its sign for an alternative analytical method or low quality. A later analysis
+  found 2,226 µg in pond-raised mola [@bogard2015]. Most of mola's vitamin A is 3,4-dehydroretinol,
+  counted at 40% of retinol's activity, and in a trial with 196 Bangladeshi children nine weeks of
+  mola curry did not raise serum retinol [@kongsbak2008], so a week that meets the target through
+  mola may give less usable vitamin A than the figure says.
 - **Exercise.** The injury ratings are the dataset author's, and neither they nor the Bangla
   exercise names have been reviewed by a clinician. The ACSM
   screening is only as good as the answers recorded, and the physician's approval stands in for
@@ -733,11 +786,10 @@ guideline, which is the "information rather than recommendation" mitigation of a
 
 ### 7.4 Ethics
 
-All patients, labels and lab slips in this work are synthetic, and no personal data was collected.
-Before real patient data is used the study needs ethics approval and informed consent. The local
-OCR reader keeps lab photos on the clinic's server; the optional cloud LLM reader sends the image
-to an outside company and should stay switched off for real patients unless a consent policy
-covers it. International guidance on AI in health care, such as WHO's [@who2021], served as a
+All patients and labels in this work are synthetic, and no personal data was collected.
+Before real patient data is used the study needs ethics approval and informed consent. An
+optional cloud LLM, when configured, sends text to an outside company and should stay switched off
+for real patients unless a consent policy covers it. International guidance on AI in health care, such as WHO's [@who2021], served as a
 reference standard; it does not govern Bangladesh, and the system is not presented as a medical
 device.
 
@@ -753,8 +805,7 @@ reported under DECIDE-AI [@vasey2022]. Three further steps need no participants:
 gate's tags against an independently hand-labelled contraindication set, a comparison of the
 week planner with an exact linear or integer program [@maillot2012], and retraining the models with
 blocked hold-outs (one condition or one intake group at a time) to test extrapolation
-[@roberts2017]. For the lab-slip reader, 50 to 100 consented real photos of Bangladeshi lab slips
-would show how far the synthetic figures carry over.
+[@roberts2017].
 
 ## 9 Conclusion
 
@@ -765,7 +816,8 @@ the physician approves word for word. On 896 synthetic patient types the gate le
 through. Switching it off showed it to be the only barrier for high-sodium dishes in the weeks of
 patients with high blood pressure and for some exercises at higher fitness levels, and showed that
 the rankers, trained or not, did not keep those items out. The planned weeks stayed under the sodium
-limit and near their energy targets, and fell short of calcium and vitamin A targets throughout.
+limit and near their energy targets, but most fell short of the calcium and folate targets, and most
+met the vitamin A target only through one small fish.
 These results describe the design, not its clinical value. The next step is a blinded rating study
 of the labelling function and the plans by Bangladeshi physicians and dietitians.
 
@@ -779,7 +831,7 @@ project repository; all patient data in it are synthetic.
 
 TODO(author): state how AI assistants were used in building the software and preparing the
 manuscript. The system itself uses an LLM only, and optionally, to phrase report text that the
-physician approves, and to read lab-slip photos when configured.
+physician approves.
 
 ## Conflicts of interest and funding
 

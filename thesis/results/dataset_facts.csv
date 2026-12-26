@@ -7,14 +7,19 @@ foods_from_USDA,23,first word of the source column
 foods_tagged_bangladeshi,400,in FCTB 2013 or used in a household recipe
 foods_with_folate,416,folate above 0 from the row's own table (engine 0.16.0)
 foods_tagged_bangladeshi_with_folate,289,
-corrected_food_cells,165,data/food/corrections_log.csv rows
+foods_with_a_nutrient_not_reported,106,"not_reported column: no source gives the value, stored as 0 (engine 0.18.0)"
+nutrient_cells_not_reported,254,
+corrected_foods,273,foods with at least one row in data/food/corrections_log.csv
+corrected_food_cells,552,data/food/corrections_log.csv rows
+corrected_food_cells: FCTB value restored: left out of the compiled file,347,by the log's rule column
 corrected_food_cells: IFCT vitamin A: beta-carotene eq / 12,93,by the log's rule column
-corrected_food_cells: wrong-food gap fill reverted,20,by the log's rule column
-corrected_food_cells: cited replacement,17,by the log's rule column
-corrected_food_cells: gap-filled vitamin A: filled value / 12,13,by the log's rule column
-corrected_food_cells: same species by water content,12,by the log's rule column
+corrected_food_cells: FCTB value restored: another food's value stood in its place,64,by the log's rule column
+corrected_food_cells: wrong-food gap fill reverted,11,by the log's rule column
+corrected_food_cells: same species by water content,10,by the log's rule column
+corrected_food_cells: FCTB value restored: garbled in the compiled file,9,by the log's rule column
 corrected_food_cells: energy from macros,9,by the log's rule column
-corrected_food_cells: gap-filled vitamin A: own beta-carotene eq / 12,1,by the log's rule column
+corrected_food_cells: cited analysis of the same species,5,by the log's rule column
+corrected_food_cells: gap-filled vitamin A: filled value / 12,4,by the log's rule column
 recipes,250,data/recipe/recipes.csv
 recipe_ingredient_rows,2349,
 foods_used_in_recipes,172,
@@ -23,7 +28,7 @@ foods_offered,133,the foods the engine suggests by themselves before a patient's
 recipes_plannable,207,the dishes the planner may schedule (src.diet.meal_plan.plannable); the recipe model is judged on these
 recipes_everyday,113,nationwide and cooked at least a few times a month (src.diet.meal_plan.everyday)
 recipes_with_added_salt,227,
-salt_share_of_recipe_sodium_median,0.883,"salt sodium / dish sodium per serving, recipes with added salt"
+salt_share_of_recipe_sodium_median,0.88,"salt sodium / dish sodium per serving, recipes with added salt"
 exercises,408,data/lifestyle/exercises.csv
 exercises_aerobic,30,
 exercises_balance,24,
@@ -54,11 +59,11 @@ foods_tagged_high_mercury,5,
 recipes_tagged_high_potassium,86,
 recipes_tagged_high_potassium_plannable,82,
 recipes_tagged_high_potassium_plannable_everyday,48,
-foods_tagged_high_potassium,158,
+foods_tagged_high_potassium,160,
 recipes_tagged_high_sodium,22,
 recipes_tagged_high_sodium_plannable,21,
 recipes_tagged_high_sodium_plannable_everyday,4,
-foods_tagged_high_sodium,17,
+foods_tagged_high_sodium,18,
 recipes_tagged_high_sugar,39,
 recipes_tagged_high_sugar_plannable,0,
 recipes_tagged_high_sugar_plannable_everyday,0,

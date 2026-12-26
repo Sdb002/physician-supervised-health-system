@@ -151,7 +151,7 @@ F170,"Turnip, raw",vegetable,0.2,True,False,IFCT same species,plant (zero)
 F171,"Zucchini, green",vegetable,0.51,False,False,own,own
 F172,"Zucchini, yellow",vegetable,0.44,False,False,own,own
 F173,"Agathi, raw",vegetable,1.8,True,False,IFCT same species,plant (zero)
-F174,"Alligator weed, raw",vegetable,0,True,False,none,plant (zero)
+F174,"Alligator weed, raw",vegetable,1.2,True,False,none,plant (zero)
 F175,"Amaranth spinosus, leaves, green mix",vegetable,0.36,False,False,own,own
 F176,"Amaranth spinosus, leaves, red and green mix",vegetable,0.34,False,False,own,own
 F177,"Amaranth, leaves, green, boiled (without salt)",vegetable,0.3,True,False,IFCT same species,plant (zero)
@@ -281,7 +281,7 @@ F307,"Garlic, single clove, Kashmir",spice,0.16,False,False,own,own
 F308,"Ginger root, raw",spice,0.8,True,False,USDA same species,plant (zero)
 F309,"Ginger, dried, ground",spice,4.24,False,False,own,own
 F310,"Indian pennywort, raw",spice,0.5,True,False,none,plant (zero)
-F311,"Lemon grass, raw",spice,0,True,False,none,plant (zero)
+F311,"Lemon grass, raw",spice,0.9,True,False,none,plant (zero)
 F312,"Lemon peel, raw",spice,0.4,True,False,none,plant (zero)
 F313,"Mace, ground",spice,24.4,True,False,IFCT same species,plant (zero)
 F314,Mango ginger,spice,0.7,False,False,own,own
@@ -343,7 +343,7 @@ F369,"Jambolan, raw",fruit,0.5,True,False,none,plant (zero)
 F370,"Jambos, raw",fruit,0.3,True,False,none,plant (zero)
 F371,"Jambu fruit, ripe",fruit,0.17,False,False,own,own
 F372,"Java apple, raw",fruit,0.2,True,False,IFCT same species,plant (zero)
-F373,"Jujube, raw",fruit,0,True,False,none,plant (zero)
+F373,"Jujube, raw",fruit,0.2,True,False,none,plant (zero)
 F374,Karonda fruit,fruit,1.67,False,False,own,own
 F375,"Lemon, Kagoji, raw",fruit,1,True,False,none,plant (zero)
 F376,"Lime, sweet, raw",fruit,0.5,True,False,IFCT same species,plant (zero)

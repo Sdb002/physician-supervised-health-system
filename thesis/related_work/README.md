@@ -123,6 +123,16 @@ These change what the paper can claim. The report explains each one in context.
    decimals: food 0.9987 nested against 0.9987 before, recipes 0.9981 against 0.9981,
    exercises 0.9865 against 0.9836. Figures: `thesis/results/*_recommender_nested_cv.csv`
    and the README tables.
+   *Status 2026-12-26: a second leak, of answers rather than of tuning, fixed.* The label
+   cannot tell every two archetypes apart, so with archetypes held out one by one
+   50% of the food and recipe lists and 99.9% of the exercise lists have a twin (the same
+   items, scored the same) in the training data. Archetypes with a twin list are now held out
+   together at both levels (`twin_blocks()` in the training script). Pregnant archetypes also
+   lacked the nutrients the app emphasizes in pregnancy; they have them now
+   (`tests/test_training_grid.py`). After both, the shipped models' figures are 0.9979
+   (food, 0.9986 before), 0.9968 (recipes, 0.9981) and 0.9816 (exercises, 0.9864).
+   Trained again the same day on the corrected food table (engine 0.18.0), the food and
+   recipe models' figures are 0.9979 and 0.9969.
 3. **The live app ranks with the trained model.** It uses the shipped model when the model
    file exists, and the deterministic formula otherwise. The hand-written label function
    is used only to make training labels. The paper must therefore explain why the model
