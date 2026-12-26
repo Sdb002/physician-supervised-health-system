@@ -170,6 +170,17 @@ def catalogue(foods: list[Food], recipes: list[Recipe]) -> list[dict]:
     return dishes + everyday
 
 
+def everyday_foods(foods: list[Food], recipes: list[Recipe]) -> list[tuple[dict, tuple[Food, ...]]]:
+    """Each everyday food as the picker lists it (its entry, without
+    `source_name`), with the table rows it stands for - its preparations and
+    cultivars, not the other foods named as forms of it. The plan assistant
+    (src/chat) finds a food a patient names among these."""
+    return [
+        ({key: value for key, value in _food_entry(food).items() if key != "source_name"}, food.rows)
+        for food in _everyday_foods(foods, _dishes_by_food(recipes))
+    ]
+
+
 def record(chosen: list, foods: list[Food], recipes: list[Recipe],
            kept: list[dict] | None = None) -> list[dict]:
     """The entries to store on a patient for what a form sent, in the order

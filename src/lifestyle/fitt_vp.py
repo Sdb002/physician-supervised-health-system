@@ -15,10 +15,8 @@ same body region, and the strength exercises spread over the lower body,
 the upper body and the trunk before a second one comes from any of them.
 """
 
-import re
-
 from src.lifestyle import recommender
-from src.lifestyle.exercise_db import PLAN_GROUPS, Exercise
+from src.lifestyle.exercise_db import PLAN_GROUPS, Exercise, patient_dose_text
 from src.lifestyle.intensity import target_hr_range, volume_factor
 from src.lifestyle.ranking import (
     ExerciseContext,
@@ -46,30 +44,10 @@ _BODY_AREAS = {
 }
 
 
-_CITATION = re.compile(r"\s*\[[^\]]*\]")
-_LEFT_BLANK = re.compile(r"\s*\((?:(?:the )?(?:source|leaflet) leaves (?:them|it) blank|"
-                         r"left blank in the leaflet)\)")
-# a clause about the source rather than the exercise
-_ABOUT_THE_SOURCE = re.compile(r"\bsource\b|page gives|Compendium|\bleaflet\b")
-
-
 def patient_dose(exercise: Exercise) -> str:
-    """The dataset's dose as a patient reads it. The source text is written
-    for whoever curates the dataset: it cites ("10-15 reps [CCG]"), says what
-    the source left out ("reps set by the clinician (source leaves them
-    blank)", "ACE page gives no dose; general guideline: ...") and, for an
-    aerobic activity, quotes the Compendium. An aerobic activity has no dose
-    line: its minutes are the prescription's. The source's text stays on the
-    plan as dose_source."""
-    if exercise.category == "aerobic":
-        return ""
-    text = _LEFT_BLANK.sub("", _CITATION.sub("", exercise.dose))
-    clauses = []
-    for clause in (c.strip() for c in text.split(";")):
-        clause = re.sub(r"^general guideline:\s*", "", clause)
-        if clause and not _ABOUT_THE_SOURCE.search(clause):
-            clauses.append(re.sub(r">=\s*", "at least ", clause))
-    return "; ".join(clauses)
+    """The dataset's dose as a patient reads it (exercise_db.patient_dose_text);
+    the source's own text stays on the plan as dose_source."""
+    return patient_dose_text(exercise.category, exercise.dose)
 
 
 def exercise_entry(exercise: Exercise, ctx: ExerciseContext | None = None) -> dict:
@@ -94,10 +72,17 @@ def exercise_entry(exercise: Exercise, ctx: ExerciseContext | None = None) -> di
         "how_to": exercise.how_to,
         "easier_version": exercise.easier_version,
         "safety_notes": exercise.safety_notes,
+        # the same in Bangla where the project has it (engine 0.17.0), so the
+        # physician approves the plan with the text the patient will read
+        "dose_bn": exercise.dose_bn,
+        "how_to_bn": exercise.how_to_bn,
+        "easier_version_bn": exercise.easier_version_bn,
+        "safety_notes_bn": exercise.safety_notes_bn,
         # the dataset's note for each of the patient's conditions it has one
         # for: the "modify" ones say what to change, the others how it helps
         "condition_notes": [
-            {"condition": c, "note": exercise.notes[c], "modify": c in exercise.modify_for}
+            {"condition": c, "note": exercise.notes[c], "note_bn": exercise.notes_bn.get(c, ""),
+             "modify": c in exercise.modify_for}
             for c in sorted(conditions) if exercise.notes.get(c)
         ],
         # injured regions the dataset rates it "modify" for (engine 0.16.0):

@@ -1,4 +1,6 @@
+import importlib.util
 import os
+import sys
 import tempfile
 from pathlib import Path
 
@@ -38,6 +40,20 @@ def _no_trained_model(monkeypatch):
     monkeypatch.setattr(recommender, "load_model", lambda: None)
     monkeypatch.setattr(recommender, "load_recipe_model", lambda: None)
     monkeypatch.setattr(exercise_recommender, "load_model", lambda: None)
+
+
+@pytest.fixture(scope="session")
+def converter():
+    """scripts/convert_datasets.py (scripts/ is not a package: loaded from its file)."""
+    path = Path(__file__).resolve().parents[1] / "scripts" / "convert_datasets.py"
+    spec = importlib.util.spec_from_file_location("convert_datasets_under_test", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # dataclasses look their module up
+    try:
+        spec.loader.exec_module(module)
+        yield module
+    finally:
+        sys.modules.pop(spec.name, None)
 
 
 @pytest.fixture()

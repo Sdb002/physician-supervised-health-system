@@ -73,6 +73,13 @@ def validate_food() -> tuple[list[str], list[str], int]:
                     errors.append(f"row {i} ({rid}): kcal {value} > 900/100g")
             except (ValueError, KeyError):
                 errors.append(f"row {i} ({rid}): {col} not numeric")
+        # a value no source reports is stored as 0 and named here, so that
+        # gap is not taken for a food measured to have none
+        for col in filter(None, (row.get("not_reported") or "").split("|")):
+            if col not in NUTRIENT_COLUMNS:
+                errors.append(f"row {i} ({rid}): not_reported names {col!r}, not a nutrient column")
+            elif row.get(col) != "0":
+                errors.append(f"row {i} ({rid}): {col} is {row.get(col)}, yet not_reported lists it")
         if row.get("food_group") not in FOOD_GROUPS:
             errors.append(f"row {i} ({rid}): unknown food_group {row.get('food_group')!r}")
         for tag in filter(None, (row.get("tags") or "").split("|")):

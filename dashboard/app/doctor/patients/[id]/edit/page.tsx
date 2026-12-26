@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, ExcludedFood, Patient, PatientUpdate } from "@/lib/api";
 import { CONDITION_OPTIONS, DIETARY_RESTRICTION_OPTIONS } from "@/lib/patient-options";
-import { ActivityField, InjuryField, OptionChecks, PregnancyFields } from "@/components/patient-fields";
+import { ActivityField, HeightField, InjuryField, OptionChecks, PregnancyFields } from "@/components/patient-fields";
 import { ExcludedFoodsField, excludedFoodPicks } from "@/components/excluded-foods";
 import { ExerciseScreeningFields, RamadanFields } from "@/components/screening-fields";
 import { ErrorNote, Field, PageHeader, Skeleton, buttonPrimary, inputClass } from "@/components/ui";
@@ -91,23 +91,11 @@ export default function EditPatientPage() {
             </p>
           </div>
           <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+            <div className="grid gap-4 sm:grid-cols-[1fr_14rem]">
               <Field label={t("Full name")}>
                 <input className={inputClass} required value={form.name} onChange={(e) => set({ name: e.target.value })} />
               </Field>
-              <Field label={t("Height (cm)")}>
-                <input
-                  className={inputClass}
-                  type="number"
-                  inputMode="decimal"
-                  min={80}
-                  max={230}
-                  step="0.5"
-                  required
-                  value={form.height_cm}
-                  onChange={(e) => set({ height_cm: Number(e.target.value) })}
-                />
-              </Field>
+              <HeightField value={form.height_cm} onChange={(cm) => set({ height_cm: cm })} />
             </div>
             {patient.sex === "female" && (
               <PregnancyFields

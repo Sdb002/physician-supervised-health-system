@@ -8,9 +8,10 @@ import type { Lang } from "./use-lang";
  *
  * Display wording only. Clinical terms follow lib/clinical-terms.ts and
  * src/api/report_template.py so every screen says a thing the same way.
- * What the engine writes for the physician (cautions, rationales, exercise
- * instructions, recipe notes) comes from the API in English and is not
- * translated here. lib/ui-text.test.ts fails when a sentence a screen asks
+ * What the engine writes for the physician (cautions, rationales, recipe
+ * notes) comes from the API in English and is not translated here. Exercise
+ * instructions and recipe steps come with their own Bangla from engine
+ * 0.17.0 (the plan's *_bn fields), shown by the components that render them. lib/ui-text.test.ts fails when a sentence a screen asks
  * for is missing, or when a {placeholder} differs between the two languages. */
 
 export type Vars = Record<string, string | number>;
@@ -39,6 +40,21 @@ export function translate(lang: Lang, en: string, vars?: Vars): string {
 }
 
 export const BN: Record<string, string> = {
+  "Daily tasks": "প্রতিদিনের কাজ",
+  "Today": "আজ",
+  "Ticked off by the patient on their phone; nothing checks them.": "রোগী নিজে ফোনে টিক দেন; কেউ তা যাচাই করে না।",
+  "No approved plan yet, so no daily tasks.": "এখনো অনুমোদিত পরিকল্পনা নেই, তাই প্রতিদিনের কাজও নেই।",
+  "Streak": "টানা",
+  "1 day in a row": "টানা ১ দিন",
+  "{count} days in a row": "টানা {count} দিন",
+  "Best: {count}": "সেরা: {count}",
+  "{done} of {total} done": "{total}টির মধ্যে {done}টি শেষ",
+  "The last seven days": "গত সাত দিন",
+  "All done": "সব শেষ",
+  "Some done": "কিছু শেষ",
+  "Not done": "করা হয়নি",
+  "No plan yet": "তখনো পরিকল্পনা ছিল না",
+  "Of the last {days} days with a plan: {complete} all done, {partial} partly done, {missed} not done.": "পরিকল্পনা থাকা শেষ {days} দিনের মধ্যে: {complete} দিন সব শেষ, {partial} দিন কিছুটা, {missed} দিন করা হয়নি।",
   // ---- words used on many screens
   Search: "খুঁজুন",
   "Search…": "খুঁজুন…",
@@ -173,6 +189,14 @@ export const BN: Record<string, string> = {
   "About you": "আপনার সম্পর্কে",
   "Year of birth": "জন্মসাল",
   "Height (cm)": "উচ্চতা (সেমি)",
+  "Height unit": "উচ্চতার একক",
+  "ft, in": "ফুট, ইঞ্চি",
+  "cm": "সেমি",
+  "Height in centimetres": "উচ্চতা, সেন্টিমিটারে",
+  "Feet": "ফুট",
+  "Inches": "ইঞ্চি",
+  "ft": "ফুট",
+  "in": "ইঞ্চি",
   "What is a usual day like?": "আপনার সাধারণ দিন কেমন কাটে?",
   "Used to work out how much energy your meals should give you.":
     "আপনার খাবার থেকে কতটা শক্তি পাওয়া দরকার, তা হিসাব করতে এটি লাগে।",
@@ -308,12 +332,6 @@ export const BN: Record<string, string> = {
   "You're all caught up": "সব কাজ শেষ",
   "New assessments appear here as soon as an intake is submitted.":
     "ভিজিটের তথ্য জমা হলেই নতুন মূল্যায়ন এখানে দেখা যাবে।",
-  "Lab-report reading is on, on this server: a photo of a lab slip can prefill the intake form, and the photo never leaves the clinic. You confirm every value.":
-    "এই সার্ভারেই ল্যাব রিপোর্ট পড়া চালু আছে: ল্যাব রিপোর্টের ছবি থেকে ভিজিটের ফর্ম আগে থেকে পূরণ করা যায়, আর ছবিটি ক্লিনিকের বাইরে যায় না। প্রতিটি মান আপনি নিজে নিশ্চিত করেন।",
-  "Lab-report reading is on (Claude): a photo of a lab slip can prefill the intake form. You confirm every value.":
-    "ল্যাব রিপোর্ট পড়া চালু আছে (Claude): ল্যাব রিপোর্টের ছবি থেকে ভিজিটের ফর্ম আগে থেকে পূরণ করা যায়। প্রতিটি মান আপনি নিজে নিশ্চিত করেন।",
-  "Lab-report reading is off on this server. Typing values into the intake form works the same.":
-    "এই সার্ভারে ল্যাব রিপোর্ট পড়া বন্ধ আছে। ভিজিটের ফর্মে মান টাইপ করলেও একই কাজ হয়।",
 
   // ---- doctor: review queue
   "Review queue": "পর্যালোচনার তালিকা",
@@ -403,21 +421,20 @@ export const BN: Record<string, string> = {
     "মূল্যায়ন সঙ্গে সঙ্গে তৈরি হয়ে আপনার পর্যালোচনার অপেক্ষায় থাকে। আপনি অনুমোদন না করা পর্যন্ত রোগী কিছুই দেখেন না।",
   "Creating assessment…": "মূল্যায়ন তৈরি হচ্ছে…",
   "Create assessment": "মূল্যায়ন তৈরি করুন",
-  "Fill from a lab slip": "ল্যাব রিপোর্ট থেকে পূরণ করুন",
-  "Upload a photo of the lab report, or the PDF the lab sent, and the values are read into the form. Check each one against the slip before you submit.":
-    "ল্যাব রিপোর্টের ছবি বা ল্যাবের পাঠানো PDF আপলোড করুন, মানগুলো ফর্মে বসে যাবে। জমা দেওয়ার আগে প্রতিটি মান রিপোর্টের সঙ্গে মিলিয়ে নিন।",
-  "Reading the slip…": "রিপোর্ট পড়া হচ্ছে…",
-  "Upload lab slip photo or PDF": "ল্যাব রিপোর্টের ছবি বা PDF আপলোড করুন",
-  "Values filled in and highlighted. Check each one against the slip.":
-    "মানগুলো বসানো ও চিহ্নিত করা হয়েছে। প্রতিটি মান রিপোর্টের সঙ্গে মিলিয়ে নিন।",
-  "No values could be read from this photo. Type them in from the slip.":
-    "এই ছবি থেকে কোনো মান পড়া যায়নি। রিপোর্ট দেখে টাইপ করুন।",
-  "Reader notes: {notes}": "পাঠকের মন্তব্য: {notes}",
-  "Read from the PDF's own text, on this server.": "এই সার্ভারেই PDF-এর নিজের লেখা থেকে পড়া হয়েছে।",
-  "Read by RapidOCR, on this server.": "এই সার্ভারেই RapidOCR দিয়ে পড়া হয়েছে।",
-  "Read by {engine}.": "{engine} দিয়ে পড়া হয়েছে।",
-  "Lab-slip reading isn't set up on this server. Typing the values works the same.":
-    "এই সার্ভারে ল্যাব রিপোর্ট পড়ার ব্যবস্থা নেই। মান টাইপ করলেও একই কাজ হয়।",
+  // a lab value typed in the slip's unit, and the check before submit (lib/lab-units.ts)
+  "Unit of {test}": "{test}-এর একক",
+  "Entered as {value} {unit}": "{value} {unit} হিসেবে লেখা হবে",
+  "Switch to {unit}": "{unit}-এ বদলান",
+  "{value} is too low to be in {unit} and fits {other}. Check the unit on the slip.":
+    "{value} মানটি {unit}-এ হওয়ার জন্য খুব কম, {other}-এ মেলে। রিপোর্টে কোন একক লেখা আছে দেখে নিন।",
+  "{value} is too high to be in {unit} and fits {other}. Check the unit on the slip.":
+    "{value} মানটি {unit}-এ হওয়ার জন্য খুব বেশি, {other}-এ মেলে। রিপোর্টে কোন একক লেখা আছে দেখে নিন।",
+  "Enter a value from {min} to {max} {unit}.": "{min} থেকে {max} {unit}-এর মধ্যে একটি মান লিখুন।",
+  "If the slip prints g/L, divide by 10.": "রিপোর্টে g/L লেখা থাকলে ১০ দিয়ে ভাগ করুন।",
+  "A value above that may be the IFCC result in mmol/mol; enter the % result.":
+    "এর বেশি মান সম্ভবত mmol/mol-এ IFCC ফল; % ফলটি লিখুন।",
+  "Some values need checking before the assessment can be created; each has a note under it.":
+    "মূল্যায়ন তৈরির আগে কয়েকটি মান দেখে নিতে হবে; প্রতিটির নিচে কারণ লেখা আছে।",
 
   // ---- doctor: patient record
   Visits: "ভিজিট",
@@ -753,4 +770,64 @@ export const BN: Record<string, string> = {
   "Made by engine {version}. Rebuilds the plan from this visit's values for a new review; the patient keeps this report until you approve the new one.": "ইঞ্জিন {version} দিয়ে তৈরি। এই ভিজিটের মান থেকে নতুন পর্যালোচনার জন্য পরিকল্পনা আবার তৈরি করে; নতুনটি অনুমোদন না করা পর্যন্ত রোগী এই রিপোর্টই দেখবেন।",
   "Rebuilding…": "আবার তৈরি হচ্ছে…",
   "Rebuild on current engine": "বর্তমান ইঞ্জিনে আবার তৈরি করুন",
+  "Mobile number or email": "মোবাইল নম্বর বা ইমেইল",
+  "You sign in with this. A mobile number is enough if you have no email.": "এটি দিয়ে সাইন ইন করবেন। ইমেইল না থাকলে শুধু মোবাইল নম্বরই যথেষ্ট।",
+  "01712 345678 or you@example.com": "01712 345678 বা you@example.com",
+  "Give it to the patient now: it is not shown again. They choose their own when they sign in, and any phone still signed in is signed out.": "এখনই রোগীকে দিন: এটি আর দেখানো হবে না। সাইন ইন করার সময় রোগী নিজের পাসওয়ার্ড বেছে নেবেন, আর যে ফোনে আগে সাইন ইন করা ছিল সেটি সাইন আউট হয়ে যাবে।",
+  "The patient's password stops working and they are signed out everywhere. You get a temporary password to give them.": "রোগীর পাসওয়ার্ড আর কাজ করবে না এবং সব জায়গা থেকে সাইন আউট হয়ে যাবেন। রোগীকে দেওয়ার জন্য আপনি একটি অস্থায়ী পাসওয়ার্ড পাবেন।",
+  "Resetting…": "রিসেট হচ্ছে…",
+  "Reset password": "পাসওয়ার্ড রিসেট করুন",
+  "Forgot password? Reset it": "পাসওয়ার্ড ভুলে গেছেন? রিসেট করুন",
+  "Patient's mobile number or email": "রোগীর মোবাইল নম্বর বা ইমেইল",
+  "01712 345678 or patient@example.com": "01712 345678 বা patient@example.com",
+  "Shown once. They choose their own at sign-in.": "একবারই দেখানো হয়। সাইন ইন করার সময় নিজের পাসওয়ার্ড বেছে নেবেন।",
+  "Reset…": "রিসেট…",
+  "Current password": "বর্তমান পাসওয়ার্ড",
+  "New password": "নতুন পাসওয়ার্ড",
+  "New password again": "নতুন পাসওয়ার্ড আবার",
+  "Save new password": "নতুন পাসওয়ার্ড সংরক্ষণ করুন",
+  "Choose a new password": "নতুন পাসওয়ার্ড বেছে নিন",
+  "You signed in with a temporary password. Choose your own to go on; the temporary one stops working.": "আপনি একটি অস্থায়ী পাসওয়ার্ড দিয়ে সাইন ইন করেছেন। এগিয়ে যেতে নিজের পাসওয়ার্ড বেছে নিন; অস্থায়ীটি আর কাজ করবে না।",
+  "Forgot your password? The admin can give you a temporary one.": "পাসওয়ার্ড ভুলে গেছেন? অ্যাডমিন আপনাকে একটি অস্থায়ী পাসওয়ার্ড দিতে পারবেন।",
+  "Forgot your password? Ask your doctor: they can give you a temporary one.": "পাসওয়ার্ড ভুলে গেছেন? আপনার ডাক্তারকে বলুন: তিনি একটি অস্থায়ী পাসওয়ার্ড দিতে পারবেন।",
+  "incorrect email, phone number or password": "ইমেইল, ফোন নম্বর বা পাসওয়ার্ড ভুল",
+  "that is not a mobile number we can use: write it as 01XXXXXXXXX, or with its country code (+...)": "এই মোবাইল নম্বরটি ব্যবহার করা যাচ্ছে না: 01XXXXXXXXX এভাবে লিখুন, অথবা দেশের কোডসহ (+...)",
+  "give an email address or a mobile number to sign in with": "সাইন ইন করার জন্য একটি ইমেইল বা মোবাইল নম্বর দিন",
+  "an account with this phone number already exists": "এই ফোন নম্বরে আগে থেকেই একটি অ্যাকাউন্ট আছে",
+  "a doctor registers with an email address": "চিকিৎসক ইমেইল দিয়ে নিবন্ধন করেন",
+  "the current password is not right": "বর্তমান পাসওয়ার্ডটি ঠিক নয়",
+  "choose a password different from the current one": "বর্তমানটি থেকে আলাদা একটি পাসওয়ার্ড বেছে নিন",
+  "choose a new password before you go on": "এগিয়ে যাওয়ার আগে নতুন পাসওয়ার্ড বেছে নিন",
+  "this patient has no login account": "এই রোগীর কোনো লগইন অ্যাকাউন্ট নেই",
+  "an admin's password is set in the server's configuration": "অ্যাডমিনের পাসওয়ার্ড সার্ভারের কনফিগারেশনে ঠিক করা থাকে",
+  "The two new passwords are not the same.": "দুটি নতুন পাসওয়ার্ড এক নয়।",
+  // ---- the doctor's inbox of patients' questions (app/doctor/questions)
+  "Patient questions": "রোগীর প্রশ্ন",
+  "Questions your patients sent from the plan assistant when their approved plan could not answer them. The patient reads your reply as you write it.":
+    "অনুমোদিত পরিকল্পনা থেকে উত্তর না পেয়ে রোগীরা পরিকল্পনা-সহকারী থেকে এই প্রশ্নগুলো পাঠিয়েছেন। আপনি যেমন লিখবেন, রোগী উত্তরটি ঠিক তেমনই পড়বেন।",
+  Show: "দেখান",
+  Answered: "উত্তর দেওয়া হয়েছে",
+  "Asked {date}": "জিজ্ঞাসার তারিখ {date}",
+  "Possible emergency: the assistant told the patient to get emergency help now.":
+    "সম্ভাব্য জরুরি অবস্থা: সহকারী রোগীকে এখনই জরুরি সহায়তা নিতে বলেছে।",
+  "Written to you directly.": "সরাসরি আপনাকে লেখা।",
+  "Sent from the assistant's answer: a question about medicines.": "সহকারীর উত্তর থেকে পাঠানো: ওষুধ নিয়ে প্রশ্ন।",
+  "Sent from the assistant's answer: possible signs of an emergency.": "সহকারীর উত্তর থেকে পাঠানো: জরুরি অবস্থার সম্ভাব্য লক্ষণ।",
+  "Sent from the assistant's answer: a health question outside the plan.": "সহকারীর উত্তর থেকে পাঠানো: পরিকল্পনার বাইরের স্বাস্থ্য-প্রশ্ন।",
+  "Sent from the assistant's answer: a question it did not understand.": "সহকারীর উত্তর থেকে পাঠানো: যে প্রশ্ন সহকারী বুঝতে পারেনি।",
+  "Sent from the assistant's answer: a food, dish or exercise the plan does not have.":
+    "সহকারীর উত্তর থেকে পাঠানো: পরিকল্পনায় নেই এমন খাবার, রান্না বা ব্যায়াম।",
+  "Sent from the assistant's answer: a question the plan did not answer.": "সহকারীর উত্তর থেকে পাঠানো: যে প্রশ্নের উত্তর পরিকল্পনায় নেই।",
+  "Open the approved plan": "অনুমোদিত পরিকল্পনা খুলুন",
+  "Replied by {name}, {date}": "{name}-এর উত্তর, {date}",
+  "Your reply": "আপনার উত্তর",
+  "The patient reads your reply exactly as you write it.": "আপনি যেমন লিখবেন, রোগী উত্তরটি ঠিক তেমনই পড়বেন।",
+  "Send reply": "উত্তর পাঠান",
+  "Write a reply first.": "আগে উত্তর লিখুন।",
+  "Reply sent. The patient will see it in the app.": "উত্তর পাঠানো হয়েছে। রোগী অ্যাপে তা দেখতে পাবেন।",
+  "No questions waiting": "অপেক্ষায় কোনো প্রশ্ন নেই",
+  "No answered questions yet": "এখনো কোনো প্রশ্নের উত্তর দেওয়া হয়নি",
+  "When a patient sends a question from the assistant, it appears here.": "রোগী সহকারী থেকে প্রশ্ন পাঠালে তা এখানে দেখা যাবে।",
+  "this question has already been answered": "এই প্রশ্নের উত্তর আগেই দেওয়া হয়েছে",
+  "question not found": "প্রশ্নটি পাওয়া যায়নি",
 };

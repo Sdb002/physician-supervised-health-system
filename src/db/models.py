@@ -21,13 +21,24 @@ class Base(DeclarativeBase):
 
 class User(Base):
     """Login account. Doctors register as ``pending`` and can only sign in
-    after an admin approves them; patient accounts link to a Patient row."""
+    after an admin approves them; patient accounts link to a Patient row.
+
+    A patient signs in with an email address or a mobile number (either
+    may be missing, not both: src/api/routes/auth.py); staff always have an
+    email, which the audit log names them by."""
 
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True, nullable=True)
+    # +8801712345678 (src/core/phone.py)
+    phone: Mapped[str | None] = mapped_column(String(20), unique=True, index=True, nullable=True)
     password_hash: Mapped[str] = mapped_column(String(255))
+    # set when a doctor or admin gives the account a temporary password: the
+    # account can do nothing but choose a new one until it does
+    must_change_password: Mapped[bool] = mapped_column(default=False)
+    # sessions signed before this are no longer accepted (src/api/deps.py)
+    password_changed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     name: Mapped[str] = mapped_column(String(200))
     role: Mapped[str] = mapped_column(String(20))  # admin | doctor | patient
     status: Mapped[str] = mapped_column(String(20), default="active")  # active | pending | rejected
@@ -94,7 +105,8 @@ class Visit(Base):
     weight_kg: Mapped[float]
     # physician-confirmed values, e.g. {"fasting_glucose": 110, "systolic_bp": 135, ...}
     biomarkers: Mapped[dict] = mapped_column(JSON, default=dict)
-    # raw OCR output kept verbatim for audit; never used directly for scoring
+    # what the lab-slip reader removed on 2026-12-26 had read for older visits,
+    # kept for the audit trail; nothing writes or reads it now
     ocr_raw: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # set when this visit rebuilt an approved plan on a newer engine: the visit
     # whose weight and laboratory values it carries (POST .../visits/{id}/reissue)
@@ -182,6 +194,30 @@ class DailyTaskLog(Base):
     total: Mapped[int] = mapped_column(default=0)
     complete: Mapped[bool] = mapped_column(default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class PatientQuestion(Base):
+    """A question a patient sent their doctor from the plan assistant, when
+    the approved plan could not answer it, and the doctor's reply. It goes to
+    whoever is the patient's doctor (patients.doctor_id) when it is read, not
+    when it was asked. The patient reads the reply as the doctor wrote it."""
+
+    __tablename__ = "patient_questions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("patients.id"), index=True)
+    question: Mapped[str] = mapped_column(String(1000))
+    # what the assistant had answered (the reply's kind) and the plan it read
+    # from, for the doctor: {"kind": "medicine", "visit_id": 12}
+    context: Mapped[dict] = mapped_column(JSON, default=dict)
+    asked_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    answer: Mapped[str | None] = mapped_column(String(2000), nullable=True)
+    answered_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # when the patient opened the reply; None while unread or unanswered
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    patient: Mapped[Patient] = relationship()
 
 
 class AuditLog(Base):

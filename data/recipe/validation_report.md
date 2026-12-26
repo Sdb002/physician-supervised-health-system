@@ -1,6 +1,6 @@
 # Validation report — recipes
 
-- Date: 2026-11-21
+- Date: 2026-12-26
 - Rows: 250
 - Status: **PASS** (0 errors, 0 warnings)
 

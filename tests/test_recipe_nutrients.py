@@ -1,19 +1,21 @@
 """Computed per-serving nutrition vs hand-checked values and the source workbook.
 
 Hand check for BDR-068 (Spinach Stir-fry, serves 4), per-100 g values from
-bd_food.csv (spinach minerals from USDA FDC 168462 — see data/food/schema.md,
-correction 4); vitamin C x the ingredient's USDA R6 retention factor:
-  F216 spinach   450 g → kcal 117,    iron 12.195, vit C 21.2 x 4.5 x 0.85 = 81.09
+bd_food.csv (spinach iron 2.2 mg as FCTB 04_0025 prints it — see
+data/food/schema.md, correction 7); vitamin C x the ingredient's USDA R6
+retention factor:
+  F216 spinach   450 g → kcal 117,    iron 9.9,    vit C 21.2 x 4.5 x 0.85 = 81.09
   F153 onion      60 g → kcal 35.4,   iron 0.54,   vit C 4.5 x 0.6 x 0.85  = 2.295
   F134 garlic     12 g → kcal 17.64,  iron 0.192,  vit C 24.1 x 0.12 x 0.85 = 2.4582
   F287 red chilli  3 g → kcal 9.39,   iron 0.069,  vit C 47.4 x 0.03 x 1.0 = 1.422
   F318 nigella     2 g → kcal 11.38
   F672 oil        20 g → kcal 180
   F697 salt        3 g → kcal 0
-  totals: kcal 370.81, iron 12.996, vit C 87.265 → per serving 92.70, 3.249, 21.82
+  totals: kcal 370.81, iron 10.701, vit C 87.265 → per serving 92.70, 2.675, 21.82
 """
 
 import csv
+from dataclasses import replace
 
 import pytest
 
@@ -51,7 +53,7 @@ def recipes(foods):
 def test_spinach_stirfry_matches_hand_check(recipes):
     r = recipes["BDR-068"]
     assert r.per_serving["kcal"] == pytest.approx(92.70, abs=0.05)
-    assert r.per_serving["iron_mg"] == pytest.approx(3.249, abs=0.01)
+    assert r.per_serving["iron_mg"] == pytest.approx(2.675, abs=0.01)
     assert r.per_serving["vit_c_mg"] == pytest.approx(21.82, abs=0.01)
 
 
@@ -69,29 +71,33 @@ def test_oil_exclusion_tag_not_inherited_below_weight_share(recipes):
     assert "vegan" in recipes["BDR-021"].tags
 
 
-def test_runtime_nutrition_reproduces_the_recipe_workbook(recipes):
-    """For every recipe that uses no corrected food, the app's runtime
-    calculation must equal the source workbook's own per-serving values —
-    same method (FAO/INFOODS, USDA retention factors), same numbers."""
+def test_runtime_nutrition_reproduces_the_recipe_workbook(converter, foods):
+    """The source workbook worked out each dish from the compiled food file.
+    With every logged correction of that file undone, the app's runtime
+    calculation must give the workbook's own per-serving values for all 250
+    dishes: same method (FAO/INFOODS, USDA retention factors), same numbers,
+    and no food value changed that the log does not show."""
     with open(DATA_DIR / "food" / "corrections_log.csv", encoding="utf-8-sig", newline="") as f:
-        corrected = {row["food_id"] for row in csv.DictReader(f)}
+        corrections = list(csv.DictReader(f))
     with open(DATA_DIR / "recipe" / "raw" / "bd_recipes_250.csv", encoding="utf-8-sig",
               newline="") as f:
         source = {row["recipe_id"]: row for row in csv.DictReader(f)}
+    compiled = {fid: dict(food.nutrients) for fid, food in foods.items()}
+    for row in reversed(corrections):
+        compiled[row["food_id"]][converter.NUTRIENT_MAP[row["column"]]] = float(row["source_value"] or 0)
+    recipes = load_recipes({fid: replace(food, nutrients=compiled[fid]) for fid, food in foods.items()})
     columns = {"kcal": "energy_kcal_per_serving", "protein_g": "protein_g_per_serving",
-               "fat_g": "fat_g_per_serving", "iron_mg": "iron_mg_per_serving",
-               "sodium_mg": "sodium_mg_per_serving", "vit_a_ug": "vit_a_ug_rae_per_serving",
-               "vit_c_mg": "vit_c_mg_per_serving"}
-    checked = 0
-    for rid, recipe in recipes.items():
-        if {fid for fid, _ in recipe.ingredients} & corrected:
-            continue
-        checked += 1
+               "carb_g": "carbohydrate_g_per_serving", "fat_g": "fat_g_per_serving",
+               "fiber_g": "fibre_g_per_serving", "iron_mg": "iron_mg_per_serving",
+               "calcium_mg": "calcium_mg_per_serving", "zinc_mg": "zinc_mg_per_serving",
+               "sodium_mg": "sodium_mg_per_serving", "potassium_mg": "potassium_mg_per_serving",
+               "vit_a_ug": "vit_a_ug_rae_per_serving", "vit_c_mg": "vit_c_mg_per_serving"}
+    assert len(recipes) == 250
+    for recipe in recipes:
         for col, source_col in columns.items():
             assert recipe.per_serving[col] == pytest.approx(
-                float(source[rid][source_col]), abs=0.011
-            ), f"{rid} {col}"
-    assert checked >= 100
+                float(source[recipe.recipe_id][source_col]), abs=0.011
+            ), f"{recipe.recipe_id} {col}"
 
 
 def test_recipe_metadata_steps_and_ingredient_lines(recipes):
@@ -199,4 +205,4 @@ def test_minimal_recipe_files_still_load(foods, tmp_path):
     [recipe] = load_recipes(foods, recipes_csv, ingredients_csv)
     assert recipe.weekly_frequency_score is None
     assert recipe.steps == ()
-    assert recipe.per_serving["iron_mg"] == pytest.approx(2.71)
+    assert recipe.per_serving["iron_mg"] == pytest.approx(2.2)

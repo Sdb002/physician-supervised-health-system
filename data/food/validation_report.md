@@ -1,6 +1,6 @@
 # Validation report — bd_food.csv
 
-- Date: 2026-11-21
+- Date: 2026-12-26
 - Rows: 672
 - Status: **PASS** (0 errors, 0 warnings)
 

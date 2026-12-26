@@ -19,6 +19,7 @@ import {
 interface Row {
   patient: Patient;
   account_email: string | null;
+  account_phone?: string | null;
 }
 
 export default function AdminPatientsPage() {
@@ -53,8 +54,8 @@ export default function AdminPatientsPage() {
     if (rows === null) return null;
     const q = query.trim().toLowerCase();
     if (!q) return rows;
-    return rows.filter(({ patient, account_email }) =>
-      [patient.name, account_email ?? "", pid(patient.id), String(patient.id),
+    return rows.filter(({ patient, account_email, account_phone }) =>
+      [patient.name, account_email ?? "", account_phone ?? "", pid(patient.id), String(patient.id),
        ...patient.conditions]
         .join(" ")
         .toLowerCase()
@@ -102,7 +103,7 @@ export default function AdminPatientsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {visible.map(({ patient, account_email }) => (
+              {visible.map(({ patient, account_email, account_phone }) => (
                 <tr key={patient.id} className="hover:bg-surface-soft">
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-3">
@@ -148,7 +149,7 @@ export default function AdminPatientsPage() {
                     </select>
                   </td>
                   <td className="px-4 py-3 text-ink-soft">
-                    {account_email ?? <span className="text-ink-muted">{t("No login")}</span>}
+                    {account_email ?? account_phone ?? <span className="text-ink-muted">{t("No login")}</span>}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-ink-muted">
                     {formatDate(patient.created_at, lang)}

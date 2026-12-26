@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ExcludedFood, api } from "@/lib/api";
+import { ExcludedFood, api, asSignInFields } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { AuthLayout } from "@/components/auth-layout";
 import { CONDITION_OPTIONS_PLAIN, DIETARY_RESTRICTION_OPTIONS, INJURY_OPTIONS } from "@/lib/patient-options";
-import { ActivityField, OptionChecks, PregnancyFields, choiceRow } from "@/components/patient-fields";
+import { ActivityField, HeightField, OptionChecks, PregnancyFields, choiceRow } from "@/components/patient-fields";
 import { ExcludedFoodsField, excludedFoodPicks } from "@/components/excluded-foods";
 import { ErrorNote, Field, buttonPrimary, inputClass } from "@/components/ui";
 import { useT } from "@/lib/use-t";
@@ -22,7 +22,8 @@ export default function PatientRegisterPage() {
   const { t } = useT();
   const [form, setForm] = useState({
     name: "",
-    email: "",
+    // a mobile number or an email address: many patients have no email
+    login: "",
     password: "",
     sex: "female" as "male" | "female",
     birth_year: 1990,
@@ -46,7 +47,7 @@ export default function PatientRegisterPage() {
     try {
       await api.register({
         name: form.name,
-        email: form.email,
+        ...asSignInFields(form.login),
         password: form.password,
         role: "patient",
         profile: {
@@ -63,7 +64,7 @@ export default function PatientRegisterPage() {
           injuries: form.injuries,
         },
       });
-      const session = await api.login({ email: form.email, password: form.password });
+      const session = await api.login({ login: form.login, password: form.password });
       signIn(session);
       router.replace("/patient");
     } catch (err) {
@@ -101,14 +102,20 @@ export default function PatientRegisterPage() {
               placeholder={t("e.g. Ayesha Rahman")}
             />
           </Field>
-          <Field label={t("Email")}>
+          <Field
+            label={t("Mobile number or email")}
+            hint={t("You sign in with this. A mobile number is enough if you have no email.")}
+          >
             <input
               className={inputClass}
-              type="email"
+              type="text"
               required
-              autoComplete="email"
-              value={form.email}
-              onChange={(e) => set("email", e.target.value)}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={form.login}
+              onChange={(e) => set("login", e.target.value)}
+              placeholder={t("01712 345678 or you@example.com")}
             />
           </Field>
           <Field label={t("Password")} hint={t("At least 8 characters.")}>
@@ -156,19 +163,7 @@ export default function PatientRegisterPage() {
                 onChange={(e) => set("birth_year", Number(e.target.value))}
               />
             </Field>
-            <Field label={t("Height (cm)")}>
-              <input
-                className={inputClass}
-                type="number"
-                inputMode="decimal"
-                min={80}
-                max={230}
-                step="0.5"
-                required
-                value={form.height_cm}
-                onChange={(e) => set("height_cm", Number(e.target.value))}
-              />
-            </Field>
+            <HeightField value={form.height_cm} onChange={(cm) => set("height_cm", cm)} defaultUnit="ftin" />
           </div>
           <ActivityField
             value={form.activity_level}

@@ -100,7 +100,7 @@ export default function PortalChooser() {
                   <li key={portal.role}>
                     <Link
                       href={`/login/${portal.role}`}
-                      className={`group flex items-center gap-4 px-5 py-3.5 transition-colors duration-150 hover:bg-clinical-tint/50 ${focusRing} focus-visible:-outline-offset-2`}
+                      className={`group flex items-center gap-4 px-5 py-3.5 transition-colors duration-150 hover:bg-clinical-tint/50 ${focusRing} focus-visible:-outline-offset-2!`}
                     >
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-clinical-tint text-clinical transition-colors duration-150 group-hover:bg-clinical group-hover:text-on-clinical">
                         {portal.icon}

@@ -20,7 +20,8 @@ Writes thesis/results/fat_coverage_by_food.csv (one row per food) and
 thesis/results/fat_coverage_summary.csv (the counts, and for the recipes the
 share of each recipe's fat whose ingredient has a saturated-fat source).
 
-Usage (the same downloads as scripts/extract_folate.py):
+Usage (the PDF of scripts/extract_fctb.py and the downloads of
+scripts/extract_folate.py):
   .venv\\Scripts\\python.exe scripts\\check_fat_coverage.py FCTB_PDF IFCT_COMPOSITIONS_CSV SR28_DIR
 """
 
@@ -32,7 +33,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from extract_folate import _CODE, _words  # noqa: E402
+from extract_fctb import _CODE, _words  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FOODS = PROJECT_ROOT / "data" / "food" / "bd_food.csv"

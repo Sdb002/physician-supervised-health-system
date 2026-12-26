@@ -754,6 +754,9 @@ export default function ReviewDetailPage() {
                     plan={r.nutrition.meal_plan}
                     limits={r.nutrition.limits}
                     anthropometrics={r.anthropometrics}
+                    targets={r.nutrition.targets}
+                    emphasize={r.nutrition.emphasize}
+                    ruledOut={r.nutrition.ruled_out}
                     lang={lang}
                     staff
                   />

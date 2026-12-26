@@ -196,12 +196,13 @@ def plot_plan_audit(results_dir: Path, figures_dir: Path, plt, backend: str = "m
     _hairline_grid(ax, "y")
 
     ax = axes[2]
-    nutrients = [n for n in NUTRIENT_LABEL if f"coverage_{n}" in patients[0]
-                 and all(r.get(f"coverage_{n}") not in ("", None) for r in patients)]
     stats = []
-    for n in nutrients:
-        values = [float(r[f"coverage_{n}"]) for r in patients]
-        stats.append((n, _quantile(values, 0.1), _quantile(values, 0.5), _quantile(values, 0.9)))
+    for n in NUTRIENT_LABEL:
+        # a blank cell: the patient's condition rules the target out
+        values = [float(r[f"coverage_{n}"]) for r in patients if r.get(f"coverage_{n}")]
+        if values:
+            stats.append((n, _quantile(values, 0.1), _quantile(values, 0.5), _quantile(values, 0.9)))
+    potassium = sum(bool(r.get("coverage_potassium_mg")) for r in patients)
     stats.sort(key=lambda s: s[2])
     for i, (n, p10, p50, p90) in enumerate(stats):
         ax.plot([p10, p90], [i, i], color=color, linewidth=2, solid_capstyle="round", zorder=2)
@@ -225,7 +226,9 @@ def plot_plan_audit(results_dir: Path, figures_dir: Path, plt, backend: str = "m
 
     fig.text(0.01, 0.0, f"Week plans for {len(patients)} synthetic patient types, ranked by the "
              "trained models as shipped (the formula's plans are in plan_audit_*.csv). "
-             "Folate counts only the foods whose own table reports it.",
+             "Folate counts only the foods whose own table reports it.\n"
+             f"Potassium: the {potassium} types without kidney disease; the others have no "
+             "potassium target.",
              fontsize=7.5, color=INK_SECONDARY, ha="left", va="bottom")
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     path = figures_dir / "plan_audit.png"

@@ -22,6 +22,7 @@ const L = {
     method: "Method",
     optional: "optional",
     englishOnly: "",
+    measuresEnglish: "",
     dish: "Dish",
     type: "Type",
     cooked: "Cooked at home",
@@ -40,6 +41,7 @@ const L = {
     method: "রান্নার পদ্ধতি",
     optional: "ঐচ্ছিক",
     englishOnly: "উপকরণের মাপ ও রান্নার ধাপ ইংরেজিতে দেওয়া আছে।",
+    measuresEnglish: "উপকরণের মাপ ইংরেজিতে দেওয়া আছে।",
     dish: "রান্না",
     type: "ধরন",
     cooked: "ঘরে রান্নার হার",
@@ -224,6 +226,9 @@ export function RecommendedRecipesList({
     <ol className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface print:border-line">
       {recipes.map((recipe, index) => {
         const score = recipe.weekly_frequency_score;
+        // the method in Bangla when the plan has every step of it (engine 0.17.0)
+        const stepsInBangla = lang === "bn" && (recipe.steps_bn?.length ?? 0) > 0;
+        const steps = (stepsInBangla ? recipe.steps_bn : recipe.steps) ?? [];
         const meta = [
           recipe.category && local(RECIPE_CATEGORIES_BN, lang, recipe.category),
           recipe.diet_type && local(DIET_TYPES_BN, lang, recipe.diet_type),
@@ -299,18 +304,20 @@ export function RecommendedRecipesList({
                           </ul>
                         </div>
                       ) : null}
-                      {recipe.steps?.length ? (
+                      {steps.length ? (
                         <div className="sm:col-span-3">
                           <h4 className="text-sm font-semibold text-ink">{t.method}</h4>
                           <ol className="mt-1.5 list-decimal space-y-1.5 pl-5 text-sm leading-6 text-ink-soft marker:font-semibold marker:text-ink-muted">
-                            {recipe.steps.map((step, i) => (
+                            {steps.map((step, i) => (
                               <li key={i}>{step}</li>
                             ))}
                           </ol>
                         </div>
                       ) : null}
                     </div>
-                    {t.englishOnly && <p className="mt-2 text-xs text-ink-muted">{t.englishOnly}</p>}
+                    {(stepsInBangla ? t.measuresEnglish : t.englishOnly) && (
+                      <p className="mt-2 text-xs text-ink-muted">{stepsInBangla ? t.measuresEnglish : t.englishOnly}</p>
+                    )}
                   </details>
                 ) : null}
               </div>

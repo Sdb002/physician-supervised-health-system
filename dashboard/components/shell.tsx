@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ReactNode, useEffect } from "react";
-import { Role } from "@/lib/api";
+import { ReactNode, useEffect, useState } from "react";
+import { Role, User, api, signInName } from "@/lib/api";
+import { TASKS_CHANGED, TasksChanged, markReportSeen, newestReady, openedReport, seenReport } from "@/lib/patient-notices";
+import { QUESTIONS_CHANGED, REPLIES_SEEN, unreadReplies } from "@/lib/chat";
 import { useAuth } from "@/lib/auth";
 import { Lang, useLang } from "@/lib/use-lang";
+import { bnDigits } from "@/lib/ui-text";
 import {
   IconActivity,
   IconClipboard,
@@ -15,7 +18,9 @@ import {
   IconHeartPulse,
   IconHome,
   IconListChecks,
+  IconLock,
   IconLogout,
+  IconMessage,
   IconStethoscope,
   IconUsers,
   IconUtensils,
@@ -24,12 +29,19 @@ import { Avatar, Skeleton, focusRing } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LangSwitch } from "@/components/lang-switch";
 import { Brand, BrandMark } from "@/components/brand";
+import { ChangePasswordForm, ChooseNewPassword } from "@/components/change-password";
+import { Modal } from "@/components/modal";
 
 interface NavItem {
   href: string;
   label: string | Record<Lang, string>;
   icon: (cls: string) => ReactNode;
+  /** false: in the side menu only; a phone reaches it another way */
+  inTabBar?: false;
 }
+
+/** The plan assistant's name in the menu and on its button. */
+const ASK: Record<Lang, string> = { en: "Ask about your plan", bn: "পরিকল্পনা নিয়ে জিজ্ঞাসা" };
 
 const ROLE_CONFIG: Record<Role, { portal: string | Record<Lang, string>; nav: NavItem[] }> = {
   admin: {
@@ -47,6 +59,7 @@ const ROLE_CONFIG: Record<Role, { portal: string | Record<Lang, string>; nav: Na
       { href: "/doctor", label: { en: "Today", bn: "আজ" }, icon: (c) => <IconHome className={c} /> },
       { href: "/doctor/review", label: { en: "Review queue", bn: "পর্যালোচনার তালিকা" }, icon: (c) => <IconClipboard className={c} /> },
       { href: "/doctor/patients", label: { en: "Patients", bn: "রোগী" }, icon: (c) => <IconUsers className={c} /> },
+      { href: "/doctor/questions", label: { en: "Questions", bn: "প্রশ্ন" }, icon: (c) => <IconMessage className={c} /> },
     ],
   },
   patient: {
@@ -58,11 +71,108 @@ const ROLE_CONFIG: Record<Role, { portal: string | Record<Lang, string>; nav: Na
       { href: "/patient/foods", label: { en: "Meals", bn: "খাবার" }, icon: (c) => <IconUtensils className={c} /> },
       { href: "/patient/recipes", label: { en: "Recipes", bn: "রান্না" }, icon: (c) => <IconCookingPot className={c} /> },
       { href: "/patient/exercise", label: { en: "Exercise", bn: "ব্যায়াম" }, icon: (c) => <IconActivity className={c} /> },
+      // six tabs fill a phone's bar: there the assistant is the round button above it
+      {
+        href: "/patient/chat",
+        label: ASK,
+        icon: (c) => <IconMessage className={c} />,
+        inTabBar: false,
+      },
     ],
   },
 };
 
+const NEW_REPLIES: Record<Lang, (n: number) => string> = {
+  en: (n) => `${n} new ${n === 1 ? "reply" : "replies"} from your doctor`,
+  bn: (n) => `চিকিৎসকের ${bnDigits(String(n))}টি নতুন উত্তর`,
+};
+const WAITING_QUESTIONS: Record<Lang, (n: number) => string> = {
+  en: (n) => `${n} ${n === 1 ? "question" : "questions"} waiting for a reply`,
+  bn: (n) => `${bnDigits(String(n))}টি প্রশ্ন উত্তরের অপেক্ষায়`,
+};
+
 const SIGN_OUT: Record<Lang, string> = { en: "Sign out", bn: "সাইন আউট" };
+const CHANGE_PASSWORD: Record<Lang, string> = { en: "Change password", bn: "পাসওয়ার্ড বদলান" };
+const NEW_PLAN: Record<Lang, string> = { en: "New", bn: "নতুন" };
+const NEW_PLAN_LONG: Record<Lang, string> = {
+  en: "a new plan from your doctor",
+  bn: "ডাক্তারের দেওয়া নতুন পরিকল্পনা",
+};
+const TASKS_LEFT: Record<Lang, (n: number) => string> = {
+  en: (n) => `${n} ${n === 1 ? "task" : "tasks"} left today`,
+  bn: (n) => `আজ আরও ${bnDigits(String(n))}টি কাজ বাকি`,
+};
+
+/** What the patient's menu marks: today's tasks still to do, and a plan the
+ * doctor approved that has not been opened on this device
+ * (lib/patient-notices.ts). Read again on every page change. */
+function usePatientNotices(user: User | null, pathname: string) {
+  const [left, setLeft] = useState(0);
+  const [newReport, setNewReport] = useState(false);
+  const [replies, setReplies] = useState(0);
+  const patient = user?.role === "patient" && !user.must_change_password ? user : null;
+
+  useEffect(() => {
+    if (patient === null) return;
+    const opened = openedReport(pathname);
+    if (opened !== null) markReportSeen(patient.id, opened);
+    let live = true;
+    api.myTasks().then((view) => live && setLeft(view.plan ? view.total - view.done : 0)).catch(() => {});
+    api
+      .myDashboard()
+      .then((dash) => live && setNewReport(newestReady(dash.items) > seenReport(patient.id)))
+      .catch(() => {});
+    // the assistant page marks them read itself
+    if (pathname !== "/patient/chat") {
+      api.myQuestions().then((list) => live && setReplies(unreadReplies(list))).catch(() => {});
+    }
+    return () => {
+      live = false;
+    };
+  }, [patient, pathname]);
+
+  useEffect(() => {
+    if (patient === null) return;
+    const follow = (e: Event) => {
+      const { done, total } = (e as CustomEvent<TasksChanged>).detail;
+      setLeft(total - done);
+    };
+    const read = () => setReplies(0);
+    window.addEventListener(TASKS_CHANGED, follow);
+    window.addEventListener(REPLIES_SEEN, read);
+    return () => {
+      window.removeEventListener(TASKS_CHANGED, follow);
+      window.removeEventListener(REPLIES_SEEN, read);
+    };
+  }, [patient]);
+
+  return { left, newReport, replies };
+}
+
+/** How many of a doctor's patients' questions wait for a reply, read again
+ * on every page change and after a reply is sent. */
+function useWaitingQuestions(user: User | null, pathname: string) {
+  const [waiting, setWaiting] = useState(0);
+  const staff = user?.role === "doctor" && !user.must_change_password ? user : null;
+
+  useEffect(() => {
+    if (staff === null) return;
+    let live = true;
+    const read = () =>
+      api
+        .questionCount()
+        .then((c) => live && setWaiting(c.open))
+        .catch(() => {});
+    read();
+    window.addEventListener(QUESTIONS_CHANGED, read);
+    return () => {
+      live = false;
+      window.removeEventListener(QUESTIONS_CHANGED, read);
+    };
+  }, [staff, pathname]);
+
+  return waiting;
+}
 const SKIP: Record<Lang, string> = { en: "Skip to main content", bn: "মূল অংশে যান" };
 const NAV: Record<Lang, string> = { en: "Main", bn: "প্রধান মেনু" };
 
@@ -81,6 +191,47 @@ export function Shell({ role, children }: { role: Role; children: ReactNode }) {
   const [lang] = useLang();
   const config = ROLE_CONFIG[role];
   const home = config.nav[0].href;
+  const [changingPassword, setChangingPassword] = useState(false);
+  const notices = usePatientNotices(session?.user ?? null, pathname);
+  const waiting = useWaitingQuestions(session?.user ?? null, pathname);
+
+  const countBadge = (n: number, said: string, compact: boolean, tone = "bg-clinical") => (
+    <span
+      className={`rounded-full ${tone} font-bold text-white ${compact ? "absolute -right-1 -top-1 min-w-4.5 px-1 text-[10px] leading-4.5" : "ml-auto min-w-5.5 px-1.5 text-xs leading-5.5"} text-center`}
+    >
+      {lang === "bn" ? bnDigits(String(n)) : n}
+      <span className="sr-only"> {said}</span>
+    </span>
+  );
+
+  /** a count or a "new" mark beside a menu item */
+  const badge = (href: string, compact: boolean): ReactNode => {
+    if (role === "doctor") {
+      return href === "/doctor/questions" && waiting > 0
+        ? countBadge(waiting, WAITING_QUESTIONS[lang](waiting), compact)
+        : null;
+    }
+    if (role !== "patient") return null;
+    if (href === "/patient/today" && notices.left > 0) {
+      return countBadge(notices.left, TASKS_LEFT[lang](notices.left), compact);
+    }
+    if (href === "/patient/chat" && notices.replies > 0) {
+      return countBadge(notices.replies, NEW_REPLIES[lang](notices.replies), compact, "bg-crit-ink");
+    }
+    if (href === "/patient/reports" && notices.newReport) {
+      return compact ? (
+        <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-crit-ink ring-2 ring-surface">
+          <span className="sr-only">{NEW_PLAN_LONG[lang]}</span>
+        </span>
+      ) : (
+        <span className="ml-auto rounded-full bg-crit-tint px-2 text-xs font-bold leading-5.5 text-crit-ink">
+          {NEW_PLAN[lang]}
+          <span className="sr-only">: {NEW_PLAN_LONG[lang]}</span>
+        </span>
+      );
+    }
+    return null;
+  };
 
   useEffect(() => {
     if (ready && (session === null || session.user.role !== role)) {
@@ -99,6 +250,40 @@ export function Shell({ role, children }: { role: Role; children: ReactNode }) {
   }
 
   const user = session.user;
+
+  // a temporary password: nothing else works until the account chooses its own
+  if (user.must_change_password) {
+    return (
+      <div className="min-h-screen bg-canvas px-4 py-8">
+        <div className="mx-auto mb-6 flex max-w-md items-center justify-between gap-3">
+          <Brand caption={text(config.portal, lang)} lang={lang} />
+          <div className="flex items-center gap-1.5">
+            <LangSwitch />
+            <button
+              onClick={signOut}
+              aria-label={SIGN_OUT[lang]}
+              title={SIGN_OUT[lang]}
+              className={`cursor-pointer rounded-lg p-2 text-ink-muted hover:bg-surface-soft ${focusRing}`}
+            >
+              <IconLogout className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+        <ChooseNewPassword />
+      </div>
+    );
+  }
+
+  const passwordButton = (cls: string) => (
+    <button
+      onClick={() => setChangingPassword(true)}
+      aria-label={CHANGE_PASSWORD[lang]}
+      title={CHANGE_PASSWORD[lang]}
+      className={`shrink-0 cursor-pointer rounded-lg p-2 text-ink-muted transition-colors duration-150 hover:bg-surface hover:text-ink ${focusRing}`}
+    >
+      <IconLock className={cls} />
+    </button>
+  );
 
   return (
     <div className="flex min-h-screen">
@@ -132,6 +317,7 @@ export function Shell({ role, children }: { role: Role; children: ReactNode }) {
               >
                 {item.icon("h-5 w-5 shrink-0")}
                 {text(item.label, lang)}
+                {badge(item.href, false)}
               </Link>
             );
           })}
@@ -144,8 +330,9 @@ export function Shell({ role, children }: { role: Role; children: ReactNode }) {
             <Avatar name={user.name} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
-              <p className="truncate text-xs text-ink-muted">{user.email}</p>
+              <p className="truncate text-xs text-ink-muted">{signInName(user)}</p>
             </div>
+            {passwordButton("h-4.5 w-4.5")}
             <button
               onClick={signOut}
               aria-label={SIGN_OUT[lang]}
@@ -169,6 +356,7 @@ export function Shell({ role, children }: { role: Role; children: ReactNode }) {
           </Link>
           <div className="flex shrink-0 items-center gap-1.5">
             <LangSwitch />
+            {passwordButton("h-5 w-5")}
             <button
               onClick={signOut}
               aria-label={SIGN_OUT[lang]}
@@ -181,10 +369,37 @@ export function Shell({ role, children }: { role: Role; children: ReactNode }) {
 
         <main
           id="main-content"
-          className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-6 md:px-8 md:pb-14 md:pt-9 print:max-w-none print:p-0"
+          className={`mx-auto max-w-6xl px-4 pt-5 sm:px-6 md:px-8 md:pb-14 md:pt-9 print:max-w-none print:p-0 ${
+            role === "patient" ? "pb-40" : "pb-28"
+          }`}
         >
           {children}
         </main>
+
+        {/* the plan assistant on a phone, above the tab bar (beside the
+            side menu's item on a computer) */}
+        {role === "patient" && pathname !== "/patient/chat" && (
+          <Link
+            href="/patient/chat"
+            lang={lang}
+            aria-label={
+              notices.replies > 0
+                ? `${ASK[lang]}: ${NEW_REPLIES[lang](notices.replies)}`
+                : ASK[lang]
+            }
+            className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-clinical text-on-clinical shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clinical md:hidden print:hidden!"
+          >
+            <IconMessage className="h-6 w-6" />
+            {notices.replies > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-crit-ink px-1 text-center text-[11px] font-bold leading-5 text-white ring-2 ring-surface"
+              >
+                {lang === "bn" ? bnDigits(String(notices.replies)) : notices.replies}
+              </span>
+            )}
+          </Link>
+        )}
 
         {/* bottom tab bar: thumb-reachable, labels always visible */}
         <nav
@@ -192,7 +407,7 @@ export function Shell({ role, children }: { role: Role; children: ReactNode }) {
           className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden!"
         >
           <ul className="mx-auto flex max-w-lg">
-            {config.nav.map((item) => {
+            {config.nav.filter((item) => item.inTabBar !== false).map((item) => {
               const active = isActive(pathname, item.href, home);
               return (
                 <li key={item.href} className="flex-1">
@@ -205,11 +420,12 @@ export function Shell({ role, children }: { role: Role; children: ReactNode }) {
                     }`}
                   >
                     <span
-                      className={`flex h-7 w-12 items-center justify-center rounded-full ${
+                      className={`relative flex h-7 w-12 items-center justify-center rounded-full ${
                         active ? "bg-clinical-tint" : ""
                       }`}
                     >
                       {item.icon("h-5 w-5")}
+                      {badge(item.href, true)}
                     </span>
                     {text(item.label, lang)}
                   </Link>
@@ -219,6 +435,12 @@ export function Shell({ role, children }: { role: Role; children: ReactNode }) {
           </ul>
         </nav>
       </div>
+
+      {changingPassword && (
+        <Modal title={CHANGE_PASSWORD[lang]} onClose={() => setChangingPassword(false)}>
+          <ChangePasswordForm onDone={() => setChangingPassword(false)} onCancel={() => setChangingPassword(false)} />
+        </Modal>
+      )}
     </div>
   );
 }

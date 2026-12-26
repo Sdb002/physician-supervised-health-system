@@ -6,7 +6,7 @@ import { api, Patient, QueueItem } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { byTriage } from "@/lib/triage";
 import { useT } from "@/lib/use-t";
-import { IconAlert, IconCheck, IconClipboard, IconPlus, IconSparkles, IconUsers } from "@/components/icons";
+import { IconAlert, IconCheck, IconClipboard, IconPlus, IconUsers } from "@/components/icons";
 import { QueueList } from "@/components/queue-list";
 import {
   EmptyState,
@@ -24,16 +24,13 @@ export default function DoctorOverview() {
   const { t, n, lang } = useT();
   const [patients, setPatients] = useState<Patient[] | null>(null);
   const [queue, setQueue] = useState<QueueItem[] | null>(null);
-  const [ocrReader, setOcrReader] = useState<string | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([api.listPatients(), api.reviewQueue(), api.health()])
-      .then(([p, q, h]) => {
+    Promise.all([api.listPatients(), api.reviewQueue()])
+      .then(([p, q]) => {
         setPatients(p);
         setQueue([...q].sort(byTriage));
-        // servers before the local reader only report the API key
-        setOcrReader(h.ocr_reader !== undefined ? h.ocr_reader : h.llm_configured ? "Claude" : null);
       })
       .catch((e) => setError(e.message));
   }, []);
@@ -107,17 +104,6 @@ export default function DoctorOverview() {
           <QueueList items={queue.slice(0, 6)} />
         )}
       </section>
-
-      {ocrReader !== undefined && (
-        <p className="flex items-start gap-2 border-t border-line pt-4 text-sm text-ink-muted">
-          <IconSparkles className="mt-0.5 h-4 w-4 shrink-0" />
-          {ocrReader === "RapidOCR"
-            ? t("Lab-report reading is on, on this server: a photo of a lab slip can prefill the intake form, and the photo never leaves the clinic. You confirm every value.")
-            : ocrReader
-              ? t("Lab-report reading is on (Claude): a photo of a lab slip can prefill the intake form. You confirm every value.")
-              : t("Lab-report reading is off on this server. Typing values into the intake form works the same.")}
-        </p>
-      )}
     </div>
   );
 }

@@ -129,7 +129,7 @@ export default function AdminOverview() {
                         .join(", ") || t("No specialty or licence given")}
                     </p>
                     <p className="truncate text-sm text-ink-muted">
-                      {t("{email}, applied {date}", { email: doc.email, date: formatDate(doc.created_at, lang) })}
+                      {t("{email}, applied {date}", { email: doc.email ?? "", date: formatDate(doc.created_at, lang) })}
                     </p>
                   </div>
                   <div className="flex gap-2">

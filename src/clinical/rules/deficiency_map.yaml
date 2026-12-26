@@ -111,9 +111,11 @@ findings:
 
 # Conditions that emphasize nutrients without being a finding: a life stage,
 # not a disease. Their emphasis steers the planner and gives the condition an
-# "eat" list, but the trained recommenders are not told of them
-# (src/diet/recommender.FINDING_FEATURES lists the findings above), so adding
-# one here needs no retraining.
+# "eat" list. The trained recommenders are not told of the life stage itself
+# (src/diet/recommender.FINDING_FEATURES lists the findings above), but they do
+# see which nutrients are emphasized together, so after adding or changing one
+# here retrain the food and dish models (scripts/train_recommenders.py;
+# tests/test_training_grid.py checks that they are trained on such patients).
 life_stages:
   pregnancy:
     boost_nutrients: [iron_mg, protein_g, folate_ug]

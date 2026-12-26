@@ -2,6 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from src.api import daily_tasks
+from src.api.accounts import reset_password, sign_in_names
 from src.api.access import own_patients, patient_for
 from src.api.deps import get_db, require_staff
 from src.api.schemas import (
@@ -10,6 +12,7 @@ from src.api.schemas import (
     PatientCreate,
     PatientOut,
     PatientUpdate,
+    TemporaryPasswordOut,
     UnassignedPatientOut,
     UserOut,
     VisitOut,
@@ -143,7 +146,7 @@ def get_patient_account(
 ):
     patient_for(staff, patient_id, db)
     user = db.scalars(select(User).where(User.patient_id == patient_id)).first()
-    return PatientAccountOut(email=user.email if user else None)
+    return PatientAccountOut(email=user.email if user else None, phone=user.phone if user else None)
 
 
 @router.post("/{patient_id}/account", response_model=UserOut, status_code=201)
@@ -153,16 +156,16 @@ def create_patient_account(
     db: Session = Depends(get_db),
     staff: User = Depends(require_staff),
 ):
-    """A doctor sets up a login for a patient they registered (active immediately)."""
+    """A doctor sets up a login for a patient they registered (active
+    immediately), with an email address, a mobile number or both."""
     patient = patient_for(staff, patient_id, db)
     if db.scalars(select(User).where(User.patient_id == patient_id)).first() is not None:
         raise HTTPException(409, "this patient already has a login account")
-    email = payload.email.strip().lower()
-    if db.scalars(select(User).where(User.email == email)).first() is not None:
-        raise HTTPException(409, "an account with this email already exists")
+    email, phone = sign_in_names(db, payload.email, payload.phone)
 
     user = User(
         email=email,
+        phone=phone,
         password_hash=hash_password(payload.password),
         name=patient.name,
         role="patient",
@@ -176,6 +179,32 @@ def create_patient_account(
                  detail={"patient_id": patient.id})
     db.commit()
     return user
+
+
+@router.post("/{patient_id}/account/password", response_model=TemporaryPasswordOut)
+def reset_patient_password(
+    patient_id: int, db: Session = Depends(get_db), staff: User = Depends(require_staff)
+):
+    """The patient forgot their password: give the account a temporary one,
+    shown once, to hand over. The patient chooses their own at next sign-in;
+    every session from before is signed out (src/api/accounts.py)."""
+    patient_for(staff, patient_id, db)
+    user = db.scalars(select(User).where(User.patient_id == patient_id)).first()
+    if user is None:
+        raise HTTPException(404, "this patient has no login account")
+    password = reset_password(db, user, actor=staff.email, detail={"patient_id": patient_id})
+    return TemporaryPasswordOut(temporary_password=password)
+
+
+@router.get("/{patient_id}/tasks")
+def patient_tasks(
+    patient_id: int, db: Session = Depends(get_db), staff: User = Depends(require_staff)
+):
+    """How the patient has kept to their daily task list: the streak, the
+    last seven days and a 30-day count (src/api/daily_tasks.py). The ticks
+    are the patient's own record."""
+    patient_for(staff, patient_id, db)
+    return daily_tasks.adherence_view(db, patient_id)
 
 
 @router.get("/{patient_id}/visits", response_model=list[VisitOut])

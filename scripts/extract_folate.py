@@ -5,13 +5,10 @@ has no folate column, although two of its three sources report folate:
 
   FCTB 2013  Food Composition Table for Bangladesh (Shaheen et al., INFS,
              University of Dhaka, 2013), vitamin table, column "Folate (mcg)"
-             (TAGNAME FOL). Read from the PDF that FAO/INFOODS hosts:
-             https://www.fao.org/fileadmin/templates/food_composition/documents/FCT_10_2_14_final_version.pdf
-             The table is read by character position (pypdfium2): a value
-             belongs to the folate column when its centre lies between the
-             midpoints to the "Vitamin B6" and "Vitamin C" headers. Values are
-             kept as printed: "Tr" is trace and "[15]" is the table's mark for
-             an alternative analytical method or low quality; a blank is not
+             (TAGNAME FOL), taken from data/food/raw/fctb_printed.csv, which
+             scripts/extract_fctb.py reads from the PDF. Values are kept as
+             printed: "Tr" is trace and "[15]" is the table's mark for an
+             alternative analytical method or low quality; a blank is not
              reported.
   IFCT 2017  Indian Food Composition Tables (Longvah et al., National Institute
              of Nutrition, Hyderabad, 2017), "Total folates (B9)", read from
@@ -24,8 +21,9 @@ has no folate column, although two of its three sources report folate:
              The 23 USDA rows of the compiled file name FDC ids or no id, so
              each is matched to its SR28 food by description (USDA_ROWS).
 
-Usage (downloads are not made by this script):
-  .venv\\Scripts\\python.exe scripts\\extract_folate.py FCTB_PDF IFCT_COMPOSITIONS_CSV SR28_DIR
+Usage (downloads are not made by this script; "-" in place of one keeps that
+table's rows as they stand in the file):
+  .venv\\Scripts\\python.exe scripts\\extract_folate.py IFCT_COMPOSITIONS_CSV SR28_DIR
 
 Output columns: source, code, food_no, folate_ug, reference. For FCTB and IFCT
 rows `code` is the table's own food code, which the compiled file gives as
@@ -34,12 +32,13 @@ compiled file's No.
 """
 
 import csv
-import re
 import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 OUT = PROJECT_ROOT / "data" / "food" / "raw" / "folate_sources.csv"
+FCTB = PROJECT_ROOT / "data" / "food" / "raw" / "fctb_printed.csv"
+COLUMNS = ["source", "code", "food_no", "folate_ug", "reference"]
 
 # compiled-file No. -> SR28 NDB number (descriptions checked by hand)
 USDA_ROWS = {
@@ -68,91 +67,31 @@ USDA_ROWS = {
     338: "02053",  # Vinegar, distilled
 }
 
-_CODE = re.compile(r"^\d\d_\d{4}$")
-_VALUE = re.compile(r"^(\[?\d+(\.\d+)?\]?|Tr)$")
+
+def _read(path: Path) -> list[dict]:
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
 
 
-def _words(page) -> list[dict]:
-    """The page's words with their boxes. Loose character boxes (advance
-    widths) keep a number like "11" in one word."""
-    text = page.get_textpage()
-    words, current = [], None
-    for i in range(text.count_chars()):
-        ch = text.get_text_range(i, 1)
-        if not ch or ch.isspace():
-            if current:
-                words.append(current)
-            current = None
-            continue
-        left, bottom, right, top = text.get_charbox(i, loose=True)
-        if current and abs(bottom - current["bottom"]) < 2.5 and left - current["right"] < 1.5:
-            current["s"] += ch
-            current["right"] = max(current["right"], right)
-        else:
-            if current:
-                words.append(current)
-            current = {"s": ch, "left": left, "right": right, "bottom": bottom}
-    if current:
-        words.append(current)
-    return words
+def kept(source: str) -> list[dict]:
+    """One table's rows as they stand in the file."""
+    return [r for r in _read(OUT) if r["source"] == source]
 
 
-def _lines(words: list[dict]) -> list[list[dict]]:
-    """Words grouped into lines, top of the page first, each left to right."""
-    lines: list[dict] = []
-    for word in sorted(words, key=lambda w: -w["bottom"]):
-        for line in lines:
-            if abs(line["bottom"] - word["bottom"]) < 2.5:
-                line["words"].append(word)
-                break
-        else:
-            lines.append({"bottom": word["bottom"], "words": [word]})
-    return [sorted(line["words"], key=lambda w: w["left"])
-            for line in sorted(lines, key=lambda line: -line["bottom"])]
-
-
-def _centre(word: dict) -> float:
-    return (word["left"] + word["right"]) / 2
-
-
-def fctb_folate(pdf_path: Path) -> list[dict]:
-    import pypdfium2 as pdfium
-
-    pdf = pdfium.PdfDocument(str(pdf_path))
-    found: dict[str, tuple[str, int]] = {}
-    for number in range(len(pdf)):
-        words = _words(pdf[number])
-        folate = next((w for w in words if w["s"] == "Folate"), None)
-        b6 = next((w for w in words if w["s"] == "B6"), None)
-        vit_c = [w for w in words if w["s"] == "Vitamin" and folate and w["left"] > folate["right"]]
-        if folate is None or b6 is None or not vit_c:
-            continue  # not a page of the vitamin table (the retention factors use "Vit.")
-        vit_c = min(vit_c, key=lambda w: w["left"])
-        left = (_centre(b6) + _centre(folate)) / 2
-        right = (_centre(folate) + _centre(vit_c)) / 2
-        code = None
-        for line in _lines(words):
-            first = line[0]["s"]
-            if _CODE.match(first):
-                code = first
-                found.setdefault(code, ("", number + 1))
-            # the rows under each food give its SD/range and sample counts
-            if code is None or first in ("SD", "n") or found[code][0]:
-                continue
-            for word in line:
-                if left <= _centre(word) <= right and _VALUE.match(word["s"]):
-                    found[code] = (word["s"], number + 1)
-                    break
-    return [{"source": "FCTB 2013", "code": code, "food_no": "", "folate_ug": value,
-             "reference": f"FCTB 2013 PDF page {page}"}
-            for code, (value, page) in sorted(found.items())]
+def fctb_folate() -> list[dict]:
+    """The folate column of the printed book. Until engine 0.18.0 this script
+    read the PDF itself and searched whole pages for the column: on PDF page
+    76, which holds three tables, it took five foods' folate from the fibre
+    column of the first."""
+    return [{"source": "FCTB 2013", "code": row["code"], "food_no": "",
+             "folate_ug": row["Folate (ug)"],
+             "reference": f"FCTB 2013 PDF page {row['page_vitamins']}"}
+            for row in _read(FCTB)]
 
 
 def ifct_folate(compositions: Path) -> list[dict]:
-    with open(compositions, encoding="utf-8-sig", newline="") as f:
-        rows = list(csv.DictReader(f))
     out = []
-    for row in rows:
+    for row in _read(compositions):
         grams = row["folsum"].strip()
         out.append({"source": "IFCT 2017", "code": row["code"], "food_no": "",
                     "folate_ug": f"{float(grams) * 1e6:.2f}" if grams else "",
@@ -178,12 +117,14 @@ def usda_folate(sr28: Path) -> list[dict]:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 4:
+    if len(argv) != 3:
         print(__doc__)
         return 2
-    rows = [*fctb_folate(Path(argv[1])), *ifct_folate(Path(argv[2])), *usda_folate(Path(argv[3]))]
+    rows = [*fctb_folate(),
+            *(kept("IFCT 2017") if argv[1] == "-" else ifct_folate(Path(argv[1]))),
+            *(kept("USDA SR28") if argv[2] == "-" else usda_folate(Path(argv[2])))]
     with open(OUT, "w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=["source", "code", "food_no", "folate_ug", "reference"])
+        writer = csv.DictWriter(f, fieldnames=COLUMNS)
         writer.writeheader()
         writer.writerows(rows)
     for source in ("FCTB 2013", "IFCT 2017", "USDA SR28"):

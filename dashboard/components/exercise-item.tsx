@@ -41,7 +41,9 @@ const LABELS = {
  * its demonstration video on YouTube (labelled as a similar exercise when the
  * dataset found no exact match), and, on request, how to do it. `compact`
  * keeps the name, dose and cautions only (the printed report). The dataset's
- * text is English; a plan made before engine 0.12.0 has only a name.
+ * text is English; from engine 0.17.0 the plan also carries the project's
+ * Bangla, shown in Bangla where there is one. A plan made before engine
+ * 0.12.0 has only a name.
  */
 export function ExerciseItemView({
   ex,
@@ -55,13 +57,16 @@ export function ExerciseItemView({
   staff?: boolean;
 }) {
   const t = LABELS[lang];
+  // the plan's Bangla where it has one (engine 0.17.0), else the dataset's English
+  const say = (en?: string, bn?: string) => (lang === "bn" && bn) || en || "";
+  const howTo = say(ex.how_to, ex.how_to_bn);
+  const easier = say(ex.easier_version, ex.easier_version_bn);
+  const safety = say(ex.safety_notes, ex.safety_notes_bn);
   const cautions = (ex.condition_notes ?? []).filter((n) => n.modify);
-  const showEasierFirst = Boolean(ex.use_easier_version && ex.easier_version);
-  const hasDetails = Boolean(
-    ex.how_to || ex.safety_notes || (ex.easier_version && !showEasierFirst) || (staff && ex.source?.name),
-  );
+  const showEasierFirst = Boolean(ex.use_easier_version && easier);
+  const hasDetails = Boolean(howTo || safety || (easier && !showEasierFirst) || (staff && ex.source?.name));
   // staff read the source's own dose; patients the engine's plain version
-  const dose = staff ? ex.dose_source || ex.dose : ex.dose;
+  const dose = staff ? ex.dose_source || ex.dose : say(ex.dose, ex.dose_bn);
 
   return (
     <div>
@@ -72,7 +77,7 @@ export function ExerciseItemView({
       )}
       {showEasierFirst && (
         <p className="mt-1.5 text-sm text-ink-strong">
-          <span className="font-semibold">{t.easierFirst}</span> {ex.easier_version}
+          <span className="font-semibold">{t.easierFirst}</span> {easier}
         </p>
       )}
       {(ex.injury_modify ?? []).length > 0 && (
@@ -82,7 +87,7 @@ export function ExerciseItemView({
       )}
       {cautions.map((n) => (
         <p key={n.condition} className="mt-1.5 border-l-2 border-watch-mark pl-2 text-sm text-ink-strong">
-          <span className="font-semibold">{conditionName(n.condition, lang)}:</span> {n.note}
+          <span className="font-semibold">{conditionName(n.condition, lang)}:</span> {say(n.note, n.note_bn)}
         </p>
       ))}
       {!compact && ex.video && (
@@ -101,15 +106,15 @@ export function ExerciseItemView({
             {t.howTo}
           </summary>
           <div className="mt-1.5 space-y-1.5 text-sm leading-6 text-ink-soft">
-            {ex.how_to && <p>{ex.how_to}</p>}
-            {ex.easier_version && !showEasierFirst && (
+            {howTo && <p>{howTo}</p>}
+            {easier && !showEasierFirst && (
               <p>
-                <span className="font-semibold text-ink-strong">{t.easier}</span> {ex.easier_version}
+                <span className="font-semibold text-ink-strong">{t.easier}</span> {easier}
               </p>
             )}
-            {ex.safety_notes && (
+            {safety && (
               <p>
-                <span className="font-semibold text-ink-strong">{t.takeCare}</span> {ex.safety_notes}
+                <span className="font-semibold text-ink-strong">{t.takeCare}</span> {safety}
               </p>
             )}
             {staff && ex.source?.name && (

@@ -164,6 +164,33 @@ const BMI_CATEGORIES: Record<Lang, Record<string, string>> = {
   bn: { underweight: "কম ওজন", normal: "স্বাভাবিক ওজন", overweight: "অতিরিক্ত ওজন", obese: "স্থূলতা" },
 };
 
+/* The nutrients with a daily target (data/reference/rdi_values.yaml), by the
+ * engine's column name; nutrient-coverage.test.ts keeps the keys in step. */
+const NUTRIENTS: Record<Lang, Record<string, string>> = {
+  en: {
+    protein_g: "Protein",
+    fiber_g: "Fibre",
+    iron_mg: "Iron",
+    calcium_mg: "Calcium",
+    zinc_mg: "Zinc",
+    potassium_mg: "Potassium",
+    folate_ug: "Folate",
+    vit_a_ug: "Vitamin A",
+    vit_c_mg: "Vitamin C",
+  },
+  bn: {
+    protein_g: "প্রোটিন",
+    fiber_g: "আঁশ",
+    iron_mg: "আয়রন",
+    calcium_mg: "ক্যালসিয়াম",
+    zinc_mg: "জিংক",
+    potassium_mg: "পটাশিয়াম",
+    folate_ug: "ফোলেট",
+    vit_a_ug: "ভিটামিন এ",
+    vit_c_mg: "ভিটামিন সি",
+  },
+};
+
 const RISK_LEVELS: Record<Lang, Record<string, string>> = {
   en: {
     none: "Normal",
@@ -198,6 +225,7 @@ export const findingName = (label: string, lang: Lang = "en") => term(FINDINGS, 
 export const conditionName = (key: string, lang: Lang = "en") => term(CONDITIONS, lang, key);
 export const injuryName = (key: string, lang: Lang = "en") => term(INJURIES, lang, key);
 export const bmiCategoryName = (key: string, lang: Lang = "en") => term(BMI_CATEGORIES, lang, key);
+export const nutrientName = (key: string, lang: Lang = "en") => term(NUTRIENTS, lang, key);
 export const riskWords = (risk: string, lang: Lang = "en") => term(RISK_LEVELS, lang, risk);
 export const mealName = (key: string, lang: Lang = "en") => term(MEALS, lang, key);
 

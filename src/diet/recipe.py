@@ -88,6 +88,9 @@ class Recipe:
     salt_sodium_mg: float = 0.0
     ingredient_lines: tuple = ()  # display rows, in recipe order
     steps: tuple = ()
+    # the same steps in Bangla (engine 0.17.0; written for this project,
+    # unreviewed), "" for a step with none
+    steps_bn: tuple = ()
 
 
 def _split(raw: str) -> tuple:
@@ -179,8 +182,9 @@ def added_salt_per_serving(ingredients: list[tuple[str, float]], servings: int,
     return round(grams / servings, 3), round(sodium_mg / servings, 2)
 
 
-def _load_steps(path: Path | None) -> dict[str, list[tuple[int, str]]]:
-    steps: dict[str, list[tuple[int, str]]] = {}
+def _load_steps(path: Path | None) -> dict[str, list[tuple[int, str, str]]]:
+    """recipe id -> (step number, English, Bangla or "") in order."""
+    steps: dict[str, list[tuple[int, str, str]]] = {}
     if path is None or not path.exists():
         return steps
     with open(path, encoding="utf-8-sig", newline="") as f:
@@ -188,7 +192,8 @@ def _load_steps(path: Path | None) -> dict[str, list[tuple[int, str]]]:
             rid = (row.get("recipe_id") or "").strip()
             if rid:
                 steps.setdefault(rid, []).append(
-                    (int(row["step_no"]), row["instruction"].strip())
+                    (int(row["step_no"]), row["instruction"].strip(),
+                     (row.get("instruction_bn") or "").strip())
                 )
     return {rid: sorted(items) for rid, items in steps.items()}
 
@@ -266,6 +271,7 @@ def load_recipes(foods: dict[str, Food],
                 salt_g=salt_g,
                 salt_sodium_mg=salt_sodium_mg,
                 ingredient_lines=lines,
-                steps=tuple(text for _, text in steps_by_recipe.get(rid, [])),
+                steps=tuple(en for _, en, _ in steps_by_recipe.get(rid, [])),
+                steps_bn=tuple(bn for _, _, bn in steps_by_recipe.get(rid, [])),
             ))
     return recipes

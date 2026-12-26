@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, PatientDashboard, Report } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { seenReport } from "@/lib/patient-notices";
 import { bmi } from "@/lib/format";
 import { useLang } from "@/lib/use-lang";
 import {
@@ -32,6 +33,7 @@ const L = {
     subtitleWaiting: "Your doctor is reviewing your check-up.",
     subtitleNone: "Your plan will appear here after your first check-up.",
     currentPlan: "Your current plan",
+    newPlan: "New from your doctor",
     approvedBy: (doc: string, date: string) => `Approved by ${doc} on ${date}`,
     fullReport: "Open full report",
     eat: "Eat",
@@ -81,6 +83,7 @@ const L = {
     subtitleWaiting: "আপনার চিকিৎসক আপনার চেক-আপ পর্যালোচনা করছেন।",
     subtitleNone: "প্রথম চেক-আপের পর আপনার পরিকল্পনা এখানে দেখা যাবে।",
     currentPlan: "আপনার বর্তমান পরিকল্পনা",
+    newPlan: "ডাক্তারের দেওয়া নতুন",
     approvedBy: (doc: string, date: string) => `${doc} ${date} তারিখে অনুমোদন করেছেন`,
     fullReport: "সম্পূর্ণ রিপোর্ট দেখুন",
     eat: "খাবার",
@@ -226,7 +229,7 @@ export default function PatientHome() {
                 </Note>
               )}
               <TodayCard lang={lang} />
-              <PlanSlip report={report} lang={lang} />
+              <PlanSlip report={report} lang={lang} isNew={session !== null && report.visit_id > seenReport(session.user.id)} />
               {report.result.risk_flags.length > 0 && (
                 <Card
                   title={t.results}
@@ -355,7 +358,7 @@ export default function PatientHome() {
 
 /** The approved plan in brief, set as a signed slip: what to eat, how to
  * move, and who approved it. */
-function PlanSlip({ report, lang }: { report: Report; lang: "en" | "bn" }) {
+function PlanSlip({ report, lang, isNew = false }: { report: Report; lang: "en" | "bn"; isNew?: boolean }) {
   const t = L[lang];
   const r = report.result;
   const meals = r.nutrition?.meal_plan;
@@ -371,7 +374,15 @@ function PlanSlip({ report, lang }: { report: Report; lang: "en" | "bn" }) {
         <div className="flex items-start gap-3">
           <IconRx className="mt-0.5 h-7 w-7 shrink-0 text-clinical" strokeWidth={2.2} />
           <div>
-            <h2 className="font-display text-xl font-bold leading-7 text-ink">{t.currentPlan}</h2>
+            <h2 className="flex flex-wrap items-center gap-2 font-display text-xl font-bold leading-7 text-ink">
+              {t.currentPlan}
+              {/* approved since this phone last opened a report (lib/patient-notices.ts) */}
+              {isNew && (
+                <span className="rounded-full bg-crit-tint px-2 font-sans text-xs font-bold leading-5.5 text-crit-ink">
+                  {t.newPlan}
+                </span>
+              )}
+            </h2>
             <p className="mt-0.5 text-sm text-ink-muted">
               {t.approvedBy(report.approved_by, formatDate(report.approved_at, lang))}
             </p>

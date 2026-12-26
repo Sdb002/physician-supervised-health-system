@@ -9,7 +9,8 @@ import { IconChevronLeft, IconSearch } from "@/components/icons";
 /** Keyboard-only focus indicator. `focus-visible` rather than `focus` so a
  * mouse click doesn't leave a ring behind, while Tab stays traceable. Uses
  * `outline` rather than `ring`: outlines follow the border radius and, unlike
- * box-shadow rings, survive Windows forced-colors / high-contrast mode. */
+ * box-shadow rings, survive Windows forced-colors / high-contrast mode. A row
+ * in a clipped card draws it inside: `focus-visible:-outline-offset-2!`. */
 export const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clinical";
 
@@ -475,6 +476,12 @@ export const buttonSecondary =
 
 export const buttonDanger =
   buttonBase + "border border-crit-line bg-surface text-crit-ink hover:bg-crit-tint " + focusRingDanger;
+
+/** One button of a small unit switch (cm | ft, in; mg/dL | mmol/L), set
+ * side by side in a bordered group; the chosen one has aria-pressed. */
+export const unitButton =
+  "min-h-8 cursor-pointer px-2.5 text-xs font-semibold text-ink-soft first:rounded-l-md last:rounded-r-md " +
+  "aria-pressed:bg-clinical-tint aria-pressed:text-clinical hover:bg-surface-soft";
 
 /** Text-style action inside a panel (Edit, Add note). */
 export const linkButton =

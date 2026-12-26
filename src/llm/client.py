@@ -1,7 +1,7 @@
 """Env-gated Anthropic client.
 
 The whole app must work without an API key: callers catch
-LLMNotConfiguredError and degrade (manual biomarker entry, template reports).
+LLMNotConfiguredError and degrade (template reports, keyword rules).
 
 Requests enable the server-side refusal fallback (`fallbacks: "default"`) so a
 safety-classifier decline is retried on Anthropic's recommended fallback model
@@ -40,8 +40,8 @@ def llm_available() -> bool:
 def get_client() -> anthropic.Anthropic:
     if not llm_available():
         raise LLMNotConfiguredError(
-            "ANTHROPIC_API_KEY is not set — add it to .env to enable OCR "
-            "extraction and report phrasing. All other features work without it."
+            "ANTHROPIC_API_KEY is not set — add it to .env to enable AI "
+            "report phrasing. All other features work without it."
         )
     return anthropic.Anthropic(api_key=settings.anthropic_api_key)
 

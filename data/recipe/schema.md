@@ -13,8 +13,11 @@ computed at runtime by `src/diet/recipe.py` from the ingredient list joined
 against `data/food/bd_food.csv`, so a corrected food flows into every recipe
 that uses it. The calculation is the dataset's own FAO/INFOODS mixed-recipe
 method (raw ingredient grams × per-100 g values, vitamins A and C × the
-ingredient's USDA retention factor, ÷ servings); for every recipe that uses no
-corrected food it reproduces the workbook's per-serving values exactly.
+ingredient's USDA retention factor, ÷ servings). With the corrected food values
+put back to what the source file had, it reproduces the workbook's per-serving
+values for all 250 recipes (`tests/test_recipe_nutrients.py`). With them
+corrected, a dish that uses a corrected food differs from the workbook, as it
+should (`data/food/schema.md` and `data/food/corrections_log.csv`).
 
 Validate with `py scripts/validate_datasets.py` (it cross-checks that every
 `food_id` exists in `bd_food.csv`).
@@ -87,6 +90,7 @@ times the nutritional fit of a daily staple to outrank it (see
 | `recipe_id` | string | References `recipes.csv`. |
 | `step_no` | int | 1, 2, 3, … per recipe. |
 | `instruction` | string | One cooking step (English). |
+| `instruction_bn` | string | The same step in Bangla (engine 0.17.0), from `raw/recipe_steps_bn.csv` (English → Bangla, keyed by the exact English, written for this project and not reviewed by a clinician or a professional translator). Empty when the step has none; a dish shows its method in Bangla only when every step has it. |
 
 ## Runtime-derived exclusion tags (`src/diet/recipe.py`)
 

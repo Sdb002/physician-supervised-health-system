@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, Patient, Visit } from "@/lib/api";
+import { api, asSignInFields, Patient, Visit } from "@/lib/api";
 import { formatDate, localName } from "@/lib/clinical-terms";
 import { TRIMESTER_OPTIONS, activityLabel, dietaryRestrictionLabel } from "@/lib/patient-options";
 import { bmi, pid } from "@/lib/format";
@@ -24,6 +24,7 @@ import {
 } from "@/components/ui";
 import { TREND_COLOR_PRIMARY, TREND_COLOR_SECONDARY, TrendPoint } from "@/components/trend-chart";
 import { TrendChartCard } from "@/components/trend-chart-card";
+import { AdherenceCard } from "@/components/adherence-card";
 
 const BIOMARKER_COLUMNS: { key: string; label: string; unit: string }[] = [
   { key: "fasting_glucose", label: "Glucose", unit: "mg/dL" },
@@ -43,10 +44,15 @@ export default function PatientDetailPage() {
   const [patient, setPatient] = useState<Patient | null>(null);
   const [visits, setVisits] = useState<Visit[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [accountEmail, setAccountEmail] = useState<string | null>(null);
+  // what the patient signs in with: an email, a mobile number, or null for no login
+  const [accountLogin, setAccountLogin] = useState<string | null>(null);
   const [accountLoaded, setAccountLoaded] = useState(false);
   const [showAccountForm, setShowAccountForm] = useState(false);
-  const [accountForm, setAccountForm] = useState({ email: "", password: "" });
+  const [accountForm, setAccountForm] = useState({ login: "", password: "" });
+  // a temporary password, shown once after a reset
+  const [temporary, setTemporary] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [accountError, setAccountError] = useState<string | null>(null);
   const [accountSaving, setAccountSaving] = useState(false);
   const { t, n, rich, lang } = useT();
@@ -72,7 +78,7 @@ export default function PatientDetailPage() {
       .then(([p, v, a]) => {
         setPatient(p);
         setVisits(v);
-        setAccountEmail(a.email);
+        setAccountLogin(a.phone ?? a.email);
         setAccountLoaded(true);
       })
       .catch((e) => setError(e.message));
@@ -83,13 +89,29 @@ export default function PatientDetailPage() {
     setAccountSaving(true);
     setAccountError(null);
     try {
-      const user = await api.createPatientAccount(id, accountForm);
-      setAccountEmail(user.email);
+      const user = await api.createPatientAccount(id, {
+        ...asSignInFields(accountForm.login),
+        password: accountForm.password,
+      });
+      setAccountLogin(user.phone ?? user.email);
       setShowAccountForm(false);
     } catch (err) {
       setAccountError((err as Error).message);
     } finally {
       setAccountSaving(false);
+    }
+  };
+
+  const resetPassword = async () => {
+    setResetting(true);
+    setAccountError(null);
+    try {
+      setTemporary((await api.resetPatientPassword(id)).temporary_password);
+      setConfirmReset(false);
+    } catch (err) {
+      setAccountError((err as Error).message);
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -245,27 +267,61 @@ export default function PatientDetailPage() {
         </div>
 
         <div className="space-y-6">
+          <AdherenceCard patientId={patient.id} />
+
           <Card title={t("Patient login")}>
             {!accountLoaded ? (
               <Skeleton className="h-12" />
-            ) : accountEmail ? (
-              <p className="text-sm text-ink-soft">
-                {rich("Signs in as {email} to read approved reports.", {
-                  email: <strong className="break-all font-semibold text-ink">{accountEmail}</strong>,
-                })}
-              </p>
+            ) : accountLogin ? (
+              <div className="space-y-3">
+                <p className="text-sm text-ink-soft">
+                  {rich("Signs in as {email} to read approved reports.", {
+                    email: <strong className="break-all font-semibold text-ink">{accountLogin}</strong>,
+                  })}
+                </p>
+                {accountError && <ErrorNote message={accountError} />}
+                {temporary ? (
+                  <div className="rounded-lg border border-clinical/40 bg-clinical-tint p-3 text-sm">
+                    <p className="font-semibold text-ink">{t("Temporary password")}</p>
+                    <p className="mt-1 select-all font-mono text-lg font-bold tracking-wide text-ink">{temporary}</p>
+                    <p className="mt-1 text-ink-soft">
+                      {t("Give it to the patient now: it is not shown again. They choose their own when they sign in, and any phone still signed in is signed out.")}
+                    </p>
+                  </div>
+                ) : confirmReset ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-ink-soft">
+                      {t("The patient's password stops working and they are signed out everywhere. You get a temporary password to give them.")}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button className={buttonPrimary} disabled={resetting} onClick={resetPassword}>
+                        {resetting ? t("Resetting…") : t("Reset password")}
+                      </button>
+                      <button className={buttonSecondary} onClick={() => setConfirmReset(false)}>
+                        {t("Cancel")}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button className={buttonSecondary} onClick={() => setConfirmReset(true)}>
+                    {t("Forgot password? Reset it")}
+                  </button>
+                )}
+              </div>
             ) : showAccountForm ? (
               <form onSubmit={createAccount} className="space-y-4">
                 {accountError && <ErrorNote message={accountError} />}
-                <Field label={t("Patient email")}>
+                <Field label={t("Patient's mobile number or email")}>
                   <input
                     className={inputClass}
-                    type="email"
+                    type="text"
                     required
                     autoComplete="off"
-                    value={accountForm.email}
-                    onChange={(e) => setAccountForm((a) => ({ ...a, email: e.target.value }))}
-                    placeholder="patient@example.com"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={accountForm.login}
+                    onChange={(e) => setAccountForm((a) => ({ ...a, login: e.target.value }))}
+                    placeholder={t("01712 345678 or patient@example.com")}
                   />
                 </Field>
                 <Field label={t("Temporary password")} hint={t("At least 8 characters. Give it to the patient.")}>

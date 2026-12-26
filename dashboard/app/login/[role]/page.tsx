@@ -15,22 +15,27 @@ const ROLE_UI: Record<
     title: string;
     blurb: string;
     register: { href: string; prompt: string; label: string } | null;
+    /** who gives a temporary password to someone who forgot theirs */
+    forgot: string | null;
   }
 > = {
   admin: {
     title: "Administrator sign in",
     blurb: "Approve doctor accounts and oversee the service.",
     register: null,
+    forgot: null,
   },
   doctor: {
     title: "Doctor sign in",
     blurb: "Record check-ups, review plans and approve them.",
     register: { href: "/register/doctor", prompt: "New here?", label: "Apply for a doctor account" },
+    forgot: "Forgot your password? The admin can give you a temporary one.",
   },
   patient: {
     title: "Patient sign in",
     blurb: "Read the plan your doctor approved for you.",
     register: { href: "/register/patient", prompt: "New here?", label: "Create a patient account" },
+    forgot: "Forgot your password? Ask your doctor: they can give you a temporary one.",
   },
 };
 
@@ -38,7 +43,7 @@ export default function LoginPage() {
   const { role } = useParams<{ role: string }>();
   const router = useRouter();
   const { signIn } = useAuth();
-  const [email, setEmail] = useState("");
+  const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pendingNotice, setPendingNotice] = useState(false);
@@ -54,7 +59,7 @@ export default function LoginPage() {
     setError(null);
     setPendingNotice(false);
     try {
-      const session = await api.login({ email, password, role: role as Role });
+      const session = await api.login({ login, password, role: role as Role });
       signIn(session);
       router.replace(`/${session.user.role}`);
     } catch (err) {
@@ -91,17 +96,34 @@ export default function LoginPage() {
             })}
           </InfoNote>
         )}
-        <Field label={t("Email")}>
-          <input
-            className={inputClass}
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-          />
-        </Field>
+        {/* patients may have a phone and no email; staff sign in with their email */}
+        {role === "patient" ? (
+          <Field label={t("Mobile number or email")}>
+            <input
+              className={inputClass}
+              type="text"
+              required
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={login}
+              onChange={(e) => setLogin(e.target.value)}
+              placeholder={t("01712 345678 or you@example.com")}
+            />
+          </Field>
+        ) : (
+          <Field label={t("Email")}>
+            <input
+              className={inputClass}
+              type="email"
+              required
+              autoComplete="email"
+              value={login}
+              onChange={(e) => setLogin(e.target.value)}
+              placeholder="you@example.com"
+            />
+          </Field>
+        )}
         <Field label={t("Password")}>
           <input
             className={inputClass}
@@ -115,6 +137,7 @@ export default function LoginPage() {
         <button type="submit" disabled={busy} className={`${buttonPrimary} w-full`}>
           {busy ? t("Signing in…") : t("Sign in")}
         </button>
+        {ui.forgot && <p className="text-center text-sm text-ink-muted">{t(ui.forgot)}</p>}
       </form>
     </AuthLayout>
   );

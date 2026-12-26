@@ -1,19 +1,30 @@
 /** The figures behind a meal plan, set out so the plan can be checked rather
  * than taken on trust: carbohydrate meal by meal, each day's energy, fat and
  * sodium against the sodium limit, the cooking salt that sodium figure
- * stands on, the dishes that carry the most fat, and how the energy target
- * was worked out.
+ * stands on, how much of each daily nutrient target the plan reaches, the
+ * dishes that carry the most fat, and how the energy target was worked out.
  *
  * Every number is the engine's, and so is the sodium limit. The only
  * arithmetic here is adding a meal's lines together. Plans approved before
  * engine 0.5.0 carry day totals but no per-line figures, so they show the
  * days without the meal columns and without the last two blocks. Plans from
  * before 0.6.0 were not fitted to the sodium limit and carry no salt figures:
- * they keep the over-the-limit warning. Each day's own salt is on the plan
+ * they keep the over-the-limit warning. Plans from before 0.18.0 were added up
+ * on a food table that had lost mineral and vitamin values, so they say so
+ * instead of showing the nutrient targets. Each day's own salt is on the plan
  * itself (week-plan.tsx); this table is already as wide as its card. */
 
 import { AssessmentResult, MealItem } from "@/lib/api";
-import { MEAL_ORDER, localName, mealName, planDays, portionText, weekdayName } from "@/lib/clinical-terms";
+import {
+  MEAL_ORDER,
+  localName,
+  mealName,
+  nutrientName,
+  planDays,
+  portionText,
+  weekdayName,
+} from "@/lib/clinical-terms";
+import { CoverageRow, coverageRows, nutrientUnit, shortfalls } from "@/lib/nutrient-coverage";
 import type { Lang } from "@/lib/use-lang";
 
 type Plan = AssessmentResult["nutrition"]["meal_plan"];
@@ -93,6 +104,23 @@ const L = {
     capPart: (kind: string, planned: string, cap: string) =>
       `${planned} g of ${kind === "meat" ? "meat" : "egg"} (up to ${cap} g)`,
     and: " and ",
+    coverage: "Daily nutrient targets",
+    nutrient: "Nutrient",
+    ofTarget: "Of target",
+    target: "Daily target",
+    ug: "µg",
+    noTarget: "no target",
+    belowTarget: "below target",
+    allMet: "An average day of this plan meets every target below.",
+    someShort: (met: string, of: string, short: string) =>
+      `An average day of this plan meets ${met} of ${of} targets. Below target: ${short}.`,
+    putFirst: (names: string) => `For this patient's findings the plan puts ${names} first.`,
+    ruledOut: (names: string) =>
+      `There is no target for ${names} here: a condition of this patient rules it out, so the plan does not try to raise it.`,
+    coverageBasis:
+      "Targets are the NIH/IOM reference intakes for the patient's age and sex, or for pregnancy. A food with no recorded value counts as zero, and losses in cooking are counted for vitamins A and C only, so read these figures as estimates.",
+    earlierPlan:
+      "Not shown for this plan. It was made before engine 0.18.0, on a food table that had lost some mineral and vitamin values.",
   },
   bn: {
     byDay: "দিনভিত্তিক পুষ্টি",
@@ -156,6 +184,23 @@ const L = {
     capPart: (kind: string, planned: string, cap: string) =>
       `${kind === "meat" ? "মাংস" : "ডিম"} ${planned} গ্রাম (সর্বোচ্চ ${cap} গ্রাম)`,
     and: " ও ",
+    coverage: "দৈনিক পুষ্টির লক্ষ্য",
+    nutrient: "পুষ্টি উপাদান",
+    ofTarget: "পূরণ",
+    target: "দৈনিক লক্ষ্য",
+    ug: "মাইক্রোগ্রাম",
+    noTarget: "লক্ষ্য নেই",
+    belowTarget: "লক্ষ্যের কম",
+    allMet: "এই পরিকল্পনার গড় একটি দিনে নিচের সব লক্ষ্য পূরণ হয়।",
+    someShort: (met: string, of: string, short: string) =>
+      `এই পরিকল্পনার গড় একটি দিনে ${of}টি লক্ষ্যের মধ্যে ${met}টি পূরণ হয়। লক্ষ্যের কম: ${short}।`,
+    putFirst: (names: string) => `এই রোগীর জন্য পরিকল্পনায় আগে গুরুত্ব পেয়েছে ${names}।`,
+    ruledOut: (names: string) =>
+      `${names}: এখানে কোনো লক্ষ্য নেই। এই রোগীর একটি শারীরিক অবস্থার কারণে পরিকল্পনায় তা বাড়ানোর চেষ্টা করা হয়নি।`,
+    coverageBasis:
+      "লক্ষ্যগুলো রোগীর বয়স ও লিঙ্গ (বা গর্ভাবস্থা) অনুযায়ী এনআইএইচ/আইওএম-এর দৈনিক মাত্রা। যে খাবারের মান খাদ্য তালিকায় নেই তা শূন্য ধরা হয়েছে, আর রান্নায় ক্ষয় ধরা হয়েছে শুধু ভিটামিন এ ও সি-র জন্য; তাই সংখ্যাগুলো আনুমানিক।",
+    earlierPlan:
+      "এই পরিকল্পনার জন্য দেখানো হয়নি। এটি ইঞ্জিন ০.১৮.০-এর আগে তৈরি, যখন খাদ্য তালিকায় কিছু খনিজ ও ভিটামিনের মান বাদ পড়েছিল।",
   },
 } as const;
 
@@ -165,15 +210,37 @@ function Heading({ children }: { children: React.ReactNode }) {
   );
 }
 
-// figures are right-aligned under right-aligned headers; the row's name leads on the left
+/** One nutrient's bar: full at the target, however far past it the plan goes.
+ * The figure beside it says the same, so screen readers skip the bar. */
+function CoverageBar({ row }: { row: CoverageRow }) {
+  const short = row.status === "short";
+  return (
+    <span
+      aria-hidden="true"
+      className={`block h-2 overflow-hidden rounded-full ${short ? "bg-watch-line" : "bg-line"}`}
+    >
+      <span
+        className={`block h-full rounded-full ${short ? "bg-watch-mark" : "bg-clinical"}`}
+        style={{ width: `${Math.min(row.percent, 100)}%` }}
+      />
+    </span>
+  );
+}
+
+// figures are right-aligned under right-aligned headers; the row's name leads on the left.
+// A class added to one of these that changes what it sets needs `!` to win.
 const th = "px-2 py-1.5 text-right font-semibold last:pr-0";
 const td = "px-2 py-2 text-right text-ink-soft last:pr-0";
+const tdStrong = "px-2 py-2 text-right font-semibold text-ink last:pr-0";
 const lead = "py-2 pr-2 text-left font-semibold text-ink";
 
 export function PlanNutrition({
   plan,
   limits,
   anthropometrics,
+  targets,
+  emphasize = [],
+  ruledOut,
   lang,
   staff = false,
 }: {
@@ -181,8 +248,13 @@ export function PlanNutrition({
   /** the engine's hard limits (sodium), to set each day against */
   limits?: Record<string, number>;
   anthropometrics?: Anthropometrics;
+  /** the patient's daily nutrient targets, and which of them the findings put first */
+  targets?: Record<string, number>;
+  emphasize?: string[];
+  /** nutrients a condition rules out as a target; absent before engine 0.18.0 */
+  ruledOut?: string[];
   lang: Lang;
-  /** physicians also see energy, fat, sodium, the fattiest dishes and the energy working */
+  /** physicians also see energy, fat, sodium, the nutrient targets, the fattiest dishes and the energy working */
   staff?: boolean;
 }) {
   const t = L[lang];
@@ -224,6 +296,18 @@ export function PlanNutrition({
   );
   const capsOver = caps.some(([, c]) => c.planned > c.cap);
 
+  const coverage = staff && targets ? coverageRows(plan, targets, ruledOut ?? []) : [];
+  const judged = coverage.filter((row) => row.status !== "no_target");
+  const short = shortfalls(coverage);
+  // a nutrient's name inside a sentence
+  const word = (nutrient: string) => {
+    const name = nutrientName(nutrient, lang);
+    return name.charAt(0).toLowerCase() + name.slice(1);
+  };
+  const listed = (parts: string[]) =>
+    parts.length > 1 ? parts.slice(0, -1).join(", ") + t.and + parts[parts.length - 1] : parts.join("");
+  const unitOf = (nutrient: string) => t[nutrientUnit(nutrient) as "g" | "mg" | "ug"];
+
   return (
     <>
       {/* the tables may run on to the next page (never stranding a row or two:
@@ -245,15 +329,15 @@ export function PlanNutrition({
                 {staff && <th scope="col" className={`${th} pb-0`}>{t.sodium}</th>}
               </tr>
               <tr className="align-bottom font-normal">
-                {staff && <th scope="col" className={`${th} font-normal`}>{t.kcal}</th>}
+                {staff && <th scope="col" className={`${th} font-normal!`}>{t.kcal}</th>}
                 {perLine &&
                   meals.map((meal) => (
-                    <th key={meal} scope="col" className={`${th} font-normal`}>{mealName(meal, lang)}</th>
+                    <th key={meal} scope="col" className={`${th} font-normal!`}>{mealName(meal, lang)}</th>
                   ))}
-                <th scope="col" className={`${th} font-normal`}>{t.wholeDay}</th>
-                {staff && <th scope="col" className={`${th} font-normal`}>{t.g}</th>}
+                <th scope="col" className={`${th} font-normal!`}>{t.wholeDay}</th>
+                {staff && <th scope="col" className={`${th} font-normal!`}>{t.g}</th>}
                 {staff && (
-                  <th scope="col" className={`${th} font-normal`}>
+                  <th scope="col" className={`${th} font-normal!`}>
                     {sodiumLimit ? t.limit(num(sodiumLimit)) : t.mg}
                   </th>
                 )}
@@ -269,7 +353,7 @@ export function PlanNutrition({
                     </th>
                     {staff && <td className={td}>{num(d.totals!.kcal)}</td>}
                     {perLine && meals.map((meal) => <td key={meal} className={td}>{num(mealCarbs(d.meals[meal]))}</td>)}
-                    <td className={`${td} font-semibold text-ink`}>{num(d.totals!.carb_g)}</td>
+                    <td className={tdStrong}>{num(d.totals!.carb_g)}</td>
                     {staff && <td className={td}>{num(d.totals!.fat_g)}</td>}
                     {staff && (
                       <td className={over ? `${td} font-bold text-watch-ink` : td}>
@@ -283,21 +367,21 @@ export function PlanNutrition({
               {days.length > 1 && (
                 <tr className="border-t border-line-strong">
                   <th scope="row" className={lead}>{t.average}</th>
-                  {staff && <td className={`${td} font-semibold text-ink`}>{num(plan.totals.kcal)}</td>}
+                  {staff && <td className={tdStrong}>{num(plan.totals.kcal)}</td>}
                   {perLine &&
                     meals.map((meal) => (
                       <td key={meal} className={td}>
                         {num(days.reduce((sum, d) => sum + mealCarbs(d.meals[meal]), 0) / days.length)}
                       </td>
                     ))}
-                  <td className={`${td} font-semibold text-ink`}>{num(plan.totals.carb_g)}</td>
-                  {staff && <td className={`${td} font-semibold text-ink`}>{num(plan.totals.fat_g)}</td>}
+                  <td className={tdStrong}>{num(plan.totals.carb_g)}</td>
+                  {staff && <td className={tdStrong}>{num(plan.totals.fat_g)}</td>}
                   {staff && (
                     <td
                       className={
                         sodiumLimit && averageSodium > sodiumLimit
                           ? `${td} font-bold text-watch-ink`
-                          : `${td} font-semibold text-ink`
+                          : tdStrong
                       }
                     >
                       {num(averageSodium)}
@@ -331,6 +415,79 @@ export function PlanNutrition({
         <p className="mt-2 text-sm text-ink-muted">{salted ? t.basisSalted : t.basis}</p>
       </section>
 
+      {/* On screen only: the printed sheet goes to the patient, and a target
+          the plan falls short of is for the physician to weigh. */}
+      {coverage.length > 0 && (
+        <section className="print:hidden">
+          <Heading>{t.coverage}</Heading>
+          {ruledOut === undefined ? (
+            <p className="text-sm text-ink-muted">{t.earlierPlan}</p>
+          ) : (
+            <>
+              <p className="mb-2 text-sm text-ink-soft">
+                {short.length === 0
+                  ? t.allMet
+                  : t.someShort(
+                      num(judged.length - short.length),
+                      num(judged.length),
+                      listed(short.map((row) => `${word(row.nutrient)} (${num(row.percent)}%)`))
+                    )}
+                {emphasize.length > 0 && ` ${t.putFirst(listed(emphasize.map(word)))}`}
+              </p>
+              {/* sized by its card, which is narrow beside the findings on a
+                  small laptop: there each bar sits under its nutrient's name */}
+              <div className="@container">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-line-strong text-ink-muted">
+                    <tr className="align-bottom">
+                      <th scope="col" className="py-1.5 pr-2 text-left font-semibold">{t.nutrient}</th>
+                      <td className="hidden @md:table-cell" />
+                      <th scope="col" className={th}>{t.ofTarget}</th>
+                      <th scope="col" className={th}>{t.average}</th>
+                      <th scope="col" className={th}>{t.target}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {coverage.map((row) => (
+                      <tr key={row.nutrient}>
+                        <th scope="row" className={`${lead} whitespace-nowrap`}>
+                          {nutrientName(row.nutrient, lang)}
+                          <span className="font-normal text-ink-muted">, {unitOf(row.nutrient)}</span>
+                          {row.status !== "no_target" && (
+                            <span className="mt-1 block @md:hidden">
+                              <CoverageBar row={row} />
+                            </span>
+                          )}
+                        </th>
+                        <td className="hidden w-2/5 px-2 @md:table-cell">
+                          {row.status !== "no_target" && <CoverageBar row={row} />}
+                        </td>
+                        {row.status === "no_target" ? (
+                          <td className={td}>{t.noTarget}</td>
+                        ) : (
+                          <td className={row.status === "short" ? `${td} font-bold text-watch-ink` : tdStrong}>
+                            {num(row.percent)}%
+                            {row.status === "short" && <span className="sr-only">, {t.belowTarget}</span>}
+                          </td>
+                        )}
+                        <td className={td}>{row.amount < 100 ? grams(row.amount) : num(row.amount)}</td>
+                        <td className={td}>{row.status === "no_target" ? "—" : num(row.target)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {judged.length < coverage.length && (
+                <p className="mt-3 text-sm text-ink-soft">
+                  {t.ruledOut(listed(coverage.filter((row) => row.status === "no_target").map((row) => word(row.nutrient))))}
+                </p>
+              )}
+              <p className="mt-2 text-sm text-ink-muted">{t.coverageBasis}</p>
+            </>
+          )}
+        </section>
+      )}
+
       {staff && anthropometrics && basis && (
         <section className="print:break-inside-avoid">
           <Heading>{t.energyTitle}</Heading>
@@ -350,7 +507,7 @@ export function PlanNutrition({
               <thead className="border-b border-line-strong text-ink-muted">
                 <tr className="align-bottom">
                   <th scope="col" className="py-1.5 pr-2 text-left font-semibold">{t.dish}</th>
-                  <th scope="col" className={`${th} text-left`}>{t.portion}</th>
+                  <th scope="col" className={`${th} text-left!`}>{t.portion}</th>
                   <th scope="col" className={th}>{t.energy}, {t.kcal}</th>
                   <th scope="col" className={th}>{t.fat}, {t.g}</th>
                   <th scope="col" className={th}>{t.cookingFat}, {t.g}</th>
@@ -361,9 +518,9 @@ export function PlanNutrition({
                 {fattiest.map((line) => (
                   <tr key={line.recipe_id}>
                     <th scope="row" className={lead}>{localName(line, lang)}</th>
-                    <td className={`${td} whitespace-nowrap text-left`}>{portionText(line, lang)}</td>
+                    <td className={`${td} whitespace-nowrap text-left!`}>{portionText(line, lang)}</td>
                     <td className={td}>{num(line.kcal)}</td>
-                    <td className={`${td} font-semibold text-ink`}>{num(line.fat_g ?? 0)}</td>
+                    <td className={tdStrong}>{num(line.fat_g ?? 0)}</td>
                     <td className={td}>{line.cooking_fat_g != null ? num(line.cooking_fat_g) : "—"}</td>
                     <td className={td}>{num(line.sodium_mg ?? 0)}</td>
                   </tr>

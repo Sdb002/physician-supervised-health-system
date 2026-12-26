@@ -42,7 +42,11 @@ def _sign(payload_b64: bytes) -> str:
 
 
 def create_token(user_id: int, role: str) -> str:
-    payload = {"uid": user_id, "role": role, "exp": int(time.time()) + TOKEN_TTL_SECONDS}
+    # to the millisecond: a session signed just before a password reset, in
+    # the same second, must still count as before it
+    now = time.time()
+    payload = {"uid": user_id, "role": role, "iat": int(now * 1000) / 1000,
+               "exp": int(now) + TOKEN_TTL_SECONDS}
     payload_b64 = base64.urlsafe_b64encode(json.dumps(payload).encode("utf-8"))
     return f"{payload_b64.decode('ascii')}.{_sign(payload_b64)}"
 
@@ -59,3 +63,20 @@ def decode_token(token: str) -> dict | None:
         return payload
     except (ValueError, TypeError):
         return None
+
+
+def issued_at(payload: dict) -> float:
+    """When a token was signed (seconds since the epoch). Tokens from before
+    "iat" was written carry only their expiry, TOKEN_TTL_SECONDS after it."""
+    return float(payload.get("iat", payload.get("exp", 0) - TOKEN_TTL_SECONDS))
+
+
+# no 0/o, 1/l/i: a temporary password is read out or copied by hand
+_TEMPORARY_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
+
+
+def temporary_password() -> str:
+    """A one-time password a doctor or admin gives a patient who lost theirs:
+    three groups of four ("k7mp-3wqa-9txr"), about 59 bits."""
+    return "-".join("".join(secrets.choice(_TEMPORARY_ALPHABET) for _ in range(4))
+                    for _ in range(3))

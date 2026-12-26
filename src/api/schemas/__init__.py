@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.diet.excluded_foods import MAX_EXCLUDED
 
@@ -193,7 +193,6 @@ class PatientAssign(BaseModel):
 class VisitCreate(BaseModel):
     weight_kg: float = Field(gt=2, lt=400)
     biomarkers: BiomarkersIn = BiomarkersIn()
-    ocr_raw: dict | None = None  # raw OCR output kept for audit, if OCR was used
 
 
 class VisitOut(BaseModel):
@@ -354,15 +353,6 @@ class ReportOut(BaseModel):
     notes: list[DoctorNoteOut] = []
 
 
-class OcrResult(BaseModel):
-    biomarkers: BiomarkersIn
-    notes: str = ""
-    # which reader produced it ("RapidOCR" on this server, or "Claude"), and
-    # the text lines the local reader saw - kept with the visit for audit
-    engine: str = ""
-    text: list[str] = []
-
-
 # --- auth / accounts ---------------------------------------------------------
 
 _EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
@@ -372,9 +362,16 @@ class PatientProfileIn(PatientProfile):
     """Health profile a patient supplies when registering their own account."""
 
 
+def _blank_is_none(value):
+    return None if isinstance(value, str) and not value.strip() else value
+
+
 class RegisterIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
-    email: str = Field(pattern=_EMAIL_PATTERN, max_length=255)
+    # a doctor gives an email; a patient an email, a mobile number or both
+    # (checked in src/api/routes/auth.py, so the message reads plainly)
+    email: str | None = Field(None, pattern=_EMAIL_PATTERN, max_length=255)
+    phone: str | None = Field(None, max_length=32)
     password: str = Field(min_length=8, max_length=128)
     role: str = Field(pattern="^(doctor|patient)$")  # admins are provisioned, never self-registered
     # doctor-only
@@ -383,11 +380,14 @@ class RegisterIn(BaseModel):
     # patient-only
     profile: PatientProfileIn | None = None
 
+    _blank = field_validator("email", "phone", mode="before")(_blank_is_none)
+
 
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
-    email: str
+    email: str | None
+    phone: str | None = None
     name: str
     role: str
     status: str
@@ -395,10 +395,13 @@ class UserOut(BaseModel):
     license_no: str
     patient_id: int | None
     created_at: datetime
+    # a temporary password is in use: the app asks for a new one first
+    must_change_password: bool = False
 
 
 class LoginIn(BaseModel):
-    email: str = Field(max_length=255)
+    # an email address or a phone number; "email" is still accepted as the key
+    login: str = Field(max_length=255, validation_alias=AliasChoices("login", "email"))
     password: str = Field(max_length=128)
     # when set, the login is rejected if the account has a different role —
     # each dashboard has its own sign-in page
@@ -411,16 +414,32 @@ class LoginOut(BaseModel):
 
 
 class PatientAccountCreate(BaseModel):
-    """Login credentials a doctor sets up for an existing patient."""
+    """Login credentials a doctor sets up for an existing patient: an email,
+    a mobile number or both."""
 
-    email: str = Field(pattern=_EMAIL_PATTERN, max_length=255)
+    email: str | None = Field(None, pattern=_EMAIL_PATTERN, max_length=255)
+    phone: str | None = Field(None, max_length=32)
     password: str = Field(min_length=8, max_length=128)
+
+    _blank = field_validator("email", "phone", mode="before")(_blank_is_none)
 
 
 class PatientAccountOut(BaseModel):
-    """Whether a patient row has a linked login, and which email."""
+    """Whether a patient row has a linked login, and what it signs in with."""
 
     email: str | None
+    phone: str | None = None
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class TemporaryPasswordOut(BaseModel):
+    """A one-time password, shown once to the doctor or admin who set it."""
+
+    temporary_password: str
 
 
 class DoctorDecision(BaseModel):
@@ -432,6 +451,7 @@ class AdminPatientOut(BaseModel):
 
     patient: PatientOut
     account_email: str | None
+    account_phone: str | None = None
 
 
 class AdminStats(BaseModel):
@@ -467,3 +487,79 @@ class VisitStatusItem(BaseModel):
 class PatientDashboardOut(BaseModel):
     patient: PatientOut
     items: list[VisitStatusItem]
+
+
+# --- the plan assistant and patients' questions to their doctor -------------
+
+def _words(value: str) -> str:
+    value = value.strip()
+    if not value:
+        raise ValueError("write something first")
+    return value
+
+
+class ChatIn(BaseModel):
+    message: str = Field(min_length=1, max_length=500)
+
+    @field_validator("message")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        return _words(value)
+
+
+class ChatReplyOut(BaseModel):
+    """One answer of the plan assistant (src/chat/answer.py): its kind and
+    the parts of the approved plan that answer the question, which differ by
+    kind and are passed on as they are."""
+
+    model_config = ConfigDict(extra="allow")
+    kind: str
+    forward: bool          # whether the patient is offered to send the question to their doctor
+    understood_by: str     # keywords | ai: who worked out what was asked
+    plan: dict | None      # the approved plan answered from: visit_id, approved_at, approved_by
+    doctor_available: bool
+
+
+class QuestionIn(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    # the kind of assistant answer the patient sends the question on from, if any
+    context_kind: str | None = None
+
+    @field_validator("question")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        return _words(value)
+
+    @field_validator("context_kind")
+    @classmethod
+    def _known_kind(cls, value: str | None) -> str | None:
+        from src.chat.answer import REPLY_KINDS
+        if value is not None and value not in REPLY_KINDS:
+            raise ValueError(f"unknown answer kind {value!r}")
+        return value
+
+
+class QuestionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    question: str
+    context: dict
+    asked_at: datetime
+    answer: str | None
+    answered_by: str | None
+    answered_at: datetime | None
+    seen_at: datetime | None
+
+
+class StaffQuestionOut(QuestionOut):
+    patient_id: int
+    patient_name: str
+
+
+class AnswerIn(BaseModel):
+    answer: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("answer")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        return _words(value)

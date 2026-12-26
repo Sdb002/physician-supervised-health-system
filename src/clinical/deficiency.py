@@ -63,17 +63,22 @@ def _emphasis_rule(key: str) -> dict | None:
     return _rules()["findings"].get(key) or (_rules().get("life_stages") or {}).get(key)
 
 
+def ruled_out_nutrients(conditions: list[str] | tuple[str, ...]) -> list[str]:
+    """The nutrients these conditions rule out (`suppress` in the rules file:
+    potassium with kidney disease or a high potassium). The plan does not aim
+    to reach the reference intake of one, so a plan low in it is not short."""
+    suppress = _rules().get("suppress") or {}
+    return list(dict.fromkeys(n for c in conditions for n in (suppress.get(c) or {}).get("nutrients") or []))
+
+
 def finding_nutrients(finding: str, conditions: list[str] | tuple[str, ...] = ()) -> list[str]:
     """The nutrients one finding or life stage emphasizes, less any a
-    condition rules out (`suppress`: potassium with kidney disease or a high
-    potassium) - nutrient_targets' emphasis for that key alone. Empty for a
-    key that is neither."""
+    condition rules out (ruled_out_nutrients) - nutrient_targets' emphasis
+    for that key alone. Empty for a key that is neither."""
     rule = _emphasis_rule(finding)
     if rule is None:
         return []
-    ruled_out: set[str] = set()
-    for condition in conditions:
-        ruled_out.update(((_rules().get("suppress") or {}).get(condition) or {}).get("nutrients") or [])
+    ruled_out = ruled_out_nutrients(conditions)
     return [n for n in rule["boost_nutrients"] if n not in ruled_out]
 
 
@@ -88,8 +93,9 @@ def nutrient_targets(sex: str, pregnant: bool, flags: list[RiskFlag],
     recorded condition is a finding in its own right: a patient known to be
     hypertensive gets the hypertension emphasis on a day their pressure
     reads normal. A condition can also rule a nutrient out of the emphasis
-    (`suppress` in the rules file), and an emphasized nutrient or a finding
-    can carry a caution for the reviewing physician."""
+    (`suppress` in the rules file; `ruled_out` in the result, asked for or
+    not), and an emphasized nutrient or a finding can carry a caution for
+    the reviewing physician."""
     group = rdi_group(sex, pregnant, age)
     targets = dict(_rdi()["groups"][group])
     limits = dict(_rdi()["limits"])
@@ -136,6 +142,7 @@ def nutrient_targets(sex: str, pregnant: bool, flags: list[RiskFlag],
         "limits": limits,
         "findings": findings,
         "emphasize": emphasize,
+        "ruled_out": ruled_out_nutrients(conditions),
         "rationales": rationales,
         "patient_rationales": patient_rationales,
         "cautions": cautions,

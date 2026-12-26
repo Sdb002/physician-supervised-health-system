@@ -20,7 +20,8 @@ engine, src.api.services.build_assessment, the function the API calls.
 2. Plan audit. The week the app plans (gate on) is measured against fixed
    targets: each day's sodium against the 2,000 mg limit, each day's energy
    against the patient's target, the week's average day against each
-   nutrient target, the week's meat and egg against the HIES 2022 caps,
+   nutrient target the patient has (kidney disease leaves none for
+   potassium), the week's meat and egg against the HIES 2022 caps,
    variety across the week, and courses left empty.
 
 Both run under the trained models as shipped ("ml") and under the
@@ -55,7 +56,9 @@ import sys
 import time
 from collections import Counter
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import date, datetime, timezone
+from functools import lru_cache
 from itertools import combinations
 from pathlib import Path
 
@@ -109,6 +112,12 @@ FITNESS_LEVEL = "beginner"
 # The visit date decides which fruit is in season (src.diet.household_fruit)
 DEFAULT_MONTH = 11
 ENERGY_TOLERANCE = 0.10  # a day within +/-10% of the energy target
+
+# One serving of the main mola dish (BDR-098) holds two to three days' vitamin
+# A, and mola's figure is the one vitamin A value FCTB 2013 prints in brackets
+# (another method, or low quality; data/food/schema.md, correction 7). The
+# audit therefore gives every week's vitamin A without mola as well.
+MOLA = "F496"
 
 BACKENDS = ("ml", "formula")
 FOOD_OUTPUTS = ("top_foods", "top_recipes", "condition_eat", "meal_plan")
@@ -336,6 +345,30 @@ def _non_staple_dishes(plan: dict) -> list[tuple[str, str, str]]:
             for item in lines if item.get("recipe_id") and item["course"] != "staple"]
 
 
+@lru_cache(maxsize=1)
+def mola_vit_a() -> dict[str, float]:
+    """recipe id -> the vitamin A (µg RAE) mola gives one serving of it."""
+    foods = food_index(load_foods())
+    without = replace(foods[MOLA], nutrients={**foods[MOLA].nutrients, "vit_a_ug": 0.0})
+    rest = {r.recipe_id: r.per_serving["vit_a_ug"] for r in load_recipes({**foods, MOLA: without})}
+    return {r.recipe_id: r.per_serving["vit_a_ug"] - rest[r.recipe_id]
+            for r in load_recipes(foods) if any(food_id == MOLA for food_id, _ in r.ingredients)}
+
+
+def _without_mola(nutrition: dict) -> tuple[float, int]:
+    """The week's servings of mola, and the percentage of the vitamin A
+    target its average day would cover had mola none."""
+    plan = nutrition["meal_plan"]
+    served = [(mola_vit_a()[item["recipe_id"]], item["servings"])
+              for day in plan["days"] for lines in day["meals"].values()
+              for item in lines if item.get("recipe_id") in mola_vit_a()]
+    if not served:
+        return 0, plan["coverage"]["vit_a_ug"]
+    left = plan["totals"]["vit_a_ug"] - sum(ug * n for ug, n in served) / len(plan["days"])
+    return (sum(n for _, n in served),
+            meal_plan.coverage({**plan["totals"], "vit_a_ug": left}, nutrition["targets"])["vit_a_ug"])
+
+
 def audit_days(entry: dict, backend_name: str, result: dict) -> list[dict]:
     """One row per planned day: its energy against the target and its
     sodium, with the cooking salt it was given and the salt its recipes
@@ -370,6 +403,7 @@ def audit_row(entry: dict, backend_name: str, result: dict, excluded_items: int)
     untracked = set(plan.get("untracked") or ())
     emphasized = [n for n in nutrition["emphasize"] if n in coverage and n not in untracked]
     exercise_groups = result["exercise_plan"]["type"]
+    mola_servings, vit_a_without_mola = _without_mola(nutrition)
     row = {
         "patient": entry["id"], "backend": backend_name, "group": entry["group"],
         "sex": entry["sex"], "age": result["age"], "pregnant": entry["pregnant"],
@@ -400,6 +434,7 @@ def audit_row(entry: dict, backend_name: str, result: dict, excluded_items: int)
         "emphasized": " ".join(emphasized),
         "emphasized_min_coverage": min((coverage[n] for n in emphasized), default=""),
         "emphasized_below_100": sum(coverage[n] < 100 for n in emphasized),
+        "mola_servings": mola_servings, "vit_a_pct_without_mola": vit_a_without_mola,
         "exercises": sum(len(v) for v in exercise_groups.values()),
         "exercise_groups": " ".join(sorted(g for g, v in exercise_groups.items() if v)),
         "excluded_items_any_output": excluded_items,
@@ -407,8 +442,11 @@ def audit_row(entry: dict, backend_name: str, result: dict, excluded_items: int)
         "recipe_scoring_backend": nutrition["recipe_scoring_backend"],
         "exercise_scoring_backend": result["exercise_plan"]["scoring_backend"],
     }
+    # A nutrient a condition rules out has no target to be measured against,
+    # so its cell stays blank (potassium with kidney disease)
     for nutrient, value in sorted(coverage.items()):
-        row[f"coverage_{nutrient}"] = value
+        if nutrient not in nutrition["ruled_out"]:
+            row[f"coverage_{nutrient}"] = value
     return row
 
 
@@ -459,8 +497,8 @@ def _quantile(values: list[float], q: float) -> float:
 def audit_summary(rows: list[dict]) -> list[dict]:
     """Per backend: the week-level figures over every patient, as
     (metric, value) rows, and each nutrient's coverage of its daily target
-    by the week's average day, over every patient and over the patients
-    for whom the nutrient is emphasized."""
+    by the week's average day, over every patient with a target for it and
+    over the patients for whom the nutrient is emphasized."""
     summary = []
     for backend_name in sorted({r["backend"] for r in rows}):
         subset = [r for r in rows if r["backend"] == backend_name]
@@ -512,7 +550,10 @@ def audit_summary(rows: list[dict]) -> list[dict]:
                             if k.startswith("coverage_")})
         for nutrient in nutrients:
             values = [r[f"coverage_{nutrient}"] for r in subset if f"coverage_{nutrient}" in r]
-            add(f"coverage_{nutrient}_median", _quantile(values, 0.5), "% of target, all patients")
+            add(f"coverage_{nutrient}_patients", len(values),
+                "patients with a daily target for it (a condition can rule one out)")
+            add(f"coverage_{nutrient}_median", _quantile(values, 0.5),
+                "% of target, patients with a target for it")
             add(f"coverage_{nutrient}_p10", round(_quantile(values, 0.1), 1))
             add(f"coverage_{nutrient}_share_ge_100", round(sum(v >= 100 for v in values) / len(values), 4))
             emphasized = [r[f"coverage_{nutrient}"] for r in subset
@@ -523,6 +564,13 @@ def audit_summary(rows: list[dict]) -> list[dict]:
                     "% of target, patients for whom it is emphasized")
                 add(f"coverage_{nutrient}_emphasized_share_ge_100",
                     round(sum(v >= 100 for v in emphasized) / len(emphasized), 4))
+        add("patients_with_mola", sum(r["mola_servings"] > 0 for r in subset),
+            "weeks with a serving of mola, whose vitamin A FCTB prints in brackets")
+        without = [r["vit_a_pct_without_mola"] for r in subset]
+        add("vit_a_pct_without_mola_median", _quantile(without, 0.5),
+            "% of the vitamin A target had mola none, all patients")
+        add("vit_a_pct_without_mola_share_ge_100",
+            round(sum(v >= 100 for v in without) / len(without), 4))
     return summary
 
 
@@ -536,8 +584,11 @@ def dataset_facts() -> list[dict]:
     exercises = load_exercises()
     corrections = PROJECT_ROOT / "data" / "food" / "corrections_log.csv"
     with open(corrections, encoding="utf-8-sig", newline="") as f:
-        correction_rules = Counter(row["rule"] for row in csv.DictReader(f))
-    corrected = sum(correction_rules.values())
+        corrected_cells = list(csv.DictReader(f))
+    correction_rules = Counter(row["rule"] for row in corrected_cells)
+    # the nutrients no source gives for a food, which the engine reads as 0
+    with open(PROJECT_ROOT / "data" / "food" / "bd_food.csv", encoding="utf-8-sig", newline="") as f:
+        gaps = [row["not_reported"].split("|") for row in csv.DictReader(f) if row["not_reported"]]
     salted = [r.salt_sodium_mg / r.per_serving["sodium_mg"] for r in recipes
               if r.salt_g > 0 and r.per_serving.get("sodium_mg", 0) > 0]
     by_source = Counter((f.source or "").split()[0] for f in foods)
@@ -551,7 +602,12 @@ def dataset_facts() -> list[dict]:
          "folate above 0 from the row's own table (engine 0.16.0)"),
         ("foods_tagged_bangladeshi_with_folate",
          sum(f.nutrients["folate_ug"] > 0 and "bangladeshi" in f.tags for f in foods), ""),
-        ("corrected_food_cells", corrected, "data/food/corrections_log.csv rows"),
+        ("foods_with_a_nutrient_not_reported", len(gaps),
+         "not_reported column: no source gives the value, stored as 0 (engine 0.18.0)"),
+        ("nutrient_cells_not_reported", sum(map(len, gaps)), ""),
+        ("corrected_foods", len({row["food_id"] for row in corrected_cells}),
+         "foods with at least one row in data/food/corrections_log.csv"),
+        ("corrected_food_cells", len(corrected_cells), "data/food/corrections_log.csv rows"),
         *((f"corrected_food_cells: {rule}", count, "by the log's rule column")
           for rule, count in correction_rules.most_common()),
         ("recipes", len(recipes), "data/recipe/recipes.csv"),

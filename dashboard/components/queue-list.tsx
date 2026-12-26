@@ -21,7 +21,7 @@ export function QueueList({ items }: { items: QueueItem[] }) {
           <li key={item.assessment.id}>
             <Link
               href={`/doctor/review/${item.assessment.id}`}
-              className={`group flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 transition-colors duration-150 hover:bg-surface-soft sm:flex-nowrap sm:px-5 ${focusRing} focus-visible:-outline-offset-2`}
+              className={`group flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 transition-colors duration-150 hover:bg-surface-soft sm:flex-nowrap sm:px-5 ${focusRing} focus-visible:-outline-offset-2!`}
             >
               <Avatar name={item.patient.name} />
               <div className="min-w-0 flex-1">

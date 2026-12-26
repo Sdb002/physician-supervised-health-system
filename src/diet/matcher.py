@@ -207,9 +207,17 @@ def rank_foods(foods: list[Food], emphasize: list[str], targets: dict,
 
 
 def _recipe_entry(recipe: Recipe, score: float) -> dict:
+    details = recipe_details(recipe)
+    head = {key: details.pop(key) for key in ("recipe_id", "name_en", "name_bn")}
+    return {**head, "score": round(score, 3), **details}
+
+
+def recipe_details(recipe: Recipe) -> dict:
+    """A dish as the plan lists a recommended recipe, without its ranking
+    score: what the patient's recipe pages show of it."""
     return {
         "recipe_id": recipe.recipe_id, "name_en": recipe.name_en, "name_bn": recipe.name_bn,
-        "score": round(score, 3), "tags": list(recipe.tags),
+        "tags": list(recipe.tags),
         "category": recipe.category, "diet_type": recipe.diet_type,
         "meal_type": list(recipe.meal_type),
         "weekly_frequency_score": recipe.weekly_frequency_score,
@@ -227,6 +235,9 @@ def _recipe_entry(recipe: Recipe, score: float) -> dict:
             for line in recipe.ingredient_lines
         ],
         "steps": list(recipe.steps),
+        # Bangla only when every step has it: a half-translated method would
+        # read as two recipes (engine 0.17.0)
+        "steps_bn": list(recipe.steps_bn) if recipe.steps_bn and all(recipe.steps_bn) else [],
         "notes": recipe.notes,
     }
 

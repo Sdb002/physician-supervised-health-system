@@ -23,8 +23,8 @@ LinearRegression vs. an untuned GradientBoostingRegressor vs. a
 hyperparameter-tuned RandomForest vs. a tuned HistGradientBoostingRegressor)
 evaluated on patient archetypes the model never trained on.
 RandomForest/HistGradientBoosting are tuned by a randomized search
-(GroupKFold(3), optimizing the held-out ranking metric below) rather than
-hand-picked constants — see tune() below.
+(three grouped folds, optimizing the held-out ranking metric below) rather
+than hand-picked constants — see tune() below.
 
 The comparison is a nested cross-validation (Varma & Simon 2006, BMC
 Bioinformatics 7:91, doi:10.1186/1471-2105-7-91): each of the five outer
@@ -35,13 +35,21 @@ evaluate() below. The model that is shipped comes out of the same search run
 once more on every archetype; what the outer folds measure is that whole
 procedure.
 
+Holding a patient type out is not enough by itself, because the label cannot
+tell some types apart (a man and a woman of 35 get the same exercises, scored
+alike), and the answer to a list held out is then in the training rows under
+another type's name. So types with a list the label scores alike are held out
+together, in the evaluation and in every search — see twin_blocks() below.
+
 The archetypes cover every patient the engine can describe: each reference
 intake group (sex, age band, pregnancy) x each combination of findings x each
 recorded condition that rules a nutrient out of the emphasis (potassium in
 chronic kidney disease). Every archetype is scored under its full emphasis,
-which the suggestion lists are ranked on, and under the shorter lists the
-meal planner moves through as the day's nutrients fill up, down to none —
-see _emphasis_variants().
+which the suggestion lists are ranked on, under the emphasis of its one
+finding alone, which that condition's "foods to eat" are ranked on, and under
+the shorter lists the meal planner moves through as the day's nutrients fill
+up, down to none — see _emphasis_variants(). tests/test_training_grid.py
+holds the grid to what the app asks about each kind of patient.
 
 The models are judged the way they are used: one patient, one list to rank.
 Every (archetype, emphasis) is a query; within it a model's scores are
@@ -92,6 +100,7 @@ import json
 import sys
 import time
 from dataclasses import dataclass
+from functools import cached_property
 from itertools import combinations
 from pathlib import Path
 
@@ -99,7 +108,9 @@ import joblib
 import numpy as np
 import sklearn
 from joblib import Parallel, delayed
-from scipy.stats import spearmanr
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.stats import rankdata, spearmanr
 from sklearn.ensemble import (
     GradientBoostingRegressor,
     HistGradientBoostingRegressor,
@@ -209,9 +220,9 @@ HIST_GRADIENT_BOOSTING_SEARCH_SPACE = {
     "min_samples_leaf": [5, 10, 20],
 }
 # The search's own folds, inside the evaluation's (nested cross-validation,
-# see evaluate()): every outer fold runs the search on its training
-# archetypes alone, split TUNING_CV_FOLDS ways and grouped by archetype like
-# everything else here. One search over every archetype, followed by an
+# see evaluate()): every outer fold runs the search on its training rows
+# alone, split TUNING_CV_FOLDS ways by held_out_folds() like the evaluation
+# itself. One search over every archetype, followed by an
 # evaluation that holds out archetypes the search has already scored its
 # candidates on, lets a tuned model's figure come out too high (Varma & Simon
 # 2006); evaluate() still works that figure out, to put a size on it. Coarser
@@ -219,6 +230,12 @@ HIST_GRADIENT_BOOSTING_SEARCH_SPACE = {
 # model: once per outer fold, and once on every archetype for what is shipped.
 TUNING_CV_FOLDS = 3
 TUNING_ITER = 8
+# How many of a search's fits run side by side, each on its share of the
+# cores. It changes how long a search takes, not what it finds.
+SEARCH_JOBS = 4
+# Scores that agree to this many decimals are the same score: well above
+# floating-point error, far below LABEL_NOISE_STD.
+SCORE_DECIMALS = 6
 # permutation importance of the shipped model, on a row sample
 IMPORTANCE_SAMPLE = 5000
 IMPORTANCE_REPEATS = 5
@@ -316,6 +333,9 @@ class Archetype:
     targets: dict
     limits: dict
     emphasize: tuple
+    # the nutrients its one finding asks for by itself; empty with no finding
+    # or several (each finding's own archetype has that finding's list)
+    finding_alone: tuple = ()
 
 
 def _patient_type(findings: tuple, nutrition: dict) -> tuple:
@@ -331,7 +351,11 @@ def build_archetypes() -> list[Archetype]:
     in the app's own nutrient_targets(), not invented numbers. A finding is
     given as a condition recorded on the patient, which nutrient_targets
     treats as a finding whatever the day's lab values say, so one that no
-    lab band derives (high cholesterol) is covered like the rest.
+    lab band derives (high cholesterol) is covered like the rest. Pregnancy is
+    given as a condition too, as src.api.services.build_assessment gives it:
+    it emphasizes iron, protein and folate (life_stages in
+    deficiency_map.yaml). Until 2026-12-26 it was not, and no list a pregnant
+    patient's suggestions are ranked on was trained on.
 
     Each patient type is built once. Two archetypes with the same findings,
     targets, limits and emphasis are one patient type to a model, and built
@@ -349,17 +373,19 @@ def build_archetypes() -> list[Archetype]:
     archetypes, built, covered = [], set(), set()
     for sex, pregnant, age in _DEMOGRAPHICS:
         for combo in finding_combos:
-            usual = deficiency.nutrient_targets(sex, pregnant, [], conditions=combo, age=age)
+            conditions = [*combo, "pregnancy"] if pregnant else list(combo)
+            usual = deficiency.nutrient_targets(sex, pregnant, [], conditions=conditions, age=age)
             covered.add(usual["group"])
-            variants = [("", usual)]
+            variants = [("", conditions, usual)]
             for condition in suppressing:
+                with_it = [*conditions, condition]
                 ruled_out = deficiency.nutrient_targets(sex, pregnant, [],
-                                                        conditions=[*combo, condition], age=age)
+                                                        conditions=with_it, age=age)
                 # the condition only makes a different patient where it
                 # changes what is emphasized
                 if ruled_out["emphasize"] != usual["emphasize"]:
-                    variants.append((f"|{condition}", ruled_out))
-            for suffix, nutrition in variants:
+                    variants.append((f"|{condition}", with_it, ruled_out))
+            for suffix, recorded, nutrition in variants:
                 patient_type = _patient_type(combo, nutrition)
                 if patient_type in built:
                     continue
@@ -369,6 +395,8 @@ def build_archetypes() -> list[Archetype]:
                     findings=combo,
                     targets=nutrition["targets"], limits=nutrition["limits"],
                     emphasize=tuple(nutrition["emphasize"]),
+                    finding_alone=(tuple(deficiency.finding_nutrients(combo[0], recorded))
+                                   if len(combo) == 1 else ()),
                 ))
 
     untrained = set(deficiency._rdi()["groups"]) - covered
@@ -383,23 +411,31 @@ def _jitter_targets(targets: dict, rng: np.random.Generator) -> dict:
             for k, v in targets.items()}
 
 
-def _emphasis_variants(emphasize: tuple, untracked: frozenset,
+def _emphasis_variants(archetype: Archetype, untracked: frozenset,
                        rng: np.random.Generator) -> list[list[str]]:
     """The emphasis lists one patient is scored under. The suggestion lists
-    are ranked on the full emphasis. The meal planner starts from the
+    are ranked on the full emphasis, and a condition's "foods to eat" on that
+    condition's nutrients alone (src.diet.condition_foods): the same list for
+    a patient with one finding, but a shorter one in pregnancy, which
+    emphasizes nutrients of its own. The meal planner starts from the
     nutrients the food table has values for (meal_plan.build_meal_plan
     leaves the `untracked` ones out) and scores every course against those
     the day is still short of, so its list shrinks as the plan fills up and
     can end empty: training only on the full list would leave every planned
-    course an unseen input. Returns the full list, the planner's, the empty
-    one, and a few random lists between the last two."""
-    variants = [list(emphasize)]
-    planned = [n for n in emphasize if n not in untracked]
+    course an unseen input. Returns the full list, the planner's, the one
+    finding's, the empty one, and a few random lists between the planner's
+    and none."""
+    variants = [list(archetype.emphasize)]
+    planned = [n for n in archetype.emphasize if n not in untracked]
     if planned != variants[0]:
         variants.append(planned)
+    alone = [n for n in archetype.finding_alone if n not in untracked]
+    if alone and alone not in variants:
+        variants.append(alone)
     if planned:
         variants.append([])
-        shorter = [list(s) for k in range(1, len(planned)) for s in combinations(planned, k)]
+        shorter = [list(s) for k in range(1, len(planned)) for s in combinations(planned, k)
+                   if list(s) != alone]
         picked = rng.choice(len(shorter), size=min(EMPHASIS_SUBSETS, len(shorter)), replace=False)
         variants.extend(shorter[i] for i in sorted(picked))
     return variants
@@ -631,7 +667,8 @@ def build_exercise_frame(section, rng: np.random.Generator) -> "Frame":
     exercises = load_exercises()
     if not exercises:
         raise SystemExit("no exercises to train on — run scripts/convert_datasets.py first")
-    features, labels, groups, queries, baselines = [], [], [], [], []
+    row_of = {e.exercise_id: i for i, e in enumerate(exercises)}
+    features, labels, groups, queries, scored, baselines, parts = [], [], [], [], [], [], []
     query = 0
     combos = [c for r in range(len(_EXERCISE_CONDITIONS) + 1)
               for c in combinations(_EXERCISE_CONDITIONS, r)]
@@ -656,6 +693,8 @@ def build_exercise_frame(section, rng: np.random.Generator) -> "Frame":
                             baselines.append(exercise_ranking.baseline_score(exercise, ctx))
                             groups.append(archetype_id)
                             queries.append(query)
+                            scored.append(row_of[exercise.exercise_id])
+                            parts.append(group)
                         query += 1
     label = np.asarray(labels, dtype=np.float64)
     return Frame(
@@ -664,11 +703,13 @@ def build_exercise_frame(section, rng: np.random.Generator) -> "Frame":
         label=label,
         groups=np.asarray(groups),
         queries=np.asarray(queries),
+        items=np.asarray(scored),
         served=np.ones(len(label), dtype=bool),
         weight=np.ones(len(label), dtype=np.float64),
         baseline=np.asarray(baselines, dtype=np.float64),
         n_items=len(exercises),
         top_k=EXERCISE_TOP_K,
+        parts=np.asarray(parts),
     )
 
 
@@ -713,13 +754,129 @@ class Frame:
     X: np.ndarray
     y: np.ndarray         # the label with noise: what a model is fitted to
     label: np.ndarray     # the label without it: what a model is judged against
-    groups: np.ndarray    # archetype id, the unit held out in cross-validation
-    queries: np.ndarray   # one id per (archetype, targets, emphasis): one list to rank
+    groups: np.ndarray    # archetype id
+    queries: np.ndarray   # one id per (archetype, targets, emphasis), from 0: one list to rank
+    items: np.ndarray     # which food, recipe or exercise the row scores
     served: np.ndarray    # whether the app ranks this row's item
     weight: np.ndarray    # what the app multiplies the item's positive score by before sorting
     baseline: np.ndarray  # the deterministic formula's score
     n_items: int
     top_k: int = TOP_K    # how many items of a list the app shows
+    parts: np.ndarray | None = None  # what each row's list is also reported by: the exercise group
+                                     # it is of, or for foods and dishes the patient's intake group
+
+    @cached_property
+    def twins(self) -> "Answers":
+        """Each query's answer as the label gives it: how far it puts every
+        item behind the best one. Lists that agree on that are twins."""
+        return _answers(self, _margins)
+
+    @cached_property
+    def orders(self) -> "Answers":
+        """Each query's answer as the app shows it: the order of its items."""
+        return _answers(self, lambda scores: rankdata(_margins(scores)))
+
+    @cached_property
+    def blocks(self) -> np.ndarray:
+        """Per query, the block its archetype is held out with."""
+        return twin_blocks(self)
+
+
+@dataclass(frozen=True)
+class Answers:
+    """The right answer to each query of a frame, as a code, and where else
+    it can be read off."""
+    code: np.ndarray  # per query
+    held_by: tuple    # per code, the codes of the lists that hold it: itself, and
+                      # every longer list that is it once some items are taken out
+
+    def known(self, queries: np.ndarray, fitted_on: np.ndarray) -> np.ndarray:
+        """Which of `queries` have their answer in a list of `fitted_on`."""
+        seen = set(self.code[fitted_on].tolist())
+        return np.array([not seen.isdisjoint(self.held_by[code])
+                         for code in self.code[queries].tolist()], dtype=bool)
+
+
+def _margins(scores: np.ndarray) -> np.ndarray:
+    """How far each score is behind the best: all that ranking a list uses,
+    since a constant added to every score changes nothing."""
+    return np.round(scores - scores.max(), SCORE_DECIMALS) + 0.0  # no -0.0
+
+
+def _answers(frame: Frame, counted) -> Answers:
+    """`counted` is what matters of a list's scores, the items being equal."""
+    score = _as_ranked(frame.label, frame.weight)
+    codes, lists, code = {}, [], []
+    for rows in _per_query(frame.queries):
+        rows = rows[frame.served[rows]]
+        rows = rows[np.argsort(frame.items[rows])]
+        items, answer = frame.items[rows], counted(score[rows])
+        code.append(codes.setdefault((items.tobytes(), answer.tobytes()), len(codes)))
+        if len(codes) > len(lists):
+            lists.append((items, score[rows], answer))
+
+    def holds(longer: tuple, shorter: tuple) -> bool:
+        (more, scores, _), (items, _, answer) = longer, shorter
+        if len(more) <= len(items):
+            return False
+        at = np.searchsorted(more, items)
+        return (at[-1] < len(more) and np.array_equal(more[at], items)
+                and np.array_equal(counted(scores[at]), answer))
+
+    return Answers(np.asarray(code), tuple(
+        frozenset(other for other, longer in enumerate(lists)
+                  if other == number or holds(longer, shorter))
+        for number, shorter in enumerate(lists)))
+
+
+def twin_blocks(frame: Frame) -> np.ndarray:
+    """Per query, the block its archetype is held out with: archetypes with a
+    twin list between them, and whoever has one with either of those.
+
+    The label cannot tell every two patients apart. The exercise label takes
+    no account of sex, of the exact age, or of the fitness level once a plan
+    starts light, and with nothing emphasized the food label is the same for
+    every reference intake group. Holding out an archetype by itself is then
+    no test: until 2026-12-25 56% of the held-out food and recipe lists, and
+    all but 4 of the 3,680 exercise lists, had a twin in the training rows. A
+    list the gate has shortened is still a twin of the longer one it is part
+    of.
+
+    Lists that only share their order are not twins. A short list has few
+    orders to go round (half of the aerobic lists have four exercises), and
+    a model still has to work out which of them a new patient gets.
+    evaluate() reports the lists whose order was not in training by
+    themselves, to show that it does."""
+    twins = frame.twins
+    archetype = np.unique([frame.groups[rows[0]] for rows in _per_query(frame.queries)],
+                          return_inverse=True)[1]
+    n = int(archetype.max()) + 1
+    # a graph of the archetypes and, after them, the answers: each archetype
+    # tied to the answers of its lists, each answer to those that hold it
+    held = [(code, other) for code, others in enumerate(twins.held_by) for other in others]
+    ends = np.array([*zip(archetype, twins.code), *((n + code, other) for code, other in held)])
+    links = coo_matrix((np.ones(len(ends)), (ends[:, 0], n + ends[:, 1])),
+                       shape=(n + len(twins.held_by),) * 2)
+    return connected_components(links, directed=False)[1][archetype]
+
+
+def held_out_folds(frame: Frame, n_splits: int, rows: np.ndarray | None = None) -> list[tuple]:
+    """`rows` of the frame (all of it when None) split into folds, each a
+    pair: the rows to fit on, and the rows to judge on. Blocks of archetypes
+    are held out whole, so nothing a model is judged on is a patient type it
+    was fitted on, or a twin of a list it was fitted on. The evaluation and
+    every search inside it split this way."""
+    rows = np.arange(len(frame.label)) if rows is None else np.asarray(rows)
+    folds = GroupKFold(n_splits=n_splits).split(rows, groups=frame.blocks[frame.queries[rows]])
+    return [(rows[fit], rows[judge]) for fit, judge in folds]
+
+
+def share_known(frame: Frame, answers: Answers, folds: list[tuple]) -> float:
+    """Share of the lists judged whose answer was in the rows their fold was
+    fitted on."""
+    return float(np.mean(np.concatenate([
+        answers.known(np.unique(frame.queries[judge]), np.unique(frame.queries[fit]))
+        for fit, judge in folds])))
 
 
 def build_training_frame(section: Section, rng: np.random.Generator) -> Frame:
@@ -733,12 +890,13 @@ def build_training_frame(section: Section, rng: np.random.Generator) -> Frame:
 
     untracked = untracked_nutrients(load_foods())
 
-    features, labels, groups, queries, baselines = [], [], [], [], []
+    features, labels, groups, queries, baselines, parts = [], [], [], [], [], []
     query = 0
     for archetype in build_archetypes():
+        intake_group = archetype.archetype_id.split("|")[0]
         for repeat in range(NOISE_REPEATS):
             targets = dict(archetype.targets) if repeat == 0 else _jitter_targets(archetype.targets, rng)
-            for emphasize in _emphasis_variants(archetype.emphasize, untracked, rng):
+            for emphasize in _emphasis_variants(archetype, untracked, rng):
                 for item in items:
                     vector, label, baseline = section.example(item, archetype, emphasize, targets)
                     features.append(vector)
@@ -746,6 +904,7 @@ def build_training_frame(section: Section, rng: np.random.Generator) -> Frame:
                     groups.append(archetype.archetype_id)
                     queries.append(query)
                     baselines.append(baseline)
+                    parts.append(intake_group)
                 query += 1
 
     label = np.asarray(labels, dtype=np.float64)
@@ -755,10 +914,12 @@ def build_training_frame(section: Section, rng: np.random.Generator) -> Frame:
         label=label,
         groups=np.asarray(groups),
         queries=np.asarray(queries),
+        items=np.tile(np.arange(len(items)), query),
         served=np.tile(np.asarray(in_pool, dtype=bool), query),
         weight=np.tile(np.asarray(weights, dtype=np.float64), query),
         baseline=np.asarray(baselines, dtype=np.float64),
         n_items=len(items),
+        parts=np.asarray(parts),
     )
 
 
@@ -866,6 +1027,12 @@ def _as_ranked(score: np.ndarray, weight: np.ndarray) -> np.ndarray:
     return np.where(score > 0, score * weight, score)
 
 
+def _per_query(queries: np.ndarray) -> list[np.ndarray]:
+    """The positions of each query's rows, in the order of the query ids."""
+    order = np.argsort(queries, kind="stable")
+    return np.split(order, np.flatnonzero(np.diff(queries[order])) + 1)
+
+
 def ranking_metrics(frame: Frame, rows: np.ndarray, predicted: np.ndarray) -> dict:
     """How well `predicted` (aligned with `rows`) orders each query's served
     items once weighted as the app weights them, averaged over the queries
@@ -874,8 +1041,7 @@ def ranking_metrics(frame: Frame, rows: np.ndarray, predicted: np.ndarray) -> di
     weight, queries = frame.weight[rows][served], frame.queries[rows][served]
     label = _as_ranked(frame.label[rows][served], weight)
     predicted = _as_ranked(predicted[served], weight)
-    order = np.argsort(queries, kind="stable")
-    per_query = np.split(order, np.flatnonzero(np.diff(queries[order])) + 1)
+    per_query = _per_query(queries)
     k = frame.top_k
     return {
         "spearman": float(np.mean([_spearman(label[q], predicted[q]) for q in per_query])),
@@ -891,27 +1057,30 @@ class Tuned:
     score: float  # mean Spearman over the search's own validation folds
 
 
+def _validation_spearman(make_estimator, params: dict, feature_names: tuple, frame: Frame,
+                         fit_idx: np.ndarray, validate_idx: np.ndarray) -> float:
+    model = make_estimator(params, feature_names).fit(frame.X[fit_idx], frame.y[fit_idx])
+    return ranking_metrics(frame, validate_idx, model.predict(frame.X[validate_idx]))["spearman"]
+
+
 def tune(make_estimator, search_space: dict, frame: Frame, feature_names: tuple,
          rows: np.ndarray | None = None) -> Tuned:
     """Randomized search over `rows` of the frame (all of it when None),
-    grouped by archetype, optimizing the held-out within-patient Spearman
+    split by held_out_folds, optimizing the held-out within-patient Spearman
     correlation over the items the app ranks (the metric this script reports
     as its primary evidence) rather than R^2/MAE. Every fit and every score
     uses `rows` alone: a search given an outer fold's training rows knows
-    nothing of the archetypes that fold is judged on."""
-    rows = np.arange(len(frame.X)) if rows is None else np.asarray(rows)
-    folds = [(rows[fit], rows[validate]) for fit, validate
-             in GroupKFold(n_splits=TUNING_CV_FOLDS).split(rows, groups=frame.groups[rows])]
-    best = None
-    for params in ParameterSampler(search_space, n_iter=TUNING_ITER, random_state=RANDOM_STATE):
-        scores = []
-        for fit_idx, validate_idx in folds:
-            model = make_estimator(params, feature_names).fit(frame.X[fit_idx], frame.y[fit_idx])
-            scores.append(ranking_metrics(
-                frame, validate_idx, model.predict(frame.X[validate_idx]))["spearman"])
-        if best is None or np.mean(scores) > best.score:
-            best = Tuned(params, float(np.mean(scores)))
-    return best
+    nothing of the archetypes that fold is judged on. Its own folds share no
+    answers either, or it would favour whichever hyperparameters remember
+    best."""
+    folds = held_out_folds(frame, TUNING_CV_FOLDS, rows)
+    candidates = list(ParameterSampler(search_space, n_iter=TUNING_ITER, random_state=RANDOM_STATE))
+    scores = Parallel(n_jobs=SEARCH_JOBS)(
+        delayed(_validation_spearman)(make_estimator, params, feature_names, frame, *fold)
+        for params in candidates for fold in folds)
+    means = np.reshape(scores, (len(candidates), len(folds))).mean(axis=1)
+    best = int(np.argmax(means))  # the first of equals
+    return Tuned(candidates[best], float(means[best]))
 
 
 def tune_models(frame: Frame, feature_names: tuple, rows: np.ndarray | None = None) -> dict:
@@ -927,12 +1096,24 @@ def preferred(tuned: dict) -> str:
     return max(tuned, key=lambda name: tuned[name].score)
 
 
-def _held_out_scores(frame: Frame, rows: np.ndarray, predicted: np.ndarray) -> dict:
+def _held_out_scores(frame: Frame, rows: np.ndarray, predicted: np.ndarray,
+                     new_orders: np.ndarray) -> dict:
+    """One fold's figures over the lists held out, and the Spearman of some
+    of them by themselves: those whose right order was not in training
+    (`new_orders`, query ids), and each part's, an exercise group or for
+    foods and dishes a reference intake group (pregnancy among them), since
+    one figure for them all hides one that is ranked worse."""
     label = frame.label[rows]
+    subsets = {"order_not_in_training": np.isin(frame.queries[rows], new_orders)}
+    if frame.parts is not None:
+        subsets |= {part: frame.parts[rows] == part for part in np.unique(frame.parts).tolist()}
     return {
         **ranking_metrics(frame, rows, predicted),
         "r2": float(r2_score(label, predicted)),
         "mae": float(mean_absolute_error(label, predicted)),
+        "spearman_by_subset": {
+            name: ranking_metrics(frame, rows[subset], predicted[subset])["spearman"]
+            for name, subset in subsets.items() if subset.any()},
     }
 
 
@@ -944,14 +1125,22 @@ def _over_folds(per_fold: list[dict], top_k: int) -> dict:
     }
 
 
+def _by_subset(per_fold: list[dict]) -> dict:
+    """Each subset's mean over the folds that held any of its lists out."""
+    found = [fold["spearman_by_subset"] for fold in per_fold]
+    return {name: float(np.mean([fold[name] for fold in found if name in fold]))
+            for name in dict.fromkeys(name for fold in found for name in fold)}
+
+
 def evaluate(frame: Frame, feature_names: tuple, shipped: dict) -> dict:
-    """Nested cross-validation, split BY ARCHETYPE at both levels, not by
+    """Nested cross-validation, split BY PATIENT at both levels, not by
     item: real deployment always scores against the same fixed catalog but
     always sees novel patient target/emphasize combinations, so
-    generalization must be measured across unseen archetypes, not unseen
-    items.
+    generalization must be measured across unseen patients, not unseen
+    items (every item is in both parts of a fold).
 
-    Each outer fold holds a fifth of the archetypes out, runs the search for
+    Each outer fold holds about a fifth of the rows out, in whole blocks of
+    archetypes (held_out_folds), runs the search for
     both tuned models on the rest (tune_models), fits every model on the rest
     and scores it on the archetypes held out. Nothing about those archetypes
     reaches the fold's search, so a tuned model's figure is not helped by
@@ -968,9 +1157,12 @@ def evaluate(frame: Frame, feature_names: tuple, shipped: dict) -> dict:
     optimism is on record beside the nested figure.
 
     Returns the per-model summary ("metrics"), "selected_model",
-    "tuned_on_all_archetypes" and what each fold's search chose ("folds")."""
-    n_splits = min(N_FOLDS, len(np.unique(frame.groups)))
-    folds = list(GroupKFold(n_splits=n_splits).split(frame.X, groups=frame.groups))
+    "tuned_on_all_archetypes", how many held-out lists had a twin or their
+    order in training ("twins_in_training", "order_in_training"), the
+    Spearman of some of the lists by themselves ("spearman_by_subset") and
+    what each fold's search chose ("folds")."""
+    n_splits = min(N_FOLDS, len(np.unique(frame.blocks)))
+    folds = held_out_folds(frame, n_splits)
     scores = {name: [] for name in MODEL_NAMES}
     selected, tuned_on_all = [], {name: [] for name in TUNED_MODELS}
     record = []
@@ -990,16 +1182,20 @@ def evaluate(frame: Frame, feature_names: tuple, shipped: dict) -> dict:
         # this fold's own search, on its training archetypes alone
         searched = tune_models(frame, feature_names, rows=train_idx)
         X_train, y_train, X_test = frame.X[train_idx], frame.y[train_idx], frame.X[test_idx]
+        lists = np.unique(frame.queries[test_idx])
+        new_orders = lists[~frame.orders.known(lists, np.unique(frame.queries[train_idx]))]
+
+        def scored(predicted: np.ndarray) -> dict:
+            return _held_out_scores(frame, test_idx, predicted, new_orders)
 
         def held_out(name: str, params: dict) -> dict:
             model = TUNED_MODELS[name][0](params, feature_names).fit(X_train, y_train)
-            return _held_out_scores(frame, test_idx, model.predict(X_test))
+            return scored(model.predict(X_test))
 
         fold_scores = {
-            "hand_tuned_baseline": _held_out_scores(frame, test_idx, frame.baseline[test_idx]),
-            "linear_regression": _held_out_scores(
-                frame, test_idx, LinearRegression().fit(X_train, y_train).predict(X_test)),
-            "gradient_boosting": _held_out_scores(frame, test_idx, boosted_prediction),
+            "hand_tuned_baseline": scored(frame.baseline[test_idx]),
+            "linear_regression": scored(LinearRegression().fit(X_train, y_train).predict(X_test)),
+            "gradient_boosting": scored(boosted_prediction),
             **{name: held_out(name, searched[name].params) for name in TUNED_MODELS},
         }
         for name, fold_score in fold_scores.items():
@@ -1023,6 +1219,8 @@ def evaluate(frame: Frame, feature_names: tuple, shipped: dict) -> dict:
             "fold": number,
             "n_train_archetypes": int(len(np.unique(frame.groups[train_idx]))),
             "n_test_archetypes": int(len(np.unique(frame.groups[test_idx]))),
+            "n_test_lists": len(lists),
+            "n_test_lists_new_order": len(new_orders),
             "preferred": chosen,
             "models": models,
         })
@@ -1038,6 +1236,17 @@ def evaluate(frame: Frame, feature_names: tuple, shipped: dict) -> dict:
         "selected_model": _over_folds(selected, frame.top_k),
         "tuned_on_all_archetypes": {name: _over_folds(tuned_on_all[name], frame.top_k)
                                     for name in TUNED_MODELS},
+        # the leak this split closes: what it would be, and was until
+        # 2026-12-25, with each archetype held out by itself
+        "twins_in_training": {
+            "as_split": share_known(frame, frame.twins, folds),
+            "by_archetype": share_known(frame, frame.twins, list(
+                GroupKFold(n_splits=n_splits).split(frame.X, groups=frame.groups))),
+        },
+        "order_in_training": share_known(frame, frame.orders, folds),
+        "spearman_by_subset": {
+            **{name: _by_subset(scores[name]) for name in MODEL_NAMES},
+            "selected_model": _by_subset(selected)},
         "folds": record,
     }
 
@@ -1088,8 +1297,9 @@ def _write_nested_cv_csv(path: Path, folds: list[dict], top_k: int) -> None:
          "spearman": model["spearman"],
          f"top{top_k}": model[f"top{top_k}"], f"ndcg{top_k}": model[f"ndcg{top_k}"],
          "spearman_tuned_on_all": model["spearman_tuned_on_all"],
-         "n_train_archetypes": fold["n_train_archetypes"],
-         "n_test_archetypes": fold["n_test_archetypes"],
+         "spearman_new_order": model["spearman_by_subset"].get("order_not_in_training"),
+         **{count: fold[count] for count in (
+             "n_train_archetypes", "n_test_archetypes", "n_test_lists", "n_test_lists_new_order")},
          "params": json.dumps(model["params"], sort_keys=True)}
         for fold in folds for name, model in fold["models"].items()
     ]
@@ -1109,25 +1319,30 @@ def train(section: Section, rng: np.random.Generator) -> dict | None:
     frame = (section.build_frame or build_training_frame)(section, rng)
     names = section.feature_names
     n_archetypes = len(np.unique(frame.groups))
+    n_blocks = len(np.unique(frame.blocks))
     n_queries = int(frame.queries.max()) + 1
     n_served = int(frame.served.sum()) // n_queries
     print(f"{frame.n_items} {section.kind}s ({n_served} in each list the app ranks, on average) -> "
           f"{frame.X.shape[0]} rows, {frame.X.shape[1]} features, "
-          f"{n_archetypes} archetypes, {n_queries} queries")
+          f"{n_archetypes} archetypes in {n_blocks} blocks, {n_queries} queries with "
+          f"{len(frame.twins.held_by)} distinct answers")
 
     print(f"tuning on every archetype, for the model that is shipped ({TUNING_ITER} candidates "
-          f"x {TUNING_CV_FOLDS}-fold GroupKFold for each tuned model)...", flush=True)
+          f"x {TUNING_CV_FOLDS} folds for each tuned model)...", flush=True)
     shipped = tune_models(frame, names)
     for name, tuned in shipped.items():
         print(f"  {name}: {tuned.params} (its search: Spearman {tuned.score:.4f})")
     # the same rule every outer fold applies to its own searches
     winner_name = preferred(shipped)
 
-    n_folds = min(N_FOLDS, n_archetypes)
-    print(f"evaluating by nested cross-validation: {n_folds} outer folds held out by archetype, "
-          "the search run again inside each on its training archetypes...", flush=True)
+    n_folds = min(N_FOLDS, n_blocks)
+    print(f"evaluating by nested cross-validation: {n_folds} outer folds held out by block of "
+          "archetypes, the search run again inside each on its training rows...", flush=True)
     evaluation = evaluate(frame, names, shipped)
     summary, selected = evaluation["metrics"], evaluation["selected_model"]
+    leak = evaluation["twins_in_training"]
+    print(f"held-out lists with a twin in training: {leak['as_split']:.1%} "
+          f"({leak['by_archetype']:.1%} if archetypes were held out one by one)")
 
     k = frame.top_k
     print(f"\nmodel                     spearman   top-{k:<2d}     ndcg@{k:<2d}   r2        mae")
@@ -1135,6 +1350,12 @@ def train(section: Section, rng: np.random.Generator) -> dict | None:
         print(f"{name:24s}  {metrics['spearman']['mean']:+.3f}     {metrics[f'top{k}']['mean']:.3f}     "
               f"{metrics[f'ndcg{k}']['mean']:.3f}     {metrics['r2']['mean']:+.3f}    "
               f"{metrics['mae']['mean']:.3f}")
+
+    print(f"spearman of some lists by themselves ({1 - evaluation['order_in_training']:.1%} "
+          "have a right order that was not in training):")
+    for name in ("selected_model", "hand_tuned_baseline"):
+        print(f"  {name}: " + ", ".join(
+            f"{subset} {value:.4f}" for subset, value in evaluation["spearman_by_subset"][name].items()))
 
     picks = [fold["preferred"] for fold in evaluation["folds"]]
     print("\nthe folds' searches preferred: "
@@ -1197,7 +1418,8 @@ def train(section: Section, rng: np.random.Generator) -> dict | None:
         "kind": section.kind, "winner": winner_name, "n_items": frame.n_items,
         "n_served_items": n_served,
         "n_rows": int(frame.X.shape[0]), "n_features": int(frame.X.shape[1]),
-        "n_archetypes": n_archetypes, "n_queries": n_queries,
+        "n_archetypes": n_archetypes, "n_blocks": n_blocks, "n_queries": n_queries,
+        "n_distinct_answers": len(frame.twins.held_by),
         "n_folds": n_folds,
         # the searches over every archetype: what the shipped model is built with
         "tuned_params": {name: tuned.params for name, tuned in shipped.items()},
@@ -1209,10 +1431,13 @@ def train(section: Section, rng: np.random.Generator) -> dict | None:
         "metrics": summary,
         "nested_cv": {
             "outer_folds": n_folds, "inner_folds": TUNING_CV_FOLDS,
-            "candidates_per_search": TUNING_ITER, "grouped_by": "archetype",
+            "candidates_per_search": TUNING_ITER, "grouped_by": "block of archetypes",
+            "twins_in_training": leak,
+            "order_in_training": evaluation["order_in_training"],
             "selected_model": selected,
             "preferred_per_fold": picks,
             "tuned_on_all_archetypes": evaluation["tuned_on_all_archetypes"],
+            "spearman_by_subset": evaluation["spearman_by_subset"],
             "folds": evaluation["folds"],
         },
         "feature_importance": importance,

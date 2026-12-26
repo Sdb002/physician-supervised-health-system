@@ -179,6 +179,34 @@ def test_a_patient_ticks_off_the_day_and_builds_a_streak(client, patient, monkey
     assert [d["status"] for d in view["recent"][-4:]] == ["complete", "complete", "partial", "today"]
 
 
+def test_the_doctor_sees_the_streak_and_the_days_done(client, patient, monkeypatch):
+    patient_id = client.get("/patients").json()[0]["id"]
+    # the plan counted from Saturday: a day after it with no ticks was missed
+    monkeypatch.setattr(daily_tasks, "first_plan_day", lambda db, pid: SATURDAY)
+    _on(monkeypatch, SATURDAY)
+    _tick_all(client, patient)
+    _on(monkeypatch, SATURDAY + timedelta(days=1))
+    client.put("/me/tasks/meal:lunch", json={"done": True}, headers=patient)
+    # Monday: nothing ticked. Tuesday: the doctor looks, breakfast done
+    _on(monkeypatch, SATURDAY + timedelta(days=3))
+    client.put("/me/tasks/meal:breakfast", json={"done": True}, headers=patient)
+
+    view = client.get(f"/patients/{patient_id}/tasks").json()
+    assert view["plan"] is not None
+    assert view["streak"] == {"current": 0, "best": 1}
+    assert view["today"]["done"] == 1 and view["today"]["total"] >= 4
+    saturday, sunday, monday, tuesday = view["recent"][-4:]
+    assert saturday["status"] == "complete" and saturday["done"] == saturday["total"] > 0
+    assert sunday["status"] == "partial" and sunday["done"] == 1
+    assert monday == {"date": "2026-11-09", "weekday": "monday", "status": "missed",
+                      "done": 0, "total": None}
+    assert tuesday["status"] == "today"
+    # the 30 days before today: three days had a plan, one of each
+    assert view["window"] == {"days": 30, "with_plan": 3, "complete": 1, "partial": 1, "missed": 1}
+    # the patient's own token reads /me/tasks, not the staff route
+    assert client.get(f"/patients/{patient_id}/tasks", headers=patient).status_code == 403
+
+
 def test_only_todays_tasks_can_be_ticked(client, patient, monkeypatch):
     _on(monkeypatch, SATURDAY + timedelta(days=3))  # Tuesday: no strength
     assert client.put("/me/tasks/exercise:strength", json={"done": True},

@@ -1,6 +1,6 @@
 # Validation report — exercises.csv
 
-- Date: 2026-11-21
+- Date: 2026-12-26
 - Rows: 408
 - Status: **PASS** (0 errors, 0 warnings)
 

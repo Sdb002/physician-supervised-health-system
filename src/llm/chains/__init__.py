@@ -1,2 +1,2 @@
-# Placeholder for multi-step LLM chains (e.g. OCR → validation → re-ask on
-# ambiguous fields). Single-call flows live in ocr_extract.py / report_writer.py.
+# Placeholder for multi-step LLM chains (several calls that
+# build on each other). Single-call flows live in report_writer.py / chat_router.py.

@@ -1,4 +1,5 @@
-"""Auth + roles: doctor approval flow, route protection, patient report scope."""
+"""Auth + roles: doctor approval flow, route protection, patient report scope,
+signing in with a phone number, and getting back into an account."""
 
 NO_AUTH = {"Authorization": ""}
 
@@ -115,14 +116,14 @@ def test_doctor_creates_patient_login(client):
     # doctor registers a walk-in patient, then sets up their login
     patient_id = client.post("/patients", json={"name": "Walk In", "sex": "male",
                                                 "birth_year": 1975, "height_cm": 168}).json()["id"]
-    assert client.get(f"/patients/{patient_id}/account").json() == {"email": None}
+    assert client.get(f"/patients/{patient_id}/account").json() == {"email": None, "phone": None}
 
     created = client.post(f"/patients/{patient_id}/account",
                           json={"email": "walkin@example.com", "password": "walkin-pass-1"})
     assert created.status_code == 201
     assert created.json()["role"] == "patient"
     assert created.json()["patient_id"] == patient_id
-    assert client.get(f"/patients/{patient_id}/account").json() == {"email": "walkin@example.com"}
+    assert client.get(f"/patients/{patient_id}/account").json() == {"email": "walkin@example.com", "phone": None}
 
     # the patient can sign in immediately and sees their (empty) dashboard
     login = client.post("/auth/login", json={"email": "walkin@example.com",
@@ -169,3 +170,116 @@ def test_a_self_registered_patient_can_record_where_they_are_injured(client):
     # a self-registered patient has no doctor until one takes them on
     claimed = client.post(f"/patients/{reg['patient_id']}/claim")
     assert claimed.status_code == 200 and claimed.json()["injuries"] == ["knee"]
+
+
+# --- phone numbers and lost passwords (src/api/accounts.py) -------------------
+
+PHONE_PATIENT = {
+    "name": "Salma Begum", "phone": "01712-345678", "password": "salma-pass-1",
+    "role": "patient", "profile": {"sex": "female", "birth_year": 1979, "height_cm": 152},
+}
+
+
+def _sign_in(client, login, password):
+    return client.post("/auth/login", json={"login": login, "password": password}, headers=NO_AUTH)
+
+
+def test_phone_numbers_are_kept_in_one_form(client):
+    from src.core.phone import normalize_phone
+    for written in ("01712345678", "01712-345678", "+880 1712 345678", "8801712345678", "(017) 1234-5678"):
+        assert normalize_phone(written) == "+8801712345678", written
+    assert normalize_phone("+44 7911 123456") == "+447911123456"
+    for wrong in ("12345", "02-9661234", "01212345678", "abc"):
+        assert normalize_phone(wrong) is None, wrong
+
+
+def test_a_patient_registers_and_signs_in_with_a_phone_number(client):
+    reg = client.post("/auth/register", json=PHONE_PATIENT, headers=NO_AUTH)
+    assert reg.status_code == 201, reg.text
+    assert reg.json()["email"] is None and reg.json()["phone"] == "+8801712345678"
+    # however the number is typed
+    for written in ("01712345678", "+8801712345678", "01712 345678"):
+        login = _sign_in(client, written, "salma-pass-1")
+        assert login.status_code == 200, written
+    assert _sign_in(client, "01712345678", "wrong-pass-1").status_code == 401
+    # the same number cannot make a second account, written another way
+    again = client.post("/auth/register", json={**PHONE_PATIENT, "phone": "+880 1712 345678"},
+                        headers=NO_AUTH)
+    assert again.status_code == 409
+
+
+def test_an_account_needs_an_email_or_a_phone_and_a_doctor_an_email(client):
+    neither = {k: v for k, v in PHONE_PATIENT.items() if k != "phone"}
+    assert client.post("/auth/register", json=neither, headers=NO_AUTH).status_code == 422
+    assert client.post("/auth/register", json={**PHONE_PATIENT, "phone": "12345"},
+                       headers=NO_AUTH).status_code == 422
+    doctor = {k: v for k, v in DOCTOR_REG.items() if k != "email"}
+    assert client.post("/auth/register", json={**doctor, "phone": "01812345678"},
+                       headers=NO_AUTH).status_code == 422
+    # a doctor sets up a walk-in patient's login with a phone number
+    patient_id = client.post("/patients", json={"name": "Walk In", "sex": "male",
+                                                "birth_year": 1975, "height_cm": 168}).json()["id"]
+    created = client.post(f"/patients/{patient_id}/account",
+                          json={"phone": "01912 000111", "password": "walkin-pass-1"})
+    assert created.status_code == 201
+    assert client.get(f"/patients/{patient_id}/account").json() == {"email": None, "phone": "+8801912000111"}
+    assert _sign_in(client, "01912000111", "walkin-pass-1").status_code == 200
+
+
+def test_the_doctor_resets_a_forgotten_password(client):
+    reg = client.post("/auth/register", json=PHONE_PATIENT, headers=NO_AUTH).json()
+    patient_id = reg["patient_id"]
+    old_session = {"Authorization": f"Bearer {_sign_in(client, '01712345678', 'salma-pass-1').json()['token']}"}
+    assert client.get("/me/dashboard", headers=old_session).status_code == 200
+
+    # not this doctor's patient yet: the reset answers as if there were none
+    assert client.post(f"/patients/{patient_id}/account/password").status_code == 404
+    client.post(f"/patients/{patient_id}/claim")
+    reset = client.post(f"/patients/{patient_id}/account/password")
+    assert reset.status_code == 200
+    temporary = reset.json()["temporary_password"]
+    assert len(temporary) == 14 and temporary.count("-") == 2
+
+    # the old password and the old session (a lost phone) stop working
+    assert _sign_in(client, "01712345678", "salma-pass-1").status_code == 401
+    assert client.get("/me/dashboard", headers=old_session).status_code == 401
+
+    # the temporary password signs in, and the account can do nothing but replace it
+    login = _sign_in(client, "01712345678", temporary)
+    assert login.status_code == 200 and login.json()["user"]["must_change_password"] is True
+    headers = {"Authorization": f"Bearer {login.json()['token']}"}
+    assert client.get("/me/dashboard", headers=headers).status_code == 403
+    assert client.get("/auth/me", headers=headers).json()["must_change_password"] is True
+    assert client.post("/auth/password", headers=headers, json={
+        "current_password": "not-it-at-all", "new_password": "salma-new-pass"}).status_code == 403
+    assert client.post("/auth/password", headers=headers, json={
+        "current_password": temporary, "new_password": temporary}).status_code == 422
+    changed = client.post("/auth/password", headers=headers, json={
+        "current_password": temporary, "new_password": "salma-new-pass"})
+    assert changed.status_code == 200 and changed.json()["user"]["must_change_password"] is False
+    fresh = {"Authorization": f"Bearer {changed.json()['token']}"}
+    assert client.get("/me/dashboard", headers=fresh).status_code == 200
+    assert _sign_in(client, "01712345678", "salma-new-pass").status_code == 200
+
+    actions = [row["action"] for row in client.get("/admin/audit", headers=client.admin_headers).json()]
+    assert "user.password.reset" in actions and "user.password.change" in actions
+    # the password itself is never written to the log
+    log = client.get("/admin/audit", headers=client.admin_headers).text
+    assert temporary not in log and "salma-new-pass" not in log
+
+
+def test_the_admin_resets_a_doctors_password_but_not_an_admins(client):
+    users = {u["email"]: u["id"] for u in client.get("/admin/users", headers=client.admin_headers).json()}
+    reset = client.post(f"/admin/users/{users['doctor@test.local']}/password", headers=client.admin_headers)
+    assert reset.status_code == 200
+    login = _sign_in(client, "doctor@test.local", reset.json()["temporary_password"])
+    assert login.json()["user"]["must_change_password"] is True
+    assert client.post(f"/admin/users/{users['admin@test.local']}/password",
+                       headers=client.admin_headers).status_code == 403
+    # only an admin resets this way
+    assert client.post(f"/admin/users/{users['doctor@test.local']}/password",
+                       headers=login_headers(login)).status_code == 403
+
+
+def login_headers(login) -> dict:
+    return {"Authorization": f"Bearer {login.json()['token']}"}

@@ -1,102 +1,110 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { api, ApiError, OcrResult, Patient } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { api, Patient } from "@/lib/api";
 import { pid } from "@/lib/format";
-import { useT } from "@/lib/use-t";
-import { IconCheck, IconFileText, IconSparkles } from "@/components/icons";
+import { LABS, LabKey, Problem, checkValue, toRecord, unitsOf } from "@/lib/lab-units";
+import { T, useT } from "@/lib/use-t";
 import {
   ErrorNote,
   PageHeader,
   PatientBanner,
   Skeleton,
   buttonPrimary,
-  buttonSecondary,
   inputClass,
+  linkButton,
+  unitButton,
 } from "@/components/ui";
 
 /* Reference wording shown next to each field so the cutoffs the engine
  * applies are visible at the moment of entry. Display text only - the
- * engine reads its thresholds from data/reference/*.yaml. */
-const BIOMARKERS = [
+ * engine reads its thresholds from data/reference/*.yaml. The cutoffs are in
+ * the record's unit (LABS in lib/lab-units.ts); a value typed in another unit
+ * shows what it is entered as. */
+const BIOMARKERS: readonly { key: LabKey; label: string; normal: string; group?: string }[] = [
   {
     key: "fasting_glucose",
     label: "Fasting glucose",
-    unit: "mg/dL",
     normal: "70–99 normal, 100–125 prediabetes, 126+ diabetes range (ADA)",
   },
   {
     key: "systolic_bp",
     label: "Systolic blood pressure",
-    unit: "mmHg",
     normal: "Under 120 normal, 130–139 stage 1, 140+ stage 2 (ACC/AHA)",
   },
   {
     key: "diastolic_bp",
     label: "Diastolic blood pressure",
-    unit: "mmHg",
     normal: "Under 80 normal, 80–89 stage 1, 90+ stage 2 (ACC/AHA)",
   },
   {
     key: "hemoglobin",
     label: "Haemoglobin",
-    unit: "g/dL",
     normal: "Normal from 13 (men), 12 (women), 11 (pregnancy) (WHO)",
   },
   {
     key: "hba1c",
     label: "HbA1c",
-    unit: "%",
     normal: "Under 5.7 normal, 5.7–6.4 prediabetes, 6.5+ diabetes range (ADA)",
   },
   {
     key: "creatinine",
     label: "Serum creatinine",
-    unit: "mg/dL",
     normal: "Gives the eGFR (CKD-EPI 2021) when the slip prints none",
     group: "Kidney function and potassium",
   },
   {
     key: "egfr",
     label: "eGFR",
-    unit: "mL/min",
     normal: "Under 60 is kidney disease: 45–59 stage 3a, 30–44 3b, 15–29 stage 4 (KDIGO)",
   },
   {
     key: "potassium",
     label: "Serum potassium",
-    unit: "mmol/L",
     normal: "Above 5.0 is high (KDIGO)",
   },
   {
     key: "total_cholesterol",
     label: "Total cholesterol",
-    unit: "mg/dL",
     normal: "Under 200 desirable, 240+ high (ATP III)",
     group: "Lipid profile",
   },
   {
     key: "ldl_cholesterol",
     label: "LDL cholesterol",
-    unit: "mg/dL",
     normal: "Under 100 optimal, 130–159 borderline, 160+ high (ATP III)",
   },
   {
     key: "hdl_cholesterol",
     label: "HDL cholesterol",
-    unit: "mg/dL",
     normal: "Under 40 low (ATP III)",
   },
   {
     key: "triglycerides",
     label: "Triglycerides",
-    unit: "mg/dL",
     normal: "Under 150 normal, 200+ high, 500+ very high (ATP III)",
   },
-] as const;
+];
 
-type BiomarkerKey = (typeof BIOMARKERS)[number]["key"];
+const byKey = <V,>(value: (key: LabKey) => V) =>
+  Object.fromEntries(BIOMARKERS.map((b) => [b.key, value(b.key)])) as Record<LabKey, V>;
+
+/** Why a typed value is not sent, in the reader's language. */
+function problemText(problem: Problem, value: number, unit: string, t: T): string {
+  if (problem.kind === "range") {
+    const range = t("Enter a value from {min} to {max} {unit}.", { min: problem.min, max: problem.max, unit });
+    if (problem.likely === "g_per_l") return `${range} ${t("If the slip prints g/L, divide by 10.")}`;
+    if (problem.likely === "ifcc") {
+      return `${range} ${t("A value above that may be the IFCC result in mmol/mol; enter the % result.")}`;
+    }
+    return range;
+  }
+  const vars = { value, unit, other: problem.other };
+  return problem.kind === "low_for_unit"
+    ? t("{value} is too low to be in {unit} and fits {other}. Check the unit on the slip.", vars)
+    : t("{value} is too high to be in {unit} and fits {other}. Check the unit on the slip.", vars);
+}
 
 /** A number field with its unit set inside the box, as on a lab slip. */
 function MeasureInput({
@@ -104,35 +112,48 @@ function MeasureInput({
   unit,
   value,
   onChange,
+  onBlur,
   required,
   min,
   max,
+  step = "any",
   placeholder,
-  prefilled,
+  invalid,
+  describedBy,
 }: {
   id: string;
   unit: string;
   value: string;
   onChange: (v: string) => void;
+  onBlur?: () => void;
   required?: boolean;
   min?: number;
   max?: number;
+  step?: string;
   placeholder?: string;
-  prefilled?: boolean;
+  invalid?: boolean;
+  describedBy?: string;
 }) {
+  // the red mark needs `!` to win over the border in inputClass
   return (
     <div className="relative mt-1.5">
       <input
         id={id}
-        className={`${inputClass} mt-0! pr-16 ${prefilled ? "border-clinical bg-clinical-tint" : ""}`}
+        className={
+          `${inputClass} mt-0! pr-16 ` +
+          (invalid ? "border-crit-mark! focus:border-crit-mark! focus:ring-crit-mark/20!" : "")
+        }
         type="number"
         inputMode="decimal"
-        step="0.1"
+        step={step}
         min={min}
         max={max}
         required={required}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         placeholder={placeholder}
       />
       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-muted">
@@ -145,66 +166,53 @@ function MeasureInput({
 export default function IntakePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const fileInput = useRef<HTMLInputElement>(null);
   const { t } = useT();
 
   const [patient, setPatient] = useState<Patient | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [weight, setWeight] = useState("");
-  const [values, setValues] = useState<Record<BiomarkerKey, string>>(
-    () => Object.fromEntries(BIOMARKERS.map((b) => [b.key, ""])) as Record<BiomarkerKey, string>
-  );
-  const [prefilled, setPrefilled] = useState<Set<string>>(new Set());
-  const [ocrState, setOcrState] = useState<"idle" | "running" | "done" | "unavailable">("idle");
-  const [ocrNotes, setOcrNotes] = useState("");
-  const [ocrFound, setOcrFound] = useState(0);
-  const [ocrRaw, setOcrRaw] = useState<OcrResult | null>(null);
+  const [values, setValues] = useState(() => byKey(() => ""));
+  // the unit each number is typed in; the number stays as typed when it
+  // changes, since the switch says which unit the slip prints it in
+  const [units, setUnits] = useState(() => byKey((key) => LABS[key].unit));
+  // a field's check shows once it has been left, or after a submit
+  const [touched, setTouched] = useState<Set<string>>(new Set());
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     api.getPatient(id).then(setPatient).catch((e) => setError(e.message));
   }, [id]);
 
-  const runOcr = async (file: File) => {
-    setOcrState("running");
-    setError(null);
-    try {
-      const result = await api.ocr(file);
-      setOcrRaw(result);
-      const extracted = BIOMARKERS.filter((b) => result.biomarkers[b.key] != null).map((b) => b.key);
-      setValues((v) => {
-        const next = { ...v };
-        for (const key of extracted) next[key] = String(result.biomarkers[key]);
-        return next;
-      });
-      setPrefilled(new Set(extracted));
-      setOcrNotes(result.notes);
-      setOcrFound(extracted.length);
-      setOcrState("done");
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 503) {
-        setOcrState("unavailable");
-      } else {
-        setOcrState("idle");
-        setError((err as Error).message);
-      }
-    }
+  const touch = (key: LabKey) => setTouched((prev) => (prev.has(key) ? prev : new Set(prev).add(key)));
+
+  const chooseUnit = (key: LabKey, unit: string) => {
+    setUnits((prev) => ({ ...prev, [key]: unit }));
+    touch(key);
   };
+
+  const problemOf = (key: LabKey) => (values[key] === "" ? null : checkValue(key, Number(values[key]), units[key]));
+  const wrong = BIOMARKERS.filter((b) => problemOf(b.key) !== null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (wrong.length > 0) {
+      setChecking(true);
+      document.getElementById(wrong[0].key)?.focus();
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
       const biomarkers = Object.fromEntries(
-        Object.entries(values)
-          .filter(([, v]) => v !== "")
-          .map(([k, v]) => [k, Number(v)])
+        BIOMARKERS.filter((b) => values[b.key] !== "").map((b) => [
+          b.key,
+          toRecord(b.key, Number(values[b.key]), units[b.key]),
+        ])
       );
       const assessment = await api.createVisit(id, {
         weight_kg: Number(weight),
         biomarkers,
-        ocr_raw: ocrRaw,
       });
       router.push(`/doctor/review/${assessment.id}`);
     } catch (err) {
@@ -238,112 +246,116 @@ export default function IntakePage() {
 
       {error && <ErrorNote message={error} />}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
-        <form onSubmit={submit} className="rounded-xl border border-line bg-surface">
-          <div className="border-b border-line px-5 py-4">
-            <h2 className="font-display text-lg font-bold leading-7 text-ink">{t("Measurements")}</h2>
+      <form onSubmit={submit} className="max-w-3xl rounded-xl border border-line bg-surface">
+        <div className="border-b border-line px-5 py-4">
+          <h2 className="font-display text-lg font-bold leading-7 text-ink">{t("Measurements")}</h2>
+        </div>
+        <div className="divide-y divide-line">
+          <div className="grid gap-x-6 gap-y-1 px-5 py-4 sm:grid-cols-[1fr_12rem] sm:items-center">
+            <label htmlFor="weight" className="font-semibold text-ink">
+              {t("Weight")} <span className="font-normal text-ink-muted">{t("(required)")}</span>
+            </label>
+            <MeasureInput
+              id="weight"
+              unit="kg"
+              value={weight}
+              onChange={setWeight}
+              required
+              min={3}
+              max={350}
+              step="0.1"
+            />
           </div>
-          <div className="divide-y divide-line">
-            <div className="grid gap-x-6 gap-y-1 px-5 py-4 sm:grid-cols-[1fr_12rem] sm:items-center">
-              <label htmlFor="weight" className="font-semibold text-ink">
-                {t("Weight")} <span className="font-normal text-ink-muted">{t("(required)")}</span>
-              </label>
-              <MeasureInput id="weight" unit="kg" value={weight} onChange={setWeight} required min={3} max={350} />
-            </div>
-            {BIOMARKERS.map((b) => (
+          {BIOMARKERS.map((b) => {
+            const unit = units[b.key];
+            const text = values[b.key];
+            const value = Number(text);
+            const problem = problemOf(b.key);
+            const shown = problem !== null && (checking || touched.has(b.key));
+            const recordUnit = LABS[b.key].unit;
+            const entered = text !== "" && !problem && unit !== recordUnit ? toRecord(b.key, value, unit) : null;
+            const choices = unitsOf(b.key);
+            const noteId = `${b.key}-note`;
+            return (
               <div key={b.key}>
-              {"group" in b && (
-                <h3 className="border-b border-line bg-surface-soft px-5 py-2 text-sm font-semibold text-ink-soft">{t(b.group)}</h3>
-              )}
-              <div className="grid gap-x-6 gap-y-1 px-5 py-4 sm:grid-cols-[1fr_12rem] sm:items-center">
-                <div>
-                  <label htmlFor={b.key} className="font-semibold text-ink">
-                    {t(b.label)}
-                  </label>
-                  <p className="text-sm text-ink-muted">{t(b.normal)}</p>
+                {b.group && (
+                  <h3 className="border-b border-line bg-surface-soft px-5 py-2 text-sm font-semibold text-ink-soft">{t(b.group)}</h3>
+                )}
+                <div className="grid gap-x-6 gap-y-1 px-5 py-4 sm:grid-cols-[1fr_12rem] sm:items-center">
+                  <div>
+                    <label htmlFor={b.key} className="font-semibold text-ink">
+                      {t(b.label)}
+                    </label>
+                    <p className="text-sm text-ink-muted">{t(b.normal)}</p>
+                  </div>
+                  <div>
+                    {choices.length > 1 && (
+                      <div className="flex justify-end">
+                        <span
+                          className="inline-flex divide-x divide-line rounded-md border border-line"
+                          role="group"
+                          aria-label={t("Unit of {test}", { test: t(b.label) })}
+                        >
+                          {choices.map((choice) => (
+                            <button
+                              key={choice}
+                              type="button"
+                              className={unitButton}
+                              aria-pressed={unit === choice}
+                              onClick={() => chooseUnit(b.key, choice)}
+                            >
+                              {choice}
+                            </button>
+                          ))}
+                        </span>
+                      </div>
+                    )}
+                    <MeasureInput
+                      id={b.key}
+                      unit={unit}
+                      value={text}
+                      onChange={(v) => setValues((prev) => ({ ...prev, [b.key]: v }))}
+                      onBlur={() => touch(b.key)}
+                      placeholder={t("Not measured")}
+                      invalid={shown}
+                      describedBy={shown || entered !== null ? noteId : undefined}
+                    />
+                    {entered !== null && (
+                      <p id={noteId} className="mt-1 text-right text-xs text-ink-muted">
+                        {t("Entered as {value} {unit}", { value: entered, unit: recordUnit })}
+                      </p>
+                    )}
+                  </div>
+                  {shown && problem && (
+                    <p id={noteId} className="text-sm text-crit-ink sm:col-span-2">
+                      {problemText(problem, value, unit, t)}{" "}
+                      {problem.kind !== "range" && (
+                        <button type="button" className={linkButton} onClick={() => chooseUnit(b.key, problem.other)}>
+                          {t("Switch to {unit}", { unit: problem.other })}
+                        </button>
+                      )}
+                    </p>
+                  )}
                 </div>
-                <MeasureInput
-                  id={b.key}
-                  unit={b.unit}
-                  value={values[b.key]}
-                  onChange={(v) => {
-                    setValues((prev) => ({ ...prev, [b.key]: v }));
-                    setPrefilled((p) => {
-                      const next = new Set(p);
-                      next.delete(b.key);
-                      return next;
-                    });
-                  }}
-                  placeholder={t("Not measured")}
-                  prefilled={prefilled.has(b.key)}
-                />
               </div>
-              </div>
-            ))}
-          </div>
-          <div className="flex flex-col gap-3 border-t border-line bg-surface-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            );
+          })}
+        </div>
+        <div className="flex flex-col gap-3 border-t border-line bg-surface-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          {checking && wrong.length > 0 ? (
+            <p role="alert" className="text-sm font-semibold text-crit-ink">
+              {t("Some values need checking before the assessment can be created; each has a note under it.")}
+            </p>
+          ) : (
             <p className="text-sm text-ink-muted">
               {t("The assessment is created instantly and waits for your review. The patient sees nothing until you approve it.")}
             </p>
-            <button type="submit" disabled={saving || !weight} className={`${buttonPrimary} shrink-0`}>
-              {saving ? t("Creating assessment…") : t("Create assessment")}
-            </button>
-          </div>
-        </form>
-
-        <aside className="rounded-xl border border-line bg-surface p-5">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
-            <IconSparkles className="h-4.5 w-4.5 text-clinical" />
-            {t("Fill from a lab slip")}
-          </h2>
-          <p className="mt-1.5 text-sm text-ink-soft">
-            {t("Upload a photo of the lab report, or the PDF the lab sent, and the values are read into the form. Check each one against the slip before you submit.")}
-          </p>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,application/pdf"
-            className="hidden"
-            onChange={(e) => e.target.files?.[0] && runOcr(e.target.files[0])}
-          />
-          <button
-            type="button"
-            className={`${buttonSecondary} mt-4 w-full`}
-            disabled={ocrState === "running"}
-            onClick={() => fileInput.current?.click()}
-          >
-            <IconFileText className="h-4 w-4" />
-            {ocrState === "running" ? t("Reading the slip…") : t("Upload lab slip photo or PDF")}
+          )}
+          <button type="submit" disabled={saving || !weight} className={`${buttonPrimary} shrink-0`}>
+            {saving ? t("Creating assessment…") : t("Create assessment")}
           </button>
-          {ocrState === "done" && (
-            <div className="mt-3 space-y-2 text-sm">
-              {ocrFound > 0 ? (
-                <p className="flex items-start gap-1.5 text-ok-ink">
-                  <IconCheck className="mt-0.5 h-4 w-4 shrink-0" />
-                  {t("Values filled in and highlighted. Check each one against the slip.")}
-                </p>
-              ) : (
-                <p className="text-watch-ink">{t("No values could be read from this photo. Type them in from the slip.")}</p>
-              )}
-              {ocrNotes && <p className="text-watch-ink">{t("Reader notes: {notes}", { notes: ocrNotes })}</p>}
-              {ocrRaw?.engine && (
-                <p className="text-xs text-ink-muted">
-                  {ocrRaw.engine === "PDF text"
-                    ? t("Read from the PDF's own text, on this server.")
-                    : ocrRaw.engine === "RapidOCR"
-                      ? t("Read by RapidOCR, on this server.")
-                      : t("Read by {engine}.", { engine: ocrRaw.engine })}
-                </p>
-              )}
-            </div>
-          )}
-          {ocrState === "unavailable" && (
-            <p className="mt-3 text-sm text-ink-muted">
-              {t("Lab-slip reading isn't set up on this server. Typing the values works the same.")}
-            </p>
-          )}
-        </aside>
-      </div>
+        </div>
+      </form>
     </div>
   );
 }

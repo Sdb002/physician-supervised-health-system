@@ -3,6 +3,7 @@ scripts/convert_datasets.py; schema in data/lifestyle/schema.md). Tolerant of
 an empty or missing file."""
 
 import csv
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -31,6 +32,33 @@ TRAITS = frozenset({
     "pelvic_floor", "pregnancy_recommended", "knee_oa_strengthening", "high_impact",
     "low_impact", "post_meal", "isometric_hold", "falls_prevention", "seated",
 })
+
+
+_CITATION = re.compile(r"\s*\[[^\]]*\]")
+_LEFT_BLANK = re.compile(r"\s*\((?:(?:the )?(?:source|leaflet) leaves (?:them|it) blank|"
+                         r"left blank in the leaflet)\)")
+# a clause about the source rather than the exercise
+_ABOUT_THE_SOURCE = re.compile(r"\bsource\b|page gives|Compendium|\bleaflet\b")
+
+
+def patient_dose_text(category: str, dose: str) -> str:
+    """The dataset's dose as a patient reads it. The source text is written
+    for whoever curates the dataset: it cites ("10-15 reps [CCG]"), says what
+    the source left out ("reps set by the clinician (source leaves them
+    blank)", "ACE page gives no dose; general guideline: ...") and, for an
+    aerobic activity, quotes the Compendium. An aerobic activity has no dose
+    line: its minutes are the prescription's. The source's text stays on the
+    plan as dose_source. Text alone, so that scripts/convert_datasets.py can
+    look up the Bangla of the line a patient reads."""
+    if category == "aerobic":
+        return ""
+    text = _LEFT_BLANK.sub("", _CITATION.sub("", dose))
+    clauses = []
+    for clause in (c.strip() for c in text.split(";")):
+        clause = re.sub(r"^general guideline:\s*", "", clause)
+        if clause and not _ABOUT_THE_SOURCE.search(clause):
+            clauses.append(re.sub(r">=\s*", "at least ", clause))
+    return "; ".join(clauses)
 
 
 def _split(cell: str | None) -> tuple:
@@ -65,6 +93,15 @@ class Exercise:
     how_to: str = ""
     easier_version: str = ""
     safety_notes: str = ""
+    # Bangla for what the patient reads (engine 0.17.0; written for this
+    # project, unreviewed; "" where there is none and the English is shown):
+    # the patient's dose line, how to, easier version, take care, and the
+    # note for each condition it is rated "modify" for
+    dose_bn: str = ""
+    how_to_bn: str = ""
+    easier_version_bn: str = ""
+    safety_notes_bn: str = ""
+    notes_bn: dict = field(default_factory=dict)
     source_url: str = ""
     source_detail: str = ""
     evidence_basis: str = ""
@@ -98,6 +135,7 @@ def load_exercises(path: Path | None = None) -> list[Exercise]:
             notes = {"general": (row.get("note_general") or "").strip()}
             for condition in RATED_CONDITIONS:
                 notes[condition] = (row.get(f"note_{condition}") or "").strip()
+            notes_bn = {c: (row.get(f"note_{c}_bn") or "").strip() for c in RATED_CONDITIONS}
             exercises.append(Exercise(
                 exercise_id=row["exercise_id"].strip(),
                 name_en=row["name_en"].strip(),
@@ -125,6 +163,11 @@ def load_exercises(path: Path | None = None) -> list[Exercise]:
                 how_to=(row.get("how_to") or "").strip(),
                 easier_version=(row.get("easier_version") or "").strip(),
                 safety_notes=(row.get("safety_notes") or "").strip(),
+                dose_bn=(row.get("dose_bn") or "").strip(),
+                how_to_bn=(row.get("how_to_bn") or "").strip(),
+                easier_version_bn=(row.get("easier_version_bn") or "").strip(),
+                safety_notes_bn=(row.get("safety_notes_bn") or "").strip(),
+                notes_bn={c: text for c, text in notes_bn.items() if text},
                 source_url=(row.get("source_url") or "").strip(),
                 source_detail=(row.get("source_detail") or "").strip(),
                 evidence_basis=(row.get("evidence_basis") or "").strip(),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { api, User } from "@/lib/api";
+import { api, signInName, User } from "@/lib/api";
 import { formatDate } from "@/lib/clinical-terms";
 import { did, pid } from "@/lib/format";
 import { useT } from "@/lib/use-t";
@@ -14,6 +14,7 @@ import {
   PageHeader,
   SearchInput,
   Skeleton,
+  linkButton,
 } from "@/components/ui";
 
 /* Roles and account states as the table says them. */
@@ -37,6 +38,21 @@ export default function AdminUsersPage() {
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const { t, lang } = useT();
+  // a temporary password just set, shown once beside its account
+  const [temporary, setTemporary] = useState<{ userId: number; password: string } | null>(null);
+  const [confirming, setConfirming] = useState<number | null>(null);
+  const [resetError, setResetError] = useState<string | null>(null);
+
+  const reset = async (user: User) => {
+    setResetError(null);
+    try {
+      const { temporary_password } = await api.adminResetPassword(user.id);
+      setTemporary({ userId: user.id, password: temporary_password });
+      setConfirming(null);
+    } catch (err) {
+      setResetError((err as Error).message);
+    }
+  };
 
   useEffect(() => {
     api.adminUsers().then(setUsers).catch((e) => setError(e.message));
@@ -47,7 +63,7 @@ export default function AdminUsersPage() {
     const q = query.trim().toLowerCase();
     if (!q) return users;
     return users.filter((u) =>
-      [u.name, u.email, u.role, u.status, userDisplayId(u) ?? ""]
+      [u.name, u.email ?? "", u.phone ?? "", u.role, u.status, userDisplayId(u) ?? ""]
         .join(" ")
         .toLowerCase()
         .includes(q)
@@ -70,6 +86,8 @@ export default function AdminUsersPage() {
         }
       />
 
+      {resetError && <ErrorNote message={resetError} />}
+
       {visible === null ? (
         <Skeleton className="h-48" />
       ) : visible.length === 0 ? (
@@ -86,6 +104,7 @@ export default function AdminUsersPage() {
                 <th scope="col" className="px-4 py-3 font-semibold">{t("Role")}</th>
                 <th scope="col" className="px-4 py-3 font-semibold">{t("Status")}</th>
                 <th scope="col" className="px-4 py-3 font-semibold">{t("Joined")}</th>
+                <th scope="col" className="px-4 py-3 font-semibold">{t("Password")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -98,7 +117,7 @@ export default function AdminUsersPage() {
                         <p className="font-semibold text-ink">{user.name}</p>
                         <p className="text-ink-muted">
                           {userDisplayId(user) && <span>{userDisplayId(user)}, </span>}
-                          {user.email}
+                          {[user.email, user.phone].filter(Boolean).join(", ") || signInName(user)}
                         </p>
                       </div>
                     </div>
@@ -111,6 +130,28 @@ export default function AdminUsersPage() {
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-ink-muted">
                     {formatDate(user.created_at, lang)}
+                  </td>
+                  <td className="px-4 py-3">
+                    {/* an admin's own password is set in the server's configuration */}
+                    {user.role === "admin" ? null : temporary?.userId === user.id ? (
+                      <span className="block">
+                        <span className="select-all font-mono font-bold text-ink">{temporary.password}</span>
+                        <span className="block text-xs text-ink-muted">{t("Shown once. They choose their own at sign-in.")}</span>
+                      </span>
+                    ) : confirming === user.id ? (
+                      <span className="flex flex-wrap gap-x-3">
+                        <button className={linkButton} onClick={() => reset(user)}>
+                          {t("Reset password")}
+                        </button>
+                        <button className={linkButton} onClick={() => setConfirming(null)}>
+                          {t("Cancel")}
+                        </button>
+                      </span>
+                    ) : (
+                      <button className={linkButton} onClick={() => setConfirming(user.id)}>
+                        {t("Reset…")}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

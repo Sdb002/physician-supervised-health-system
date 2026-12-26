@@ -488,7 +488,7 @@ export function ReportView({
                         role="tab"
                         aria-selected={on}
                         onClick={() => setTab(key)}
-                        className={`-mb-px cursor-pointer whitespace-nowrap border-b-2 px-3 py-3.5 text-[15px] transition-colors duration-150 ${focusRing} focus-visible:-outline-offset-2 ${
+                        className={`-mb-px cursor-pointer whitespace-nowrap border-b-2 px-3 py-3.5 text-[15px] transition-colors duration-150 ${focusRing} focus-visible:-outline-offset-2! ${
                           on
                             ? "border-clinical font-semibold text-clinical"
                             : "border-transparent font-medium text-ink-muted hover:text-ink"
@@ -654,6 +654,9 @@ export function ReportView({
                         plan={mealPlan}
                         limits={r.nutrition.limits}
                         anthropometrics={anthro}
+                        targets={r.nutrition.targets}
+                        emphasize={r.nutrition.emphasize}
+                        ruledOut={r.nutrition.ruled_out}
                         lang={lang}
                         staff={viewer === "doctor"}
                       />

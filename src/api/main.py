@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from src.api.deps import require_staff
-from src.api.routes import admin, auth, foods, intake, me, notes, patients, report, review
+from src.api.routes import admin, auth, chat, foods, intake, me, notes, patients, questions, report, review
 from src.api.services import ENGINE_VERSION
 from src.core.config import settings
 from src.core.logging import setup_logging
@@ -140,7 +140,8 @@ app = FastAPI(
     title="Physician-Supervised Health System",
     description=(
         "Deterministic clinical engine + physician approval gate. "
-        "LLM is used only for lab-report OCR and report phrasing."
+        "LLM is used only for report phrasing and reading what a "
+        "patient's question to the plan assistant asks."
     ),
     version="0.1.0",
     lifespan=lifespan,
@@ -154,7 +155,9 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PATCH"],
+    # every method a route uses: a browser on another origin (the dashboard on
+    # localhost:3000) asks for each one first (tests/test_cors.py)
+    allow_methods=["GET", "POST", "PATCH", "PUT"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
@@ -184,16 +187,20 @@ app.include_router(review.router, dependencies=[Depends(require_staff)])
 app.include_router(report.router)
 # doctor's-note routes manage their own access, same reasoning as /report
 app.include_router(notes.router)
+# the patient's plan assistant and questions to their doctor (patients only)
+app.include_router(chat.router)
+# the doctor's inbox of those questions
+app.include_router(questions.router, dependencies=[Depends(require_staff)])
 
 
 @app.get("/health", tags=["meta"])
 def health():
-    reader = intake.available_ocr_reader()
     return {
         "status": "ok",
         "llm_configured": llm_available(),
-        # who reads a lab slip on this server: "RapidOCR" (locally), "Claude", or null
-        "ocr_reader": {"local": "RapidOCR", "claude": "Claude"}.get(reader),
         # the engine new and rebuilt plans are made by
         "engine_version": ENGINE_VERSION,
+        # whether the plan assistant sends a question's text to Anthropic to
+        # work out what it asks (the answer comes from the approved plan either way)
+        "assistant_ai": settings.chat_ai and llm_available(),
     }

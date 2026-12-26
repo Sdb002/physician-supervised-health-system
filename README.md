@@ -2,19 +2,17 @@
 
 A physician-supervised diet & lifestyle recommendation web app (Bangladesh
 context). All medical decisions come from a **deterministic, cited rule
-engine**; lab-report photos are read on the server by an open-source OCR
-engine (RapidOCR), optionally by Claude, and an LLM otherwise only phrases
-reports, before approval, for the physician to read; and **no patient ever
-sees a report, or a sentence of one, that their physician hasn't approved**.
+engine**; an LLM, if one is configured, only phrases
+reports, before approval, for the physician to read, and may work out what a
+patient's question to the plan assistant asks (never its answer); and **no
+patient ever sees a report, or a sentence of one, that their physician hasn't
+approved**.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph Input
-        A[Manual biomarker entry] --> C
-        B[Lab report image] -->|local OCR or Claude - prefill only| A
-    end
+    A[Biomarker entry by the physician] --> C
     C[Deterministic clinical engine\nsrc/clinical + diet + lifestyle] --> D[Assessment: pending]
     D --> E{Physician review\nedit / preview the report's wording\napprove / reject}
     E -.->|plan as edited| W[Report wording\nLLM or template, en + bn]
@@ -34,8 +32,7 @@ Three hard guarantees, each enforced by a test:
 
 Every threshold is cited in `data/reference/*.yaml` (ADA 2024 glucose, ACC/AHA
 2017 blood pressure, WHO 2011 hemoglobin, NIH/IOM RDAs, ACSM exercise
-prescription). The app runs fully without an Anthropic API key — lab slips are
-read on the server (see "Lab-slip reading" below) and reports are worded by a
+prescription). The app runs fully without an Anthropic API key — reports are then worded by a
 deterministic Bangla/English template.
 
 ## Quickstart
@@ -45,7 +42,7 @@ deterministic Bangla/English template.
 ```powershell
 # one-time setup (from the project root) — requires 64-bit Python 3.13+
 py -3.13 -m venv .venv
-.venv\Scripts\python.exe -m pip install -e ".[dev,ocr]"   # ocr: the local lab-slip reader
+.venv\Scripts\python.exe -m pip install -e ".[dev]"
 
 # create + seed the database with 4 synthetic demo patients
 .venv\Scripts\python.exe scripts\seed_db.py
@@ -91,8 +88,8 @@ The app has three role-based dashboards, each with its own sign-in page
 | Role | Dashboard | How you get an account |
 |---|---|---|
 | **Admin** | `/admin` — platform stats, doctor approvals, users, audit feed | Created automatically at first API startup from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env` (default `admin@health.local` / `admin12345`) |
-| **Doctor** | `/doctor` — patients, intake, review queue, reports | Self-registers at `/register/doctor` → lands in the admin's **pending approvals**; can sign in only after the admin approves |
-| **Patient** | `/patient` — own visits, review status, approved reports | Self-registers at `/register/patient` (active immediately; account is linked to a new patient record) |
+| **Doctor** | `/doctor` — patients, intake, review queue, reports, patients' questions | Self-registers at `/register/doctor` → lands in the admin's **pending approvals**; can sign in only after the admin approves |
+| **Patient** | `/patient` — own visits, review status, approved reports, daily tasks, the plan assistant | Self-registers at `/register/patient` with a mobile number or an email (active immediately; account is linked to a new patient record) |
 
 `scripts\seed_db.py` also seeds demo logins: `doctor@health.local` /
 `doctor12345` (active), `pending.doctor@health.local` / `doctor12345`
@@ -102,6 +99,24 @@ The app has three role-based dashboards, each with its own sign-in page
 All workflow API routes require a signed-in doctor or admin; patients can
 only read their own dashboard and their own **approved** reports (the 403
 report gate is unchanged).
+
+**Signing in with a phone, and lost passwords** (`src/api/accounts.py`,
+migration 0009, tests in `tests/test_auth.py`). Many patients have a mobile
+number and no email, so a patient account signs in with either (a doctor's
+email stays required: the audit log names staff by it). A Bangladeshi number
+is kept as `+8801712345678` however it is typed (`01712-345678`,
+`+880 1712 345678`; `src/core/phone.py`); another country's needs its code. No
+email or SMS service is used for recovery: a patient who forgets the password
+asks their doctor, who resets it on the patient page
+(`POST /patients/{id}/account/password`, the same access rule as the rest of
+the record), and an admin can do the same for a doctor or patient
+(`POST /admin/users/{id}/password`; an admin's own password stays in `.env`).
+The reset gives a one-time temporary password, shown once to the person who
+reset it and never logged. The account then can do nothing but choose a new
+one (`POST /auth/password`; every other route answers 403), and every session
+signed before the reset is refused, so a lost phone is signed out too.
+Anyone signed in can change their own password from the lock button in the
+menu.
 
 **A patient belongs to one doctor** (`patients.doctor_id`, rule in
 `src/api/access.py`, tests in `tests/test_patient_access.py`). A doctor's
@@ -130,72 +145,38 @@ The schema is managed with Alembic and applied at API startup, so an existing
 runs — nothing to do by hand. To change the schema, see
 `src/db/migrations/README.md`.
 
-### Lab-slip reading (OCR)
+### Lab values and their units
 
-A photo of a lab report prefills the intake form; the physician still
-confirms every value before anything is scored. By default the photo is read
-**on this server** by [RapidOCR](https://github.com/RapidAI/RapidOCR)
-(PaddleOCR's PP-OCRv6 models on ONNX Runtime, Apache-2.0, installed with the
-backend's `ocr` extra, models inside the wheel, about 1.5 s a photo on a CPU;
-the Vercel deployment leaves it out, see below), so it never
-leaves the clinic and needs no key. `src/ocr/lab_report.py` then picks out
-fasting glucose, haemoglobin and blood pressure by rule: it straightens a
-tilted photo, rebuilds the table's rows, skips look-alikes (2-hour and random
-sugar, HbA1c, MCH, reference ranges), converts mmol/L glucose to mg/dL
-(× 18.016), and leaves out impossible values, saying all of it in the notes
-beside the form. Since engine 0.15.0 it also reads HbA1c, serum creatinine,
-eGFR, serum potassium and the lipid profile (total, LDL and HDL cholesterol,
-triglycerides) under the same rules: a label of its own, look-alikes left
-out (urine creatinine, creatine kinase, the LDL/HDL ratio, VLDL, non-HDL, the
-estimated average glucose under an HbA1c), an eGFR printed only as a bound
-(">60") left empty, and a unit printed in the row deciding a conversion
-(cholesterol mmol/L × 38.67, triglycerides × 88.57, creatinine µmol/L ÷ 88.4);
-with no unit read, only a value too low to be mg/dL is converted, and the
-note says so. An HbA1c in mmol/mol (IFCC) is left out, not converted. These
-fields were tested only on rows built by hand in `tests/test_ocr.py`, not
-on the 351-field benchmark below.
+The physician types the lab values in. The intake form takes fasting glucose
+and the four lipids in mg/dL or mmol/L, and creatinine in mg/dL or µmol/L, as
+the lab report prints them; it converts them (glucose × 18.016, cholesterol
+× 38.67, triglycerides × 88.57, creatinine ÷ 88.4;
+`dashboard/lib/lab-units.ts`) and shows what each value is entered as. Before
+sending, it holds back a value outside what the API accepts, or one that must
+be in the other unit (a fasting glucose of 35 or less is mmol/L, above 35
+mg/dL; a very low lipid is mmol/L), and says which unit it fits.
+`dashboard/lib/lab-units.test.ts` fails if a factor changes or a limit drifts
+from the API schema.
 
-- **Any way up.** A photo taken on its side or upside down (with no EXIF
-  turn) is detected and read again turned; an upside-down page is never
-  just mirrored back, because "9.9" upside down reads "6.6".
-- **PDF reports.** The PDF a lab sends is read by
-  [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) (Chrome's PDFium):
-  its own text, exactly as printed, with no OCR; a scanned page saved as PDF
-  is rendered at 200 dpi and read like a photo. PDFs are always read on this
-  server, whatever `OCR_ENGINE` says.
-- **Never a guess.** The first number after a label is its result: when it
-  can't be read cleanly the field stays empty rather than taking the next
-  column's number (the previous visit's result). The reader's slips inside
-  numbers ("5..2", "5,2") are mended; "HbAlc", Hb electrophoresis fractions
-  (Hb A, A2, E, F, all percentages) and a haemoglobin over 25 not marked g/L
-  are never haemoglobin. A "Fasting" row under a "BLOOD GLUCOSE" heading is
-  the fasting glucose.
-
-Measured on 2026-11-09 against 351 fields on made-up slips (five layouts,
-three fonts, nine kinds of photo damage: tilt, upside down, on its side,
-perspective, shadow, small and blurred, far away): 73.8% right before these
-rules, 99.7% after; the one miss is left empty, not wrong.
-
-Chosen on 2026-11-08 against the other open-source engines on GitHub:
-PaddleOCR (most accurate, but PaddlePaddle has no Python 3.14 build),
-Tesseract (needs a separate native install and does worse on phone photos),
-EasyOCR, docTR and Surya (each pulls in PyTorch; Surya's weights carry their
-own licence). RapidOCR runs PaddleOCR's models without Paddle.
-
-`OCR_ENGINE` in `.env` picks the reader: `auto` (default — local when
-installed, else Claude), `local`, or `claude` (needs `ANTHROPIC_API_KEY`;
-the image is sent to Anthropic).
+An earlier version could fill the form from a photo or PDF of a lab slip
+(OCR). It was removed on 2026-12-26. The `visits.ocr_raw` column stays, for
+what it had read on older visits; nothing writes or reads it.
 
 ### Optional: enable LLM features
 
 Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. This enables
 **LLM-phrased reports** in plain Bangla/English (otherwise a deterministic
-template is used) and Claude as a lab-slip reader (`OCR_ENGINE=claude`).
+template is used).
 The LLM words a report once, when the reviewing physician asks to preview it,
 and that wording is what they approve and what the patient reads (see
 "Workflow" below): it is never asked for anything when a report is opened.
 If it declines, fails or is cut off, the standard wording stands in and the
 review screen says why.
+
+With a key, the patient's plan assistant also sends the text of a question
+to Claude to work out what it asks (it never writes the answer; see "The
+plan assistant" below). Set `CHAT_AI=false` to keep patients' questions on
+the server: keyword rules then read every question.
 
 ### Optional: PostgreSQL
 
@@ -209,13 +190,8 @@ A URL as hosts hand it out (`postgres://...`) works as it is.
 two [Services](https://vercel.com/docs/services): the Next.js dashboard at
 `/` and the FastAPI backend at `/api` on the same domain (so no CORS setup;
 `dashboard/.env.production` points the dashboard at `/api`). The backend
-runs as a Vercel Function on Python 3.14 (`.python-version`) without the
-local lab-slip reader: Vercel installs only the base dependencies, and the
-reader (the `ocr` extra, about 270 MB of OpenCV and ONNX Runtime) would take
-the function past its 500 MB limit (549 MB was measured). On the live site
-a lab-report photo is read by Claude when `ANTHROPIC_API_KEY` is set, a
-lab's text PDF is still read on the server, and otherwise the physician
-types the values in. Vercel's disk does not keep files, so the data lives in
+runs as a Vercel Function on Python 3.14 (`.python-version`); Vercel
+installs only the base dependencies. Vercel's disk does not keep files, so the data lives in
 Postgres; the API refuses to start there without one.
 
 1. **Import the repository** at vercel.com → Add New → Project → the GitHub
@@ -230,14 +206,12 @@ Postgres; the API refuses to start there without one.
    | `ADMIN_PASSWORD` | the admin login's password (`ADMIN_EMAIL` defaults to `admin@health.local`) |
    | `ENVIRONMENT` | `production` |
    | `SEED_DEMO_DATA` | `1` to start with the synthetic demo patients and the demo logins above (anyone with the address can use those); leave unset for an empty site |
-   | `ANTHROPIC_API_KEY` | optional: AI wording for reports, and reading lab-report photos |
+   | `ANTHROPIC_API_KEY` | optional: AI wording for reports |
 
 4. **Redeploy** (Deployments → the latest → Redeploy) so the variables and
    the database apply. Every push to `main` deploys again from then on.
 
-Things that differ from a local run: a request body is limited to 4.5 MB
-on Vercel, so a larger lab-slip photo is refused before it reaches the API;
-the first request after the site has been idle takes several seconds (the
+Things that differ from a local run: the first request after the site has been idle takes several seconds (the
 models and the food tables load, and pending migrations run); the trained
 models in `data/models/` are committed for this, so retrain, then commit
 them again. All patients in a demo deployment are synthetic: do not enter
@@ -258,15 +232,20 @@ Every recipe carries a **household frequency score** (`weekly_frequency_score`,
 1–10, **10 = the most commonly cooked dish**), which the recipe ranking uses
 (see below). Recipe nutrition is never stored: it is computed from the
 ingredients against `bd_food.csv` with the dataset's own method (FAO/INFOODS,
-USDA retention factors), and reproduces the source workbook exactly for every
-recipe that uses no corrected food. The food converter fixes a set of
-demonstrable source errors (unconverted IFCT vitamin A, gap fills taken from
-the wrong food, blank or placeholder minerals) and logs every changed cell to
-`data/food/corrections_log.csv` — see `data/food/schema.md`. Since engine
-0.16.0 it also adds the folate each row's own table reports
-(`data/food/raw/folate_sources.csv`, written by `scripts/extract_folate.py`
-from FCTB 2013, IFCT 2017 and USDA SR28), which the compiled file had left
-out (see "Data and injuries in 0.16.0" below).
+USDA retention factors); with the food corrections undone it reproduces the
+source workbook exactly for all 250 recipes (`tests/test_recipe_nutrients.py`).
+The food converter fixes a set of demonstrable source errors and logs every
+changed cell to `data/food/corrections_log.csv` — see `data/food/schema.md`.
+Since engine 0.18.0 the largest of them is corrected at the source: what FCTB
+2013 prints for a food is read from the book itself
+(`data/food/raw/fctb_printed.csv`, written by `scripts/extract_fctb.py`),
+because the compiled file had lost many of its mineral and vitamin values
+(see "The printed food table in 0.18.0" below). The converter also adds the
+folate each row's own table reports (`data/food/raw/folate_sources.csv`,
+written by `scripts/extract_folate.py` from FCTB 2013, IFCT 2017 and USDA
+SR28), which the compiled file had left out (see "Data and injuries in
+0.16.0" below), and names the nutrients no source gives for a food in the
+column `not_reported`.
 
 The exercise converter keeps every source row and id (EX001-EX469) and turns
 each "avoid" rating into a tag the safety gate excludes for that condition
@@ -279,13 +258,16 @@ that names the activity); nine warm-up drills the Compendium has no code for
 are never planned as the week's aerobic activity. The source has no Bangla
 names; since engine 0.16.0 each exercise has one from
 `data/lifestyle/raw/exercise_names_bn.csv`, written for this project and not
-reviewed by a native-speaking clinician. The dataset's instructions stay
-English in both languages. Its per-body-region injury ratings are read since
+reviewed by a native-speaking clinician. Since engine 0.17.0 its
+instructions have Bangla too (`data/lifestyle/raw/exercise_text_bn.csv`, also
+unreviewed; see "Bangla instructions in 0.17.0"). Its per-body-region injury ratings are read since
 0.16.0, when the patient record gained injured regions (below).
 
 To update a dataset:
 
-1. Put the new raw export in the dataset's `raw/` folder and regenerate:
+1. Put the new raw export in the dataset's `raw/` folder (for a food file, also
+   rebuild `fctb_printed.csv` and `folate_sources.csv` with the two
+   `extract_` scripts if the food tables changed) and regenerate:
    `.venv\Scripts\python.exe scripts\convert_datasets.py` (never hand-edit the
    generated CSVs — fix the converter, which documents every decision).
 2. Validate: `.venv\Scripts\python.exe scripts\validate_datasets.py` — checks
@@ -424,7 +406,7 @@ cholesterol) and the sodium limit. Both models are fitted under monotonic constr
 of a nutrient never lowers a score and more sodium never raises one
 (`tests/test_trained_models.py` checks this on the real food and recipe
 tables). A plan's dishes are scored in a handful of batched calls: an
-assessment takes about 0.15 s with the models, 0.08 s on the formula.
+assessment takes about 0.18 s with the models, 0.09 s on the formula.
 
 To train all three (the exercise model is below):
 `.venv\Scripts\python.exe scripts\train_recommenders.py` (about 90 minutes on
@@ -432,9 +414,17 @@ To train all three (the exercise model is below):
 `--only food`, `--only recipe` or `--only exercise` for one). Each model
 is trained on a synthetic patient-archetype set built from the app's own cited
 reference data (no real preference data exists yet): every reference-intake
-group × every combination of findings × kidney disease or a high serum
-potassium where it changes the emphasis, each scored under its full emphasis
-and under the shorter lists the meal planner moves through as a day fills up.
+group, pregnancy among them, × every combination of findings × kidney disease
+or a high serum potassium where it changes the emphasis. Each is scored under
+every kind of list the app ranks: its full emphasis (the suggestions), its one
+finding's nutrients alone (that condition's "foods to eat") and a sample of
+the shorter lists the meal planner moves through as a day fills up, 580
+lists in all. Pregnancy emphasizes iron, protein and folate, in the app and
+since 2026-12-26 in the training data too; before, no list of suggestions for
+a pregnant patient was one the models had been trained on.
+`tests/test_training_grid.py` runs the app's own assessment for every kind of
+patient and requires each list of suggestions and of foods to eat to be one
+the models are trained on.
 Each patient type is built once (144 archetypes): women 51–70 and over 70 have
 the same reference intakes, and kidney disease and a high potassium take
 potassium out of the emphasis alike, so those combinations would otherwise be
@@ -446,35 +436,60 @@ archetype could have its copy among the training ones
 (randomized search, grouped by archetype) alongside an untuned
 `GradientBoostingRegressor` and a `LinearRegression` baseline, and compared
 against the deterministic formula on patient archetypes held out of training,
-by **nested cross-validation**: each of five outer folds holds a fifth of the
-archetypes out and runs the search again on the rest (three grouped inner
-folds, eight candidates per model), so the archetypes a tuned model is judged
-on took no part in choosing its hyperparameters, or in choosing which tuned
-model to keep (Varma & Simon 2006, BMC Bioinformatics 7:91). The shipped model
-comes out of the same search run once more on every archetype.
+by **nested cross-validation**: each of five outer folds holds about a fifth
+of the archetypes out and runs the search again on the rest (three grouped
+inner folds, eight candidates per model), so the archetypes a tuned model is
+judged on took no part in choosing its hyperparameters, or in choosing which
+tuned model to keep (Varma & Simon 2006, BMC Bioinformatics 7:91). The shipped
+model comes out of the same search run once more on every archetype.
+
+The label cannot tell every two archetypes apart: it takes no account of sex
+for the exercises, for example, or of the intake group for the foods when
+nothing is emphasized. A held-out list can then have a **twin** in the
+training data: a list of another archetype with the same items, scored the
+same up to a constant, which changes no ranking. Archetypes with a twin list
+between them are therefore held out together, in the outer and the inner folds
+(`twin_blocks()`: 32 groups for food and for recipes, 10 for exercises, where a
+list the gate has shortened counts as a twin of the longer one).
+`tests/test_nested_cv.py` checks on the real training data that no twin is
+left. The foods, dishes and exercises themselves are in both parts of every
+fold, by design: the app always ranks the same catalogue, so what is new to it
+is a patient, not an item.
+
 The models are judged as they are used — one patient, one list — over the
 items the app actually ranks (the 133 offered foods, the 207 plannable
 dishes): the Spearman correlation with the noise-free
 label and, in brackets, how much of a model's top ten the label also ranks in
-its own top ten.
+its own top ten. The formula's own score is among each model's inputs, and the
+label starts from it, so the gap to the formula is what a model adds to it.
 
 | Model (held out by patient type) | Food | Recipe |
 |---|---|---|
-| `HistGradientBoostingRegressor` (shipped) | **0.999** (0.98) | **0.998** (0.95) |
-| `RandomForestRegressor` | 0.987 (0.97) | 0.977 (0.87) |
-| `GradientBoostingRegressor` (untuned) | 0.974 (0.94) | 0.986 (0.88) |
-| deterministic formula | 0.833 (0.76) | 0.806 (0.72) |
-| `LinearRegression` | 0.518 (0.57) | 0.462 (0.31) |
+| `HistGradientBoostingRegressor` (shipped) | **0.998** (0.97) | **0.997** (0.94) |
+| `RandomForestRegressor` | 0.982 (0.94) | 0.968 (0.87) |
+| `GradientBoostingRegressor` (untuned) | 0.971 (0.93) | 0.981 (0.88) |
+| deterministic formula | 0.841 (0.75) | 0.785 (0.73) |
+| `LinearRegression` | 0.525 (0.59) | 0.479 (0.31) |
+
+By intake group (`nested_cv.spearman_by_subset` in the metrics files) the
+shipped food model reaches 0.9974 to 0.9981 and the recipe model 0.9958 to
+0.9973. For the pregnant archetypes the figures are 0.9974 and 0.9958,
+against 0.82 and 0.66 for the formula.
 
 Before 2026-11-17 one search ran over every archetype and the evaluation then
 held out archetypes that search had already scored its candidates on. The
 script still works out that figure beside the nested one
 (`nested_cv.tuned_on_all_archetypes` in the metrics file), so the size of the
-optimism is on record: at most 0.0003 either way. Food 0.9986 nested and
-0.9987 the earlier way, recipes 0.9981 and 0.9979, exercises 0.9864 and
-0.9867. In every fold of all three the search kept
+optimism is on record: at most 0.0019 either way. Food 0.9979 nested and
+0.9979 the earlier way, recipes 0.9969 and 0.9969, exercises 0.9816 and
+0.9797. In every fold of all three the search kept
 `HistGradientBoostingRegressor`. What each fold's search chose and how it
 scored are in `thesis/results/<kind>_recommender_nested_cv.csv`.
+
+The models do not need to have seen the answer: over the held-out lists whose
+right order is nowhere in the training data (97% of the food lists, every
+recipe list and 74% of the exercise lists) the figures are 0.9978, 0.9969 and
+0.9814.
 
 The models were retrained on 2026-11-22 for engine 0.16.0, and the food and
 recipe models again after the two fixes above (each patient type once; the
@@ -482,9 +497,35 @@ food list the app offers). Before the fixes the same data gave the shipped
 models 0.9985 (food) and 0.9983 (recipes) and the formula 0.843 and 0.813:
 removing the copies lowered the recipe model's figure by 0.0002, and the food
 model's, with its list changed as well, rose by 0.0001. The
-recipe model's search now settles on 31 leaves and 500 iterations without L2
+recipe model's search then settled on 31 leaves and 500 iterations without L2
 regularization (before: 63 leaves, 300 iterations, L2 1.0); the food model's
-hyperparameters are unchanged.
+hyperparameters did not change.
+
+All three were trained again on 2026-12-26 (engine 0.17.1), after two more
+fixes. Until then archetypes were held out one by one, and with that split
+50% of the held-out food and recipe lists and all but 4 of the 3,680 exercise
+lists have a twin in the training data (`nested_cv.twins_in_training`), in
+the evaluation and in the folds a search chooses hyperparameters on; and
+pregnant archetypes lacked what pregnancy emphasizes. The shipped models'
+figures went from 0.9986 to 0.9979 (food), from 0.9981 to 0.9968 (recipes)
+and from 0.9864 to 0.9816 (exercises, whose training data did not change).
+The formula's are 0.833, 0.781 and 0.771 (before: 0.833, 0.806 and 0.770);
+the one for recipes fell because the formula follows the label least in
+pregnancy. The food model's search now settles on 63 leaves, 300 iterations,
+a learning rate of 0.2, at least 10 rows a leaf and L2 0.1 (before: 127
+leaves, 500 iterations, a learning rate of 0.2, at least 5 rows a leaf and no
+L2). The recipe and exercise models kept their settings.
+
+The food and recipe models were trained once more the same day for engine
+0.18.0, on the food table with the printed FCTB values restored (below, "The
+printed food table in 0.18.0"); the exercise model has no part in it. Nothing
+else in the training changed. The shipped food model's figure stayed at
+0.9979 and the recipe model's went from 0.9968 to 0.9969; the formula's rose
+from 0.833 to 0.841 and from 0.781 to 0.785. The food model's search now
+settles on 127 leaves, 500 iterations, a learning rate of 0.2, at least 5
+rows a leaf and no L2 (before: 63 leaves, 300 iterations, a learning rate of
+0.2, at least 10 rows a leaf and L2 0.1); the recipe model keeps its
+settings.
 
 These figures are not comparable with the 0.957 / 0.914 this table showed
 before engine 0.8.0. Those were one correlation pooled over every row of every
@@ -535,11 +576,16 @@ the app's own gate, and judged within each group of a held-out patient type
 
 | Model (held out by patient type) | Exercise |
 |---|---|
-| `HistGradientBoostingRegressor` (shipped) | **0.986** (0.99) |
-| `GradientBoostingRegressor` (untuned) | 0.930 (0.91) |
-| `RandomForestRegressor` | 0.897 (0.87) |
-| `LinearRegression` | 0.859 (0.83) |
-| deterministic formula | 0.770 (0.54) |
+| `HistGradientBoostingRegressor` (shipped) | **0.982** (0.97) |
+| `GradientBoostingRegressor` (untuned) | 0.930 (0.93) |
+| `RandomForestRegressor` | 0.878 (0.85) |
+| `LinearRegression` | 0.846 (0.81) |
+| deterministic formula | 0.771 (0.55) |
+
+By group, the shipped model reaches 0.973 (aerobic), 0.989 (strength),
+0.982 (flexibility) and 0.995 (balance), the formula 0.67, 0.79, 0.84 and
+0.84. Aerobic lists hold only four to eight exercises, so one swapped pair
+costs them more.
 
 The same limitation holds: the label is a hand-written function of cited
 guidance, so the table says how faithfully the model recovers it, not how
@@ -554,7 +600,7 @@ constraints say.
 1. **Intake** — create a patient, then a visit with weight + biomarkers
    (fasting glucose, blood pressure, hemoglobin; since engine 0.15.0 also
    HbA1c, serum creatinine or eGFR, serum potassium and a lipid profile).
-   Optionally upload a lab report image to prefill the form via OCR. The patient record also holds
+   The patient record also holds
    what the plan depends on: diagnosed conditions, pregnancy and trimester,
    daily activity, and the foods the patient does not eat (vegetarian, no
    beef, allergies…). Beyond those ticks, single foods and dishes can be
@@ -590,7 +636,11 @@ constraints say.
    protein, pregnancy, tea and lying-on-the-back rules; the week's meat and
    egg; the ACSM pre-exercise screening and the IDF-DAR Ramadan score.
    Since engine 0.16.0: folate counted, and the injured regions' exercise
-   rule (see "Data and injuries in 0.16.0").
+   rule (see "Data and injuries in 0.16.0"). Since engine 0.17.0 each
+   exercise's instructions and each dish's steps carry Bangla beside the
+   English (see "Bangla instructions in 0.17.0"). Since engine 0.18.0 the food
+   table holds every value FCTB 2013 prints (see "The printed food table in
+   0.18.0").
 3. **Review** — the physician sees the queue, inspects the full assessment,
    and approves / edits / rejects. Before approving, the physician previews
    the patient's report (`POST /review/{id}/wording`): it is written from
@@ -604,8 +654,12 @@ constraints say.
    not count what matters (no trimester recorded, a patient under 19,
    potassium for hypertension, saturated fat for high cholesterol, exclusions
    that leave meals without a course), the review screen says what to check
-   first. Every decision is written to the
-   append-only audit log.
+   first. Under the plan it sets out the figures behind it: each day's energy,
+   carbohydrate, fat and sodium, and since engine 0.18.0 how much of each
+   daily nutrient target the average day reaches, with the ones it falls short
+   of named. Those targets are for the physician only: they are not in the
+   patient's report, on the patient's pages or on the printed sheet. Every
+   decision is written to the append-only audit log.
 4. **Report** — only after approval, `GET /report/{visit_id}?lang=bn|en`
    returns the patient report: the wording approved with the plan, the same
    on every request. Reports approved before migration 0006 kept no wording
@@ -631,7 +685,15 @@ constraints say.
    consecutive days, ACSM). Ticks are kept per patient per day
    (`daily_task_logs`, `GET/PUT /me/tasks`, `src/api/daily_tasks.py`), only
    today can be changed, and "today" is the clinic's day (UTC+6,
-   `CLINIC_UTC_OFFSET_HOURS`). Nothing in the engine reads them.
+   `CLINIC_UTC_OFFSET_HOURS`). Nothing in the engine reads them. The
+   patient's doctor sees the same record on the patient page
+   (`GET /patients/{id}/tasks`): the streak, the last seven days with how
+   many tasks each had done, and of the last 30 days with a plan how many
+   were complete, partly done and not done. The ticks are the patient's own
+   word; nothing checks them. In the patient's menu, Today shows how many
+   of today's tasks are left and Reports marks a plan approved since that
+   phone last opened a report (`dashboard/lib/patient-notices.ts`, kept in
+   the browser; there are no push or SMS notifications).
 
 ### Measured conditions and the rules added in 0.15.0
 
@@ -674,12 +736,14 @@ first wherever a rule rests on one value or cannot do what its guideline asks.
   6.5% or more diabetes range).
 - **Pregnancy** emphasizes iron and protein, whose reference intakes rise
   most (27 mg and 71 g a day), and so has foods to eat as well as to avoid;
-  it is a life stage in `deficiency_map.yaml`, not a finding, so the trained
-  models are not told of it and did not need retraining. Exercises done lying
-  on the back stay in the first trimester (with the dataset's "modify" note)
-  and leave the plan from the second, or when no trimester is recorded
-  (population `pregnant_after_first_trimester`; NHS, ACOG 804). Until
-  0.15.0 they were out in every trimester.
+  it is a life stage in `deficiency_map.yaml`, not a finding. The food and
+  recipe models were not retrained for it at the time, which was a mistake:
+  their training lists left its emphasis out until engine 0.17.1 (see "Food
+  and recipe recommendation models"). Exercises done lying on the back stay
+  in the first trimester (with the dataset's "modify" note) and leave the
+  plan from the second, or when no trimester is recorded (population
+  `pregnant_after_first_trimester`; NHS, ACOG 804). Until 0.15.0 they were
+  out in every trimester.
 - **Anaemia: tea between meals.** Tea taken with a meal lowers the non-haem
   iron absorbed from it (Disler et al., Gut 1975); an hour's gap halved the
   effect in a stable-isotope trial (Ahmad Fuzi et al., Am J Clin Nutr 2017).
@@ -719,19 +783,20 @@ first wherever a rule rests on one value or cannot do what its guideline asks.
   Indian anchovy (another species, at 78% water against 10%): its 212 mg
   sodium was a fresh-fish value, and its calcium (37 mg) far from a whole
   dried fish's. Dried silver pomfret had no minerals, so the salt ration
-  counted no sodium in Dried Pomfret Bhuna. Both now take the minerals of
+  counted no sodium in Dried Pomfret Bhuna. Both took the minerals of
   FCTB's fresh row of the same fish, moved to their own water content (the
-  FAO/INFOODS dry-matter conversion): fesha 182 mg sodium and 1,609 mg
-  calcium per 100 g, so Dried Anchovy Bhorta gives 334 mg calcium a serving;
-  pomfret 504 mg sodium, which makes it `high_sodium`, and Dried Pomfret Bhuna
+  FAO/INFOODS dry-matter conversion): fesha 182 mg of sodium per 100 g
+  (since 0.18.0 only its zinc and sodium are worked out this way; FCTB prints
+  the rest); pomfret 504 mg, which makes it `high_sodium`, and Dried Pomfret Bhuna
   inherits that tag (a quarter or more of the dish), so the gate leaves it
   out for hypertension. FCTB's ash shows its dried samples were not salted;
   salted shutki carries far more sodium than the table says.
 - **Bel and kodbel.** FCTB calls bel (*Aegle marmelos*) "Wood apple" and kodbel
   (*Limonia acidissima*) "Elephant apple", as Bangladeshi English does. The
   Bangla names follow the species and are right; but the compiler filled bel's
-  vitamins from IFCT's "Wood apple", which is kodbel. They now come from
-  IFCT's bael fruit (the same species): vitamin C 6.1 mg, not 22.2 mg.
+  vitamins from IFCT's "Wood apple", which is kodbel. Its vitamin A now
+  comes from IFCT's bael fruit (the same species); its vitamin C is FCTB's
+  own 11.3 mg since 0.18.0, not kodbel's 22.2 mg.
 - **Injuries** (`data/reference/contraindications.yaml` `injuries`). The
   exercise dataset rates every exercise safe, modify or avoid for an injury at
   each of 12 body regions. An "avoid" is the tag `injury_<region>`, which the
@@ -761,6 +826,165 @@ first wherever a rule rests on one value or cannot do what its guideline asks.
   (raw, dried, cooked) and the portion of each still have to be checked by
   hand before the high-cholesterol rule could count saturated fat.
 
+### Bangla instructions in 0.17.0
+
+Until 0.17.0 a patient reading in Bangla saw Bangla names and the
+interface in Bangla, but each exercise's instructions and each recipe's
+method in English. Each planned exercise now carries Bangla for everything
+the patient reads of it: the dose line (`patient_dose`, the dataset's dose
+without its citations and curator notes), how to do it, the easier version,
+the "take care" notes, and the dataset's note for each of the patient's
+conditions it is rated "modify" for; each dish carries its steps in Bangla
+(all of them, or none, so a method never switches language halfway). The
+English stays beside it, for staff and for an English reader.
+
+- **Where it lives.** Two hand-written tables of English → Bangla,
+  `data/lifestyle/raw/exercise_text_bn.csv` (1,543 texts) and
+  `data/recipe/raw/recipe_steps_bn.csv` (1,019 texts), keyed by the exact
+  English. `scripts/convert_datasets.py` adds the `_bn` columns to
+  `exercises.csv` and `recipe_steps.csv`; a source text that changes simply
+  has no Bangla until it is translated again, so a translation can never sit
+  beside other wording. Every text a patient reads is covered (dose 374 of
+  374 exercises with one, how to, easier version and take care 408 of 408,
+  the "modify" notes 447 of 447, recipe steps 1,105 of 1,105).
+- **In the plan, not added on reading.** The Bangla is copied into the
+  assessment like the English (`src/lifestyle/fitt_vp.exercise_entry`,
+  `src/diet/matcher`), so the plan the physician approves holds the text the
+  patient will read, and the template's Bangla report uses it. A plan approved
+  under an older engine reads as it did (English instructions) until it is
+  re-issued.
+- **Checked, not reviewed.** `tests/test_bangla_text.py` checks that every
+  such text has Bangla, that it is Bangla script and that it keeps every
+  number of the English (repetitions, seconds, kilograms, minutes, degrees),
+  and that it reaches the plan and the report. The Bangla was written for this
+  project; no clinician or professional translator has reviewed it. Citations
+  (`[NHS]`, `[ACSM]`) and the source pages' own references stay as written.
+
+Nothing the engine chooses, ranks or excludes changed in 0.17.0.
+
+### The printed food table in 0.18.0
+
+- **What was wrong.** FCTB 2013 prints each food in three tables: energy and
+  macronutrients, minerals, vitamins. The compiled 700-food file had dropped a
+  food's row of a table when one of its cells is blank, and 22 complete
+  mineral rows besides, and had filled part of what it dropped from IFCT 2017
+  by name, sometimes with another species. Mola had no calcium, iron or zinc
+  because its copper is blank, and no vitamin A because most of its other
+  vitamins are; hog plum had the European plum's vitamin C.
+- **What changed.** Every one of FCTB's 381 foods now takes each value its own
+  row of the book prints: 420 values of 169 foods (vitamin A 112, vitamin C
+  103, calcium 46, iron 44, potassium 38, zinc and sodium 34 each, protein,
+  carbohydrate and fat 3 each). Eleven values filled from another species for
+  six foods were taken out, five for two small fish (kajuli, meni) come from a
+  cited analysis of the same species in Bangladesh (Bogard et al. 2015), and
+  five folate values this project had misread in 0.16.0 were corrected. At
+  least one nutrient of 115 of the 250 dishes changed by more than 2%: a
+  serving of Mola Carplet Medley went from 11 to 2,021 µg RAE of vitamin A and
+  from 21 to 596 mg of calcium; one of Pumpkin Leaf Stir-fry from 5.9 to
+  2.5 mg of iron. No dish gained or lost a tag the safety gate excludes on.
+- **How to rebuild it.** `scripts/extract_fctb.py FCTB_PDF` reads the book's
+  three tables by character position into `data/food/raw/fctb_printed.csv`
+  (about 5 seconds; the link to the PDF is in the script). The converter
+  settles those values first and stops if any other correction tries to
+  replace one. `tests/test_food_table.py` holds the food table to the book,
+  and ten small fish to values read off the page images by eye.
+- **What is still unknown** is listed per food in `not_reported` and stored as
+  0 (106 foods have at least one gap, folate the most common). Dried giant sea
+  perch has no sodium value anywhere, so it is tagged `high_sodium` instead of
+  being read as low.
+- **One value matters more than any other.** Mola's vitamin A (2,680 µg RAE per
+  100 g, printed in FCTB's brackets for a lower-quality or alternative method)
+  makes one serving two to three days' target. It is kept: Bogard et al. (2015)
+  found 2,226 µg in pond-raised mola and give 2,503 µg for wild mola from
+  earlier data. But most of it is 3,4-dehydroretinol, counted at 40% of
+  retinol, and in a trial with 196 Bangladeshi children nine weeks of mola
+  curry did not raise serum retinol (Kongsbak et al. 2008, Br J Nutr
+  99:581-597). A week that meets the vitamin A target through mola may
+  therefore give less usable vitamin A than the figure says. How much the
+  planned weeks rest on it is in "Evaluation on synthetic patients".
+- **The review screen** sets the plan's average day against each daily nutrient
+  target (`dashboard/components/plan-nutrition.tsx`). The engine worked these
+  percentages out before, but no screen showed them. A result now also names
+  the nutrients a condition rules out as a target (`nutrition.ruled_out`:
+  potassium with kidney disease or a high potassium), so such a patient's plan
+  is not called short of potassium. A plan made before 0.18.0 shows a note
+  instead of figures, because its food table had the gaps above.
+- **A fault on the task list.** Before 0.18.0 a daily task ticked on a computer that runs the
+  dashboard and the API at two addresses was not saved: the API did not allow
+  the browser's PUT request from another origin (`tests/test_cors.py` now asks
+  for every request the API has). On Vercel both share one address, so it
+  worked there.
+
+### The plan assistant and questions to the doctor
+
+A patient can ask about their plan in a chat (`/patient/chat`; on a phone,
+the round button above the tab bar), in English, Bangla, or Bangla typed in
+English letters: what to eat today or at a meal, how to cook a dish of the
+week, which exercise is due and how to do it, whether a food suits them, what
+to avoid and why, how much salt the day allows, what the doctor wrote. It
+answers **only from the plan the physician approved**, and what it cannot
+answer it does not guess: the patient can send the question to their doctor.
+
+- **Answers are slices of the approved plan** (`src/chat/answer.py`). The
+  plan is the one the daily task list and the report read: the latest
+  approved visit, the physician's edited version when there is one, without
+  what is written for the physician (`report_template.for_patient`: the
+  cautions, the screening, the Ramadan score). Before any approval it answers
+  "your doctor has not approved a plan yet", and it never reads an assessment
+  waiting for review. A dish's steps come from the plan's recipe list or,
+  for a dish in the approved week that is not on it, from the recipe dataset,
+  as the recipe pages show them. The server sends data, not sentences; the
+  dashboard words it with fixed English and Bangla sentences
+  (`dashboard/components/chat-reply.tsx`) and the plan pages' own components.
+- **A named food gets the plan's own evidence.** "Can I eat beef?" is answered
+  with the dishes of the week that have it (and when), the plan's lists of
+  foods that suit the patient and of foods to avoid for each condition, the
+  foods the patient told the doctor they do not eat, and the gate's tags: a
+  food or dish carrying a tag the plan's gate excluded is reported as left
+  out, with the condition or food choice behind it, and never as suitable
+  (checked over every food and dish in `tests/test_plan_chat.py`). Something
+  the plan says nothing about is "not in your plan: ask your doctor before
+  adding it". Names are found in the datasets' English and Bangla names, the
+  table's romanized local names ("Lau", "Ilish"), and short lists of everyday
+  and romanized Bangla words (`src/chat/names.py`, `src/chat/understand.py`).
+- **Who reads the question.** Keyword rules always run
+  (`src/chat/understand.py`). With `ANTHROPIC_API_KEY` set and `CHAT_AI` on,
+  the question's text, and nothing about the patient, also goes to Claude
+  (`src/llm/chat_router.py`, Opus 5.5 at low effort, JSON in a fixed schema),
+  which labels it: one of a closed list of kinds, the day, meal and topic,
+  and the foods or exercises it names. `src/api/plan_chat.py` keeps only
+  those labels, checked against the lists, and looks the names up in the
+  datasets; no word the model writes is shown, except a phrase the patient
+  wrote themselves, checked against their question. At most 30 questions an
+  hour per account go to the model; when it is off, fails or declines, the
+  rules answer alone. `src/chat` imports no LLM code.
+- **Safety first.** Signs of an emergency (chest pain, difficulty breathing,
+  fainting, signs of a stroke, bleeding in pregnancy, thoughts of self-harm…)
+  are answered with "call 999 (Bangladesh's emergency number) or go to the
+  nearest hospital", whatever else the question asks; a question about
+  medicines, symptoms or other health matters outside the plan is never
+  answered from it. The rules keep the last word: an emergency or a medicine
+  they find stands whatever the model says, and an emergency they find is not
+  sent to the model at all.
+- **Questions to the doctor** (`patient_questions`, migration 0010). From an
+  answer that offers it, or directly, the patient sends a question (up to
+  1,000 characters, at most 20 waiting at a time) to their doctor; a patient
+  without a doctor is told there is no one to send it to. It reaches whoever
+  is the patient's doctor (`src/api/access.py`; an admin sees all) in
+  **Questions** (`/doctor/questions`, a count in the menu), with the kind of
+  answer it came from and a link to the approved plan; possible emergencies
+  come first. The doctor replies once, in their own words, which the patient
+  reads as written at the top of the chat page (a mark in the menu until
+  read). Both are audited (`question.asked`, `question.answered`).
+- **Kept where.** The conversation stays in the browser tab
+  (`sessionStorage`, the last 40 messages) and is gone when it closes; only
+  questions sent to the doctor are stored on the server.
+
+The answers are only as good as the approved plan, and the keyword lists and
+Bangla matching were written for this project and have not been tested with
+real patients. Nothing the engine chooses, ranks or excludes changed, so it
+came without a new engine version.
+
 ## Tests
 
 ```powershell
@@ -776,9 +1000,27 @@ patient is never planned one, a modify starts easier, the API and the plan
 editor), and `tests/test_contraindication.py` keeps the dashboard's injury
 words in step with the reference file. `tests/test_report_wording.py` holds the
 report to the wording the physician approved, and `tests/test_nested_cv.py` holds the model comparison to its
-nesting (no outer fold's archetypes reach that fold's search, and no archetype
-is a copy of another); `tests/test_household_fruit.py` holds the food model to
-being judged on the foods the app offers.
+nesting (no outer fold's archetypes reach that fold's search, no archetype is
+a copy of another, and no list a model is judged on has a twin, a list the
+label scores alike, among those it was trained on; checked on the real
+training data of all three models); `tests/test_training_grid.py` holds the
+food and recipe training data to the lists the app ranks for every kind of
+patient (the suggestions and each condition's foods to eat);
+`tests/test_household_fruit.py` holds the
+food model to being judged on the foods the app offers.
+`tests/test_food_table.py` holds the 0.18.0 food table to what FCTB 2013
+prints, to its corrections log and to listing every gap, and
+`tests/test_cors.py` lets the dashboard, and no other site, make every request
+the API has.
+`tests/test_bangla_text.py` holds the 0.17.0 Bangla instructions to full
+coverage and to the numbers of the English; `tests/test_auth.py` the phone
+sign-in and the password reset; `tests/test_daily_tasks.py` the doctor's view
+of the task list. `tests/test_plan_chat.py` holds the plan assistant to the
+approved plan (nothing before approval, the physician's edits, nothing for
+the physician's eyes only, nothing the gate excludes offered as suitable, no
+model-written word in an answer, the rules' last word on emergencies and
+medicines), and `tests/test_patient_questions.py` the questions to the
+doctor (the patient's own doctor only, limits, audit).
 `tests/test_risk_scoring.py` is the threshold validation table (doubles as the
 thesis validation table — exported to CSV by `notebooks/03_results_figures.ipynb`).
 The Python suite runs against a throwaway database, never your `health.db`,
@@ -807,12 +1049,13 @@ and knee osteoarthritis, recorded × two body sizes) through
   gate replaced, inside the script only, by one that excludes nothing, and every
   output is checked for items the patient's real exclusions name. The app itself
   has no way to switch the gate off; `tests/test_evaluate_plans.py` checks that
-  the script's switch is always restored. Result on 2026-11-22 (engine
-  0.16.0, the retrained models): with the gate, 0 of 244,992 items; without it, high-sodium dishes
-  (three everyday meat curries) entered the week of all 448 patients with high
-  blood pressure under both rankers (1.7 lines a week with the models, 1.4 with
-  the formula, the meat cap keeping the count down), and, under the formula, the
-  suggested dishes of 48 of the 64 pregnant ones; exercises rated avoid reached
+  the script's switch is always restored. Result on 2026-12-26 (engine
+  0.18.0, the models retrained that day): with the gate, 0 of 244,992 items;
+  without it, high-sodium dishes (three everyday meat curries) entered the week
+  of all 448 patients with high blood pressure under both rankers (1.6 lines a
+  week with the models, 1.4 with the formula, the meat cap keeping the count
+  down), and, under the formula, the suggested dishes of 48 of the 64 pregnant
+  ones; exercises rated avoid reached
   up to 12.5% of patients with knee osteoarthritis, aged 65+ or pregnant at
   intermediate or advanced fitness (only where no lab value was abnormal: a
   high-risk finding starts light), and one exercise done lying on the back
@@ -823,13 +1066,23 @@ and knee osteoarthritis, recorded × two body sizes) through
   0.15.0 lab rules are tested in `tests/test_lab_rules.py` and the 0.16.0
   injury rule in `tests/test_exercise_plan.py`, not here.
 - **Plan audit.** Every planned week against fixed targets: 0 of 6,272 days
-  over 2,000 mg sodium (salt cut below the recipes' on 84%), 95.2% of days
+  over 2,000 mg sodium (salt cut below the recipes' on 84%), 95.1% of days
   within ±10% of the energy target, no week over the HIES meat or egg figure
-  (median 203 g of meat and 73 g of egg a week), 42 different non-staple dishes
+  (median 211 g of meat and 73 g of egg a week), 42 different non-staple dishes
   every week, no empty course; protein, fibre, zinc and vitamin C met for every
-  patient with the models, iron for 85.0% (45% in pregnancy, 50% for women aged
-  30), folate for 29.0% (none in pregnancy; it counts only the foods whose own
-  table reports it), calcium and vitamin A for none.
+  patient with the models, iron for 86.2% (50% in pregnancy, 53% for women aged
+  30), potassium for 81.7% of the 448 without kidney disease (the others have
+  no potassium target), vitamin A for 78.6%, calcium for 34.6%, folate for
+  29.9% (6 of the 512 women's weeks; it counts only the foods whose own table
+  reports it).
+- **What the restored food values did to it.** On the 0.17.1 food table the same
+  audit met calcium and vitamin A for nobody. With the formula, whose rules did
+  not change, calcium went from 0% to 30.4% and vitamin A from 0% to 69.6%, so
+  much of both gaps was the food table's, not the dishes' (the earlier summary
+  is kept as `plan_audit_summary_engine_0_17_1.csv`). Vitamin A now rests on
+  one fish: every planned week holds half to one serving of a mola dish, and
+  without mola's vitamin A 12.3% of the patient types would meet the target
+  with the models and 5.4% with the formula (`vit_a_pct_without_mola`).
 
 Writes `thesis/results/dataset_facts.csv`, `gate_ablation_*.csv` and
 `plan_audit_*.csv`, and the figures `thesis/figures/gate_ablation.png` and
@@ -845,14 +1098,14 @@ data/models/   trained food, recipe and exercise recommender artifacts (committe
 src/clinical   deterministic rules: BMI, risk scoring, deficiency → targets, contraindication gate
 src/diet       food DB, recipe nutrition (computed from ingredients), matcher, meal plan, recommender (ML backend)
 src/lifestyle  exercise DB, ranking (formula + optional trained model), ACSM FITT-VP prescription, intensity scaling
-src/ocr        local lab-slip reading: RapidOCR + rule-based biomarker parser (prefill only)
-src/llm        Claude OCR (optional) + report phrasing before approval (env-gated; app fully works without it)
-src/api        FastAPI: intake, review, report (403-gated), patients
-src/db         SQLAlchemy models: Patient, Visit, Assessment, Approval, AuditLog; Alembic migrations
+src/chat       the plan assistant: names in the datasets, keyword reading of a question, answers from the approved plan (no LLM imports)
+src/llm        report phrasing before approval + labelling an assistant question (env-gated; app fully works without it)
+src/api        FastAPI: intake, review, report (403-gated), patients, the plan assistant and questions to the doctor
+src/db         SQLAlchemy models: Patient, Visit, Assessment, Approval, PatientQuestion, AuditLog; Alembic migrations
 src/core       config, logging, append-only audit helpers
 dashboard/     Next.js physician UI
 tests/         validation tables + gate/isolation tests + synthetic fixtures
-scripts/       convert_datasets.py, validate_datasets.py, seed_db.py, train_recommenders.py, evaluate_plans.py + plot_evaluation.py
+scripts/       convert_datasets.py, validate_datasets.py, seed_db.py, refresh_assessments.py, train_recommenders.py, evaluate_plans.py + plot_evaluation.py; extract_fctb.py, extract_folate.py and check_fat_coverage.py read the food tables themselves
 notebooks/     dataset audit, cross-validation, thesis figure export, recommender training
 thesis/        paper (draft) / related_work / diagrams / figures / results
 ```

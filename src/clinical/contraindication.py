@@ -95,6 +95,14 @@ def known_restrictions() -> list[str]:
     return list(_restrictions().keys())
 
 
+def restriction_food_tags(restriction: str) -> tuple[str, ...]:
+    """The food tags one dietary restriction excludes (empty for an unknown
+    key): what the gate leaves out because of it, for telling the patient
+    why a food is not in their plan."""
+    rule = _restrictions().get(restriction) or {}
+    return tuple(rule.get("exclude_food_tags") or ())
+
+
 def rule_applies(condition: str, conditions) -> bool:
     """Whether a condition's rule applies to a patient with these
     conditions: a known key, with every condition its `requires` lists

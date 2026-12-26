@@ -55,6 +55,7 @@ def test_another_doctor_sees_none_of_a_patients_records(client):
     assert client.get("/patients/9999", headers=other).status_code == 404
     reads = [
         f"/patients/{patient_id}", f"/patients/{patient_id}/visits", f"/patients/{patient_id}/account",
+        f"/patients/{patient_id}/tasks",
         f"/review/{assessment_id}", f"/review/{pending}/foods",
         f"/report/{visit_id}", f"/visits/{visit_id}/notes",
     ]

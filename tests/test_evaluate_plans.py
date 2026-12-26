@@ -105,3 +105,48 @@ def test_the_formula_switch_restores_the_model_loaders(evaluation):
         assert exercise_recommender.load_model() is None
     assert (recommender.load_model, recommender.load_recipe_model,
             exercise_recommender.load_model) == before
+
+
+def test_a_nutrient_a_condition_rules_out_is_not_measured_against_a_target(evaluation, grid):
+    # kidney disease leaves no potassium target to meet, as the doctor's review
+    # screen says; counting those patients would mix them into the share that
+    # meets it
+    rows = []
+    for patient_id in ("M30|hypertension|normal",
+                       "M30|hypertension+chronic_kidney_disease|normal"):
+        entry = grid[patient_id]
+        rows.append(evaluation.audit_row(entry, "formula", evaluation.assess(entry), 0))
+    with_target, kidney = rows
+    assert with_target["coverage_potassium_mg"] > 0
+    assert "coverage_potassium_mg" not in kidney
+    assert kidney["coverage_fiber_g"] > 0
+    summary = {row["metric"]: row["value"] for row in evaluation.audit_summary(rows)}
+    assert summary["coverage_potassium_mg_patients"] == 1
+    assert summary["coverage_potassium_mg_median"] == with_target["coverage_potassium_mg"]
+    assert summary["coverage_fiber_g_patients"] == 2
+
+
+def test_a_weeks_vitamin_a_is_also_given_without_mola(evaluation, grid):
+    # Mola holds 2,680 µg RAE per 100 g and keeps it all in cooking. BDR-098
+    # cooks 300 g of it for four (2,010 µg a serving), BDR-225 100 g for five
+    # (536 µg)
+    per_serving = {"BDR-098": 2010, "BDR-225": 536}
+    assert evaluation.mola_vit_a() == pytest.approx(per_serving, abs=0.5)
+
+    entry = grid["F30|none|normal"]
+    result = evaluation.assess(entry)
+    plan = result["nutrition"]["meal_plan"]
+    dishes = [item for day in plan["days"] for lines in day["meals"].values() for item in lines]
+    mola = [item for item in dishes if item.get("recipe_id") in per_serving]
+    assert mola, "the week no longer has a mola dish: test another patient"
+    row = evaluation.audit_row(entry, "formula", result, 0)
+    assert row["mola_servings"] == sum(item["servings"] for item in mola)
+    from_mola = sum(per_serving[item["recipe_id"]] * item["servings"] for item in mola)
+    lost = from_mola / 7 / result["nutrition"]["targets"]["vit_a_ug"] * 100
+    assert row["coverage_vit_a_ug"] - row["vit_a_pct_without_mola"] == pytest.approx(lost, abs=1)
+
+    # and a week without mola loses nothing
+    for item in mola:
+        item["recipe_id"] = "BDR-097"
+    row = evaluation.audit_row(entry, "formula", result, 0)
+    assert (row["mola_servings"], row["vit_a_pct_without_mola"]) == (0, row["coverage_vit_a_ug"])

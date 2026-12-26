@@ -142,16 +142,10 @@ def test_physician_edit_is_what_gets_reported(client):
     assert report.status_code == 200
 
 
-def test_ocr_endpoint_degrades_without_api_key(client, monkeypatch):
-    # Claude chosen as the reader, and no key: a clear 503, never a crash
-    monkeypatch.setattr("src.core.config.settings.anthropic_api_key", "")
-    monkeypatch.setattr("src.core.config.settings.ocr_engine", "claude")
-    response = client.post(
-        "/intake/ocr",
-        files={"file": ("report.png", b"\x89PNG fake", "image/png")},
-    )
-    assert response.status_code == 503
-    assert "ANTHROPIC_API_KEY" in response.json()["detail"]
+def test_the_api_has_no_lab_slip_upload(client):
+    # the lab-slip reader was removed: values are typed in by the physician
+    assert client.post("/intake/ocr").status_code == 404
+    assert "ocr_reader" not in client.get("/health").json()
 
 
 def test_health_endpoint(client):

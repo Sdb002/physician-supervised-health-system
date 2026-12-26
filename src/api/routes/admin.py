@@ -1,4 +1,5 @@
-"""Admin: approve/reject doctor registrations, platform stats, users, audit."""
+"""Admin: approve/reject doctor registrations, platform stats, users (and
+their password resets), audit."""
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
@@ -12,8 +13,10 @@ from src.api.schemas import (
     DoctorDecision,
     PatientAssign,
     PatientOut,
+    TemporaryPasswordOut,
     UserOut,
 )
+from src.api.accounts import reset_password
 from src.core import audit
 from src.db.models import Assessment, AuditLog, Patient, User, Visit
 
@@ -76,16 +79,18 @@ def decide_doctor(
 
 @router.get("/patients", response_model=list[AdminPatientOut])
 def list_patients(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    emails = {
-        u.patient_id: u.email
+    accounts = {
+        u.patient_id: u
         for u in db.scalars(
             select(User).where(User.role == "patient", User.patient_id.is_not(None))
         )
     }
-    return [
-        AdminPatientOut(patient=p, account_email=emails.get(p.id))
-        for p in db.scalars(select(Patient).order_by(Patient.id.desc()))
-    ]
+    rows = []
+    for p in db.scalars(select(Patient).order_by(Patient.id.desc())):
+        account = accounts.get(p.id)
+        rows.append(AdminPatientOut(patient=p, account_email=account.email if account else None,
+                                    account_phone=account.phone if account else None))
+    return rows
 
 
 @router.patch("/patients/{patient_id}/doctor", response_model=PatientOut)
@@ -115,6 +120,17 @@ def assign_doctor(
 @router.get("/users", response_model=list[UserOut])
 def list_users(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     return list(db.scalars(select(User).order_by(User.id.desc())))
+
+
+@router.post("/users/{user_id}/password", response_model=TemporaryPasswordOut)
+def reset_user_password(user_id: int, admin: User = Depends(require_admin),
+                        db: Session = Depends(get_db)):
+    """A doctor or patient lost their password: a temporary one, shown once
+    (src/api/accounts.py). An admin's own is set in the configuration."""
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(404, "user not found")
+    return TemporaryPasswordOut(temporary_password=reset_password(db, user, actor=admin.email))
 
 
 @router.get("/audit", response_model=list[AuditOut])

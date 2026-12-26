@@ -14,6 +14,9 @@ when there is one, as the report shows it):
 Bangladesh time), not the server's. Only today can be ticked: a past day is
 kept as it was left, so the streak is what the patient actually did, day by
 day. A day counts toward the streak when every one of its tasks was done.
+
+The patient's doctor sees the same record, summarised (adherence_view,
+`GET /patients/{id}/tasks`): the streak, the last week and a 30-day count.
 """
 
 from dataclasses import dataclass
@@ -32,9 +35,11 @@ EXERCISE_GROUPS = ("aerobic", "strength", "flexibility", "balance")
 _MEAL_FIELDS = ("food_id", "recipe_id", "name_en", "name_bn", "qty_g", "servings",
                 "serving_size_g", "kcal")
 # and of each exercise
-_EXERCISE_FIELDS = ("exercise_id", "name_en", "name_bn", "dose", "equipment",
-                    "use_easier_version", "easier_version")
+_EXERCISE_FIELDS = ("exercise_id", "name_en", "name_bn", "dose", "dose_bn", "equipment",
+                    "use_easier_version", "easier_version", "easier_version_bn")
 RECENT_DAYS = 7
+# the doctor's summary: the days before today it counts
+ADHERENCE_WINDOW_DAYS = 30
 
 
 def clinic_today() -> date:
@@ -154,6 +159,78 @@ def _log(db: Session, patient_id: int, day: date) -> DailyTaskLog | None:
                                                 DailyTaskLog.day == day))
 
 
+@dataclass
+class _History:
+    """Every day the patient ticked something, and the day their first plan
+    was approved."""
+    by_day: dict[date, DailyTaskLog]
+    first_day: date | None
+
+    @property
+    def complete(self) -> set[date]:
+        return {day for day, entry in self.by_day.items() if entry.complete}
+
+    def status(self, day: date, today: date) -> str:
+        entry = self.by_day.get(day)
+        if entry is not None and entry.complete:
+            return "complete"
+        if day == today:
+            return "today"
+        if entry is not None and entry.done:
+            return "partial"
+        if self.first_day is not None and day >= self.first_day:
+            return "missed"
+        return "none"  # before the patient had a plan
+
+
+def _history(db: Session, patient_id: int) -> _History:
+    logs = db.scalars(select(DailyTaskLog).where(DailyTaskLog.patient_id == patient_id)).all()
+    return _History({entry.day: entry for entry in logs}, first_plan_day(db, patient_id))
+
+
+def adherence_view(db: Session, patient_id: int) -> dict:
+    """What the patient's doctor sees of the task list: the streak, the last
+    RECENT_DAYS days with how many tasks each had done, and over the last
+    ADHERENCE_WINDOW_DAYS days before today (those with a plan), how many
+    were complete, partly done and not done. Ticks are the patient's own
+    record of what they did; nothing here checks them."""
+    today = clinic_today()
+    plan = latest_plan(db, patient_id)
+    history = _history(db, patient_id)
+    current, best = streaks(history.complete, today)
+
+    def day_entry(day: date) -> dict:
+        entry = history.by_day.get(day)
+        return {"date": day.isoformat(), "weekday": weekday_of(day),
+                "status": history.status(day, today),
+                "done": len(entry.done) if entry is not None else 0,
+                "total": entry.total if entry is not None else None}
+
+    window = [today - timedelta(days=back) for back in range(ADHERENCE_WINDOW_DAYS, 0, -1)]
+    counted = [history.status(day, today) for day in window]
+    todays = tasks_for(plan.result, weekday_of(today)) if plan else []
+    log = history.by_day.get(today)
+    return {
+        "date": today.isoformat(),
+        "plan": None if plan is None else {
+            "visit_id": plan.visit_id, "approved_at": plan.approved_at,
+            "approved_by": plan.approved_by,
+        },
+        "today": {"done": len(set(log.done) & {t["key"] for t in todays}) if log else 0,
+                  "total": len(todays)},
+        "streak": {"current": current, "best": best},
+        "recent": [day_entry(today - timedelta(days=back))
+                   for back in range(RECENT_DAYS - 1, -1, -1)],
+        "window": {
+            "days": ADHERENCE_WINDOW_DAYS,
+            "with_plan": sum(status != "none" for status in counted),
+            "complete": counted.count("complete"),
+            "partial": counted.count("partial"),
+            "missed": counted.count("missed"),
+        },
+    }
+
+
 def today_view(db: Session, patient_id: int) -> dict:
     """Everything the task page shows: today's tasks with their ticks, the
     count done, the streak and the last week at a glance."""
@@ -165,26 +242,11 @@ def today_view(db: Session, patient_id: int) -> dict:
     for task in tasks:
         task["done"] = task["key"] in done
 
-    logs = db.scalars(select(DailyTaskLog).where(DailyTaskLog.patient_id == patient_id)).all()
-    complete = {entry.day for entry in logs if entry.complete}
-    by_day = {entry.day: entry for entry in logs}
-    current, best = streaks(complete, today)
-    first_day = first_plan_day(db, patient_id)
-    recent = []
-    for back in range(RECENT_DAYS - 1, -1, -1):
-        day = today - timedelta(days=back)
-        entry = by_day.get(day)
-        if entry is not None and entry.complete:
-            status = "complete"
-        elif day == today:
-            status = "today"
-        elif entry is not None and entry.done:
-            status = "partial"
-        elif first_day is not None and day >= first_day:
-            status = "missed"
-        else:
-            status = "none"  # before the patient had a plan
-        recent.append({"date": day.isoformat(), "weekday": weekday_of(day), "status": status})
+    history = _history(db, patient_id)
+    current, best = streaks(history.complete, today)
+    recent = [{"date": day.isoformat(), "weekday": weekday_of(day),
+               "status": history.status(day, today)}
+              for day in (today - timedelta(days=back) for back in range(RECENT_DAYS - 1, -1, -1))]
 
     return {
         "date": today.isoformat(),

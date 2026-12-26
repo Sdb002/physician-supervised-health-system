@@ -14,7 +14,10 @@ export type Role = "admin" | "doctor" | "patient";
 
 export interface User {
   id: number;
-  email: string;
+  /** a patient may have only a phone number; staff always have an email */
+  email: string | null;
+  /** +8801712345678 */
+  phone?: string | null;
   name: string;
   role: Role;
   status: "active" | "pending" | "rejected";
@@ -22,7 +25,16 @@ export interface User {
   license_no: string;
   patient_id: number | null;
   created_at: string;
+  /** signed in with a temporary password: the app asks for a new one first */
+  must_change_password?: boolean;
 }
+
+/** What an account signs in with, for display. */
+export const signInName = (user: Pick<User, "email" | "phone">) => user.email ?? user.phone ?? "";
+
+/** "01712 345678" or "x@y.z" -> which field the API takes it as. */
+export const asSignInFields = (text: string): { email?: string; phone?: string } =>
+  text.includes("@") ? { email: text.trim() } : { phone: text.trim() };
 
 export interface Session {
   token: string;
@@ -287,8 +299,10 @@ export interface DailyTask {
   items: (Pick<MealItem, "food_id" | "recipe_id" | "name_en" | "name_bn" | "qty_g" | "servings" | "kcal"> & {
     exercise_id?: string;
     dose?: string;
+    dose_bn?: string;
     use_easier_version?: boolean;
     easier_version?: string;
+    easier_version_bn?: string;
   })[];
   /** a meal's energy */
   kcal?: number;
@@ -310,6 +324,19 @@ export interface TodayTasks {
   streak: { current: number; best: number };
   /** the last seven days, oldest first, today last */
   recent: { date: string; weekday: string; status: DayStatus }[];
+}
+
+/** What a patient's doctor sees of their task list (GET /patients/{id}/tasks). */
+export interface PatientAdherence {
+  /** the clinic's calendar day, YYYY-MM-DD */
+  date: string;
+  plan: { visit_id: number; approved_at: string; approved_by: string } | null;
+  today: { done: number; total: number };
+  streak: { current: number; best: number };
+  /** the last seven days, oldest first, today last; total is null on a day with no ticks */
+  recent: { date: string; weekday: string; status: DayStatus; done: number; total: number | null }[];
+  /** the days before today counted, and of those with a plan how each went */
+  window: { days: number; with_plan: number; complete: number; partial: number; missed: number };
 }
 
 export interface RecipeIngredient {
@@ -342,6 +369,8 @@ export interface RecommendedRecipe {
   per_serving?: Record<string, number>;
   ingredients?: RecipeIngredient[];
   steps?: string[];
+  /** every step in Bangla, or empty (engine 0.17.0 onwards) */
+  steps_bn?: string[];
   notes?: string;
 }
 
@@ -452,6 +481,9 @@ export interface AssessmentResult {
     /** the findings behind the emphasis (engine 0.8.0 onwards) */
     findings?: string[];
     emphasize: string[];
+    /** nutrients a condition rules out as a target: potassium with kidney
+     * disease or a high potassium (engine 0.18.0 onwards) */
+    ruled_out?: string[];
     rationales: Record<string, string>;
     /** each finding in the patient's words (engine 0.7.0 onwards) */
     patient_rationales?: Record<string, { en: string; bn: string }>;
@@ -520,9 +552,14 @@ export interface ExerciseItem {
   how_to?: string;
   easier_version?: string;
   safety_notes?: string;
+  /** the same in Bangla where the project has it (engine 0.17.0 onwards), else "" */
+  dose_bn?: string;
+  how_to_bn?: string;
+  easier_version_bn?: string;
+  safety_notes_bn?: string;
   /** the dataset's note for each of the patient's conditions it has one for;
    * `modify`: the exercise is allowed with care for that condition */
-  condition_notes?: { condition: string; note: string; modify: boolean }[];
+  condition_notes?: { condition: string; note: string; note_bn?: string; modify: boolean }[];
   /** the patient's injured body regions the dataset rates it "modify" for
    * (engine 0.16.0 onwards): start easier, stay pain-free */
   injury_modify?: string[];
@@ -593,15 +630,6 @@ export interface Report {
   notes: DoctorNote[];
 }
 
-export interface OcrResult {
-  biomarkers: Biomarkers;
-  notes: string;
-  /** "PDF text" or "RapidOCR" (read on this server), or "Claude" */
-  engine?: string;
-  /** the text lines the local reader saw, kept with the visit */
-  text?: string[];
-}
-
 export interface PatientProfileIn {
   sex: "male" | "female";
   birth_year: number;
@@ -619,7 +647,9 @@ export interface PatientProfileIn {
 
 export interface RegisterIn {
   name: string;
-  email: string;
+  /** a patient gives an email, a phone number or both; a doctor an email */
+  email?: string;
+  phone?: string;
   password: string;
   role: "doctor" | "patient";
   specialty?: string;
@@ -659,6 +689,162 @@ export interface PatientDashboard {
   items: VisitStatusItem[];
 }
 
+// --- the plan assistant and questions to the doctor ----------------------------
+
+/** The approved plan an assistant answer was read from. */
+export interface ChatPlanRef {
+  visit_id: number;
+  approved_at: string;
+  approved_by: string;
+}
+
+/** Something the patient named: a dish, a food, a kind of food, an exercise. */
+export interface ChatSubject {
+  key: string | null;
+  kind: "dish" | "food" | "food_kind" | "exercise" | "exercise_kind" | "unknown";
+  name_en: string;
+  name_bn: string;
+}
+
+export interface ChatNamed {
+  food_id?: string;
+  recipe_id?: string;
+  exercise_id?: string;
+  name_en: string;
+  name_bn: string;
+}
+
+export interface ChatWhen {
+  day: string;
+  meal: string;
+}
+
+/** A food or dish the plan leaves out, and the conditions or food choices that do. */
+export interface ChatLeftOut extends ChatNamed {
+  tags: string[];
+  conditions: string[];
+  restrictions: string[];
+}
+
+/** An exercise of the approved plan, its group and the days it falls on. */
+export interface ChatPlannedExercise {
+  group: string;
+  days: string[];
+  item: ExerciseItem;
+}
+
+/** What the approved plan says about one thing the patient named
+ * (src/chat/answer.py check_food, check_exercise). */
+export interface ChatCheck {
+  subject: ChatSubject | null;
+  status: "planned" | "suitable" | "avoid" | "not_eaten" | "not_in_plan" | "unknown";
+  own?: (ChatNamed & { contains?: boolean })[];
+  avoid?: ChatLeftOut[];
+  /** foods: the week's lines with their days; exercises: the plan's entries */
+  planned?: ((ChatNamed & { when?: ChatWhen[] }) | ChatPlannedExercise)[];
+  suitable?: ChatNamed[];
+  /** the week has it, and the gate's tags now leave it out */
+  conflict?: boolean;
+}
+
+export type ChatRecipe = Omit<RecommendedRecipe, "score"> & { when: ChatWhen[] };
+type Relative = "today" | "tomorrow" | null;
+
+/** One answer of the plan assistant: its kind and the parts of the approved
+ * plan that answer the question (POST /me/chat). */
+export type ChatReply = {
+  /** offer to send the question to the doctor */
+  forward: boolean;
+  /** who worked out what was asked: keyword rules, or the AI service */
+  understood_by: "keywords" | "ai";
+  plan: ChatPlanRef | null;
+  doctor_available: boolean;
+} & (
+  | {
+      kind: "meals";
+      day: string;
+      relative: Relative;
+      meal: string | null;
+      meals: Record<string, MealItem[]>;
+      kcal: number;
+      target_kcal?: number | null;
+      salt_g?: number | null;
+      recipe_salt_g?: number | null;
+      unplanned: boolean;
+    }
+  | {
+      kind: "exercise_day";
+      day: string;
+      relative: Relative;
+      groups: { group: string; items: ExerciseItem[]; minutes: number | null }[];
+      target_hr_bpm?: [number, number] | null;
+      unplanned: boolean;
+    }
+  | {
+      kind: "recipe";
+      recipes: ChatRecipe[];
+      checks: ChatCheck[];
+      day?: string;
+      relative?: Relative;
+      meal?: string | null;
+    }
+  | { kind: "exercise"; items: ChatPlannedExercise[]; checks: ChatCheck[] }
+  | { kind: "check"; checks: ChatCheck[] }
+  | {
+      kind: "avoid_list";
+      conditions: Pick<ConditionFoods, "condition" | "avoid_foods" | "avoid_dishes" | "avoid_advice">[];
+      own: ChatNamed[];
+      restrictions: string[];
+    }
+  | {
+      kind: "eat_list";
+      foods: (ChatNamed & { food_group?: string })[];
+      conditions: { condition: string; nutrients: string[]; eat: ChatNamed[] }[];
+    }
+  | {
+      kind: "why";
+      topic: string | null;
+      reasons: { condition: string; en: string; bn: string }[];
+      topic_found: boolean;
+      conditions: string[];
+      gate_applied: boolean;
+    }
+  | {
+      kind: "salt";
+      day: string;
+      relative: Relative;
+      salt_g?: number | null;
+      recipe_salt_g?: number | null;
+      sodium_limit_mg?: number | null;
+    }
+  | {
+      kind: "doctor_notes";
+      comment: string;
+      notes: { note: string; physician_name: string; created_at: string; updated_at: string | null }[];
+    }
+  | { kind: "red_flag"; emergency_number: string }
+  | { kind: "help" | "medicine" | "out_of_scope" | "not_understood" | "no_plan" }
+);
+
+/** A question a patient sent their doctor, and the doctor's reply. */
+export interface PatientQuestion {
+  id: number;
+  question: string;
+  /** the kind of assistant answer it was sent from, and the plan then current */
+  context: { kind?: string | null; visit_id?: number | null };
+  asked_at: string;
+  answer: string | null;
+  answered_by: string | null;
+  answered_at: string | null;
+  /** when the patient read the reply */
+  seen_at: string | null;
+}
+
+export interface StaffQuestion extends PatientQuestion {
+  patient_id: number;
+  patient_name: string;
+}
+
 /** Something the plan editor can add: a household dish or a single food. */
 export interface AllowedFood {
   kind?: "food" | "recipe";
@@ -694,9 +880,13 @@ export interface PlanEdit {
 export const api = {
   register: (data: RegisterIn) =>
     request<User>("/auth/register", { method: "POST", body: JSON.stringify(data) }),
-  login: (data: { email: string; password: string; role?: Role }) =>
+  /** `login` is an email address or a phone number */
+  login: (data: { login: string; password: string; role?: Role }) =>
     request<Session>("/auth/login", { method: "POST", body: JSON.stringify(data) }),
   me: () => request<User>("/auth/me"),
+  /** a new password; the answer is a fresh session (the others are signed out) */
+  changePassword: (data: { current_password: string; new_password: string }) =>
+    request<Session>("/auth/password", { method: "POST", body: JSON.stringify(data) }),
 
   adminStats: () => request<AdminStats>("/admin/stats"),
   adminDoctors: (status?: "pending" | "active" | "rejected") =>
@@ -707,7 +897,10 @@ export const api = {
       body: JSON.stringify({ decision }),
     }),
   adminPatients: () =>
-    request<{ patient: Patient; account_email: string | null }[]>("/admin/patients"),
+    request<{ patient: Patient; account_email: string | null; account_phone?: string | null }[]>("/admin/patients"),
+  /** a temporary password for a doctor or patient, shown once */
+  adminResetPassword: (userId: number) =>
+    request<{ temporary_password: string }>(`/admin/users/${userId}/password`, { method: "POST" }),
   /** give a patient to a doctor, or to none (null) */
   adminAssignDoctor: (patientId: number, doctorId: number | null) =>
     request<Patient>(`/admin/patients/${patientId}/doctor`, {
@@ -724,9 +917,31 @@ export const api = {
       method: "PUT",
       body: JSON.stringify({ done }),
     }),
+  /** ask the plan assistant; it answers from the approved plan only */
+  askAssistant: (message: string) =>
+    request<ChatReply>("/me/chat", { method: "POST", body: JSON.stringify({ message }) }),
+  myQuestions: () => request<PatientQuestion[]>("/me/questions"),
+  sendQuestion: (question: string, contextKind?: string | null) =>
+    request<PatientQuestion>("/me/questions", {
+      method: "POST",
+      body: JSON.stringify({ question, context_kind: contextKind ?? null }),
+    }),
+  markRepliesSeen: () => request<{ seen: number }>("/me/questions/seen", { method: "POST" }),
+
+  /** the questions a doctor's patients sent (every patient's, for an admin) */
+  questions: (status: "open" | "answered" | "all" = "open") =>
+    request<StaffQuestion[]>(`/questions?status=${status}`),
+  questionCount: () => request<{ open: number }>("/questions/count"),
+  answerQuestion: (id: number, answer: string) =>
+    request<StaffQuestion>(`/questions/${id}/answer`, { method: "POST", body: JSON.stringify({ answer }) }),
 
   health: () =>
-    request<{ status: string; llm_configured: boolean; ocr_reader?: "RapidOCR" | "Claude" | null }>("/health"),
+    request<{
+      status: string;
+      llm_configured: boolean;
+      /** the plan assistant sends a question's text to the AI service to read it */
+      assistant_ai?: boolean;
+    }>("/health"),
 
   /** a doctor's own patients (every patient, for an admin) */
   listPatients: () => request<Patient[]>("/patients"),
@@ -744,21 +959,21 @@ export const api = {
   listVisits: (patientId: number | string) => request<Visit[]>(`/patients/${patientId}/visits`),
 
   getPatientAccount: (patientId: number | string) =>
-    request<{ email: string | null }>(`/patients/${patientId}/account`),
-  createPatientAccount: (patientId: number | string, data: { email: string; password: string }) =>
+    request<{ email: string | null; phone?: string | null }>(`/patients/${patientId}/account`),
+  createPatientAccount: (patientId: number | string, data: { email?: string; phone?: string; password: string }) =>
     request<User>(`/patients/${patientId}/account`, { method: "POST", body: JSON.stringify(data) }),
+  /** the patient forgot their password: a temporary one to hand over, shown once */
+  resetPatientPassword: (patientId: number | string) =>
+    request<{ temporary_password: string }>(`/patients/${patientId}/account/password`, { method: "POST" }),
 
-  createVisit: (patientId: number | string, data: { weight_kg: number; biomarkers: Biomarkers; ocr_raw?: object | null }) =>
+  /** how the patient has kept to their daily tasks (their own ticks) */
+  patientTasks: (patientId: number | string) => request<PatientAdherence>(`/patients/${patientId}/tasks`),
+
+  createVisit: (patientId: number | string, data: { weight_kg: number; biomarkers: Biomarkers }) =>
     request<Assessment>(`/patients/${patientId}/visits`, { method: "POST", body: JSON.stringify(data) }),
   /** rebuild an approved plan on the current engine, as a new pending review */
   reissueVisit: (patientId: number | string, visitId: number | string) =>
     request<Assessment>(`/patients/${patientId}/visits/${visitId}/reissue`, { method: "POST" }),
-
-  ocr: (file: File) => {
-    const form = new FormData();
-    form.append("file", file);
-    return request<OcrResult>("/intake/ocr", { method: "POST", body: form });
-  },
 
   reviewFoods: (assessmentId: number | string) =>
     request<AllowedFood[]>(`/review/${assessmentId}/foods`),

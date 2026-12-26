@@ -57,7 +57,7 @@ export default function PatientReportsPage() {
             <li key={item.visit.id}>
               <Link
                 href={`/patient/reports/${item.visit.id}`}
-                className={`group flex items-center gap-4 px-4 py-4 transition-colors duration-150 hover:bg-surface-soft sm:px-5 ${focusRing} focus-visible:-outline-offset-2`}
+                className={`group flex items-center gap-4 px-4 py-4 transition-colors duration-150 hover:bg-surface-soft sm:px-5 ${focusRing} focus-visible:-outline-offset-2!`}
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-clinical-tint text-clinical">
                   <IconFileText className="h-5 w-5" />

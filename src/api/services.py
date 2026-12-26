@@ -130,7 +130,33 @@ from src.lifestyle.screening import screen as exercise_screening, symptom_label
 #         holds injured body regions: the gate leaves out the exercises the
 #         dataset rates "avoid" with an injury there, and a "modify" ranks
 #         lower and starts in its easier version. Exercises have Bangla names.
-ENGINE_VERSION = "0.16.0"
+# 0.17.0: Bangla instructions. Each planned exercise carries Bangla for its
+#         dose line, how to, easier version, take care and its notes for the
+#         patient's "modify" conditions, and each dish its steps in Bangla
+#         (all of them or none), beside the English, from the project's
+#         translation tables (data/lifestyle/raw/exercise_text_bn.csv,
+#         data/recipe/raw/recipe_steps_bn.csv; written for this project, not
+#         yet reviewed). The plan the physician approves holds the text the
+#         patient reads, and the Bangla report uses it. Nothing the engine
+#         chooses or excludes changed.
+# 0.17.1: retrained models. The food and recipe models are trained on
+#         pregnant patients as the app describes them, with iron, protein
+#         and folate emphasized; the training data left that out before.
+#         All three are chosen and judged with patient types the label
+#         scores alike held out together (scripts/train_recommenders.py).
+#         Rules, gate and formula are unchanged; the models can order a
+#         patient's foods and dishes differently.
+# 0.18.0: the printed food table. The file the food table was built from had
+#         left out whole rows of FCTB 2013's mineral and vitamin tables, and
+#         some had been filled from another food. Every food FCTB lists now
+#         takes each value its own row prints (scripts/extract_fctb.py,
+#         data/food/schema.md correction 7), so the small fish carry their
+#         calcium, iron and vitamin A; the food and recipe models are
+#         retrained on it. A result names the nutrients a condition rules
+#         out as a target (`ruled_out`: potassium with kidney disease or a
+#         high potassium), and the review screen shows how much of each
+#         daily target the plan reaches. Rules and gate are unchanged.
+ENGINE_VERSION = "0.18.0"
 
 # "Foods that suit your plan" spans the food groups rather than listing ten
 # leafy greens: at most this many from any one group.

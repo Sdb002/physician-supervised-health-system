@@ -116,6 +116,19 @@ def test_a_recorded_condition_drives_the_emphasis_without_a_lab_flag():
     assert nutrient_targets("male", False, [], conditions=["knee_osteoarthritis"])["emphasize"] == []
 
 
+def test_a_result_names_the_nutrients_a_condition_rules_out():
+    """The review screen sets a plan against the reference intakes; a kidney
+    patient's plan must not read as short of potassium there."""
+    def ruled_out(*conditions):
+        return nutrient_targets("male", False, [], conditions=conditions)["ruled_out"]
+
+    assert ruled_out() == ruled_out("hypertension", "diabetes") == []
+    # said whether or not another finding had asked for the nutrient
+    assert ruled_out("chronic_kidney_disease") == ["potassium_mg"]
+    assert ruled_out("hypertension", "hyperkalemia") == ["potassium_mg"]
+    assert ruled_out("chronic_kidney_disease", "hyperkalemia") == ["potassium_mg"]
+
+
 def test_kidney_disease_stops_the_potassium_emphasis():
     emphasized = nutrient_targets("male", False, [], conditions=["hypertension"])
     assert "potassium_mg" in emphasized["emphasize"]

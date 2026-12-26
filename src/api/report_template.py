@@ -261,20 +261,26 @@ def _exercise_lines(lines: list[str], t: dict, lang: str, exercises: list[dict],
     differently: the easier version at 65 and over or with an injury it is
     rated "modify" for (engine 0.16.0, with a line to stay pain-free), and
     the exercise dataset's note for each of their conditions it is rated
-    "modify" for. The dataset's text is English (an exercise planned before
-    engine 0.12.0 has only a name)."""
+    "modify" for. The dataset's text is English; the Bangla report uses the
+    project's Bangla for it where the plan carries one (engine 0.17.0), the
+    English where not (an exercise planned before engine 0.12.0 has only a
+    name)."""
+    def say(item: dict, key: str) -> str:
+        return (item.get(f"{key}_bn") if lang == "bn" else None) or item.get(key) or ""
+
     for ex in exercises:
         label = ex.get(name_key) or ex["name_en"]
-        lines.append(f"  - {label}" + (f": {ex['dose']}" if ex.get("dose") else ""))
+        dose = say(ex, "dose")
+        lines.append(f"  - {label}" + (f": {dose}" if dose else ""))
         if ex.get("use_easier_version") and ex.get("easier_version"):
-            lines.append("    - " + t["easier"].format(text=ex["easier_version"]))
+            lines.append("    - " + t["easier"].format(text=say(ex, "easier_version")))
         if ex.get("injury_modify"):
             lines.append("    - " + t["with_injury"].format(
                 regions=", ".join(injury_label(r, lang) for r in ex["injury_modify"])))
         for note in ex.get("condition_notes") or []:
             if note.get("modify"):
                 lines.append("    - " + t["with_condition"].format(
-                    condition=_term(_CONDITIONS, lang, note["condition"]), note=note["note"]))
+                    condition=_term(_CONDITIONS, lang, note["condition"]), note=say(note, "note")))
 
 
 def template_report(patient_name: str, result: dict, lang: str = "en",

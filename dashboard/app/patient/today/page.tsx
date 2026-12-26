@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, DailyTask, DayStatus, TodayTasks } from "@/lib/api";
 import { useLang } from "@/lib/use-lang";
+import { TASKS_CHANGED, TasksChanged } from "@/lib/patient-notices";
 import type { Lang } from "@/lib/use-lang";
 import { localName, mealName, portionText, weekdayName } from "@/lib/clinical-terms";
 import { IconActivity, IconCheck, IconChevronRight, IconFlame, IconListChecks, IconUtensils } from "@/components/icons";
@@ -221,7 +222,7 @@ function TaskRow({
                     {task.kind === "meal"
                       ? ` · ${portionText(item, lang)}`
                       : item.dose
-                        ? ` · ${item.dose}${item.use_easier_version ? ` (${t.easier})` : ""}`
+                        ? ` · ${(lang === "bn" && item.dose_bn) || item.dose}${item.use_easier_version ? ` (${t.easier})` : ""}`
                         : ""}
                   </span>
                 </span>
@@ -298,7 +299,12 @@ export default function PatientTodayPage() {
     setSaveError(false);
     setSaving((s) => new Set(s).add(task.key));
     try {
-      setView(await api.tickTask(task.key, next));
+      const saved = await api.tickTask(task.key, next);
+      setView(saved);
+      // the menu's count of tasks left follows
+      window.dispatchEvent(
+        new CustomEvent<TasksChanged>(TASKS_CHANGED, { detail: { done: saved.done, total: saved.total } }),
+      );
     } catch {
       setView(before);
       setSaveError(true);

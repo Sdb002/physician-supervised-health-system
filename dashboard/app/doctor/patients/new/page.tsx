@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ExcludedFood, ExerciseScreeningRecord, RamadanRecord, api } from "@/lib/api";
 import { CONDITION_OPTIONS, DIETARY_RESTRICTION_OPTIONS } from "@/lib/patient-options";
-import { ActivityField, InjuryField, OptionChecks, PregnancyFields, choiceRow } from "@/components/patient-fields";
+import { ActivityField, HeightField, InjuryField, OptionChecks, PregnancyFields, choiceRow } from "@/components/patient-fields";
 import { ExcludedFoodsField, excludedFoodPicks } from "@/components/excluded-foods";
 import { ExerciseScreeningFields, RamadanFields } from "@/components/screening-fields";
 import {
@@ -125,19 +125,7 @@ export default function NewPatientPage() {
                   onChange={(e) => set("birth_year", Number(e.target.value))}
                 />
               </Field>
-              <Field label={t("Height (cm)")}>
-                <input
-                  className={inputClass}
-                  type="number"
-                  inputMode="decimal"
-                  min={80}
-                  max={230}
-                  step="0.5"
-                  required
-                  value={form.height_cm}
-                  onChange={(e) => set("height_cm", Number(e.target.value))}
-                />
-              </Field>
+              <HeightField value={form.height_cm} onChange={(cm) => set("height_cm", cm)} />
             </div>
             {form.sex === "female" && (
               <PregnancyFields
