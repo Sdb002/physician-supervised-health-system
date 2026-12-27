@@ -176,6 +176,17 @@ ol.refs a { color: #000; text-decoration: none; word-break: break-all; }
 .shots-row { display: flex; gap: 14pt; align-items: flex-start; justify-content: center; }
 .shots-row figure { margin: 0; }
 .keep { break-inside: avoid; }
+
+/* ---------- condensed version (under 20 pages) ---------- */
+body { line-height: 1.24; }
+p { margin-bottom: 6pt; }
+h2 { margin: 13pt 0 6pt; }
+h3 { margin: 9pt 0 4pt; }
+h4 { margin: 7pt 0 3pt; }
+table.t { font-size: 10.5pt; line-height: 1.2; }
+table.t th, table.t td { padding: 2.5pt 5pt; }
+figure { margin: 6pt 0 8pt; }
+.tnote { margin-bottom: 7pt; }
 </style>
 </head>
 <body>
@@ -205,19 +216,19 @@ ol.refs a { color: #000; text-decoration: none; word-break: break-all; }
   </tr>
   <tr>
     <td class="lab">III. Supervisor</td>
-    <td colspan="2">Name: <span class="blank"></span><br>Designation: <span class="blank"></span></td>
+    <td colspan="2">Name: Dr. Md. Abbas Ali Khan<br>Designation: Assistant Professor</td>
   </tr>
   <tr>
     <td class="lab">IV. Co-Supervisor</td>
-    <td colspan="2">Name: <span class="blank"></span><br>Designation: <span class="blank"></span></td>
+    <td colspan="2">Name: Md. Jakaria Zobair<br>Designation: Lecturer (Senior Scale)</td>
   </tr>
   <tr>
     <td class="lab">V. Submission Date:</td>
-    <td colspan="2">&nbsp;</td>
+    <td colspan="2">8 January 2027</td>
   </tr>
   <tr>
     <td class="lab">VI. Certificate:</td>
-    <td class="cert">“This is to certify that the final year design project work until Phase-I evaluation held on ___________________, titled as stated in <i>Sec. I</i>, executed by the students’ group mentioned in <i>Sec. II</i>, have been found satisfactory and every section of this report is reflecting the same.”</td>
+    <td class="cert">“This is to certify that the final year design project work until Phase-I evaluation held on 8 January 2027, titled as stated in <i>Sec. I</i>, executed by the students’ group mentioned in <i>Sec. II</i>, have been found satisfactory and every section of this report is reflecting the same.”</td>
     <td class="sig">(Signature of Supervisor &amp; date)</td>
   </tr>
 </table>
@@ -252,7 +263,7 @@ ol.refs a { color: #000; text-decoration: none; word-break: break-all; }
       <b>Frontend:</b> Next.js 16, React 19, Tailwind CSS 4.<br>
       <b>Databases:</b> SQLite (local), PostgreSQL (Neon, cloud).<br>
       <b>Optional AI service:</b> Anthropic Claude API (report phrasing and sorting patients’ questions only).<br>
-      <b>Tools:</b> Git, GitHub, GitHub Actions, pytest, Node.js test runner, ESLint, Jupyter Notebook, Visual Studio Code, Claude Code (AI coding assistant), Vercel.
+      <b>Tools:</b> Git, GitHub, GitHub Actions, pytest, Node.js test runner, ESLint, Jupyter Notebook, Visual Studio Code, Claude Code (AI coding assistant), Claude Research (recipe selection), Vercel.
     </td>
   </tr>
 </table>
@@ -270,82 +281,75 @@ ol.refs a { color: #000; text-decoration: none; word-break: break-all; }
 <h2><span class="num">1.</span>Project Overview</h2>
 
 <h3><span class="num">1.1</span>Introduction</h3>
-<p>Diet-related conditions such as diabetes, high blood pressure and anaemia are common in Bangladesh. Changing what a patient eats, how much salt they use and how active they are is a central part of managing these conditions, but giving such advice takes time, and physicians in Bangladesh have very little of it: the country has about seven medical doctors for every 10,000 people [1], and an average primary-care consultation lasts 48 seconds [2].</p>
-<p>This project builds a web application that prepares a personalised diet and exercise plan for each patient and gives it to the patient’s physician to check. The physician enters the patient’s weight, height, blood pressure and lab results (fasting blood glucose and haemoglobin and, when measured, HbA1c, kidney function, potassium and cholesterol), the conditions and injuries the patient has, and the foods the patient does not eat. In about 0.18 seconds the system then prepares a draft plan containing:</p>
-<ul>
-  <li>a seven-day meal plan (Saturday to Friday) built from common Bangladeshi home dishes, with each day’s cooking salt set so that sodium stays under the World Health Organization (WHO) limit of 2,000 mg a day [3];</li>
-  <li>ranked lists of suitable foods and home recipes and, for each of the patient’s conditions, foods to eat and foods to avoid;</li>
-  <li>an exercise prescription (aerobic, strength and flexibility work, plus balance training from age 65) that follows the FITT-VP method of the American College of Sports Medicine (ACSM) [4].</li>
-</ul>
-<p>The physician reviews the draft, can change it, reads the exact report the patient will receive (in English and Bangla), and then approves or rejects it. The patient sees nothing until the physician approves. After that, the patient can open the plan on a phone, with the cooking steps and exercise instructions in English or Bangla, tick off each day’s meals and exercises, and ask a built-in assistant about the plan. The assistant answers only from what the physician approved.</p>
-<p><b>Main goal.</b> To help physicians give personalised, guideline-based diet and exercise advice quickly, while every medical decision stays rule-based, traceable to a published guideline and checked by a physician.</p>
-<p><b>Three guarantees.</b> The design rests on three rules, and each one is checked by automated tests:</p>
+<p>Diabetes, high blood pressure and anaemia are common in Bangladesh, and all three depend heavily on what a patient eats. Good diet advice takes time that physicians here do not have. The country has about seven medical doctors for every 10,000 people [1], and an average primary-care consultation lasts 48 seconds [2].</p>
+<p>We picked this topic because we could not find a diet planning system made for Bangladesh, and when we started we had no dataset for one either. We also know from our own experience that the diet a doctor gives can be very strict.</p>
+<p>We are building a web application that drafts a diet and exercise plan for each patient and hands it to the patient’s physician to check. The physician enters weight, height, blood pressure, lab results, conditions, injuries and any foods the patient does not eat. In about 0.18 seconds the system returns a draft with a Saturday-to-Friday meal plan of common Bangladeshi home dishes, ranked lists of suitable foods and recipes, and an exercise prescription based on the FITT-VP method of the American College of Sports Medicine (ACSM) [3]. Each day’s cooking salt is set so that sodium stays under the 2,000 mg limit of the World Health Organization (WHO) [4].</p>
+<p>The physician can edit the draft, reads the exact report the patient will get, and approves or rejects it. Only then can the patient open the plan on a phone, in English or Bangla, tick off meals and exercises, and ask a built-in assistant about it. The main goal is to help physicians give personal, guideline-based advice quickly while they stay in charge of every medical decision.</p>
+<p>The design rests on three guarantees, each checked by automated tests:</p>
 <ol>
-  <li><b>Medical decisions never depend on an AI language model.</b> The clinical code is not allowed to use the AI text-writing code at all.</li>
-  <li><b>Unsuitable items never reach the recommendations.</b> A safety filter, the <i>contraindication gate</i>, removes foods, dishes and exercises that are unsuitable for the patient’s conditions before anything is ranked.</li>
-  <li><b>No report without physician approval.</b> The patient’s report stays locked until the physician approves it, and it contains exactly the wording the physician read and approved.</li>
+  <li>Medical decisions never depend on an AI language model (LLM). The clinical code is not allowed to import the LLM code.</li>
+  <li>Unsuitable items never reach the recommendations. A safety filter, the <i>contraindication gate</i>, removes them before anything is ranked.</li>
+  <li>No report is released without physician approval, and the report contains exactly the wording the physician approved.</li>
 </ol>
-<p>The application also works without any paid AI service: when none is configured, reports are written from a fixed English and Bangla template and patients’ questions are sorted by keyword rules.</p>
-
-<div class="box">
-  <div class="box-title">Key terms used in this report</div>
-  <dl>
-    <dt>HbA1c</dt><dd>A blood test that shows the average blood glucose of the past two to three months.</dd>
-    <dt>eGFR</dt><dd>Estimated glomerular filtration rate: how well the kidneys filter the blood, worked out from the creatinine in a blood test.</dd>
-    <dt>LLM</dt><dd>Large language model: an AI system that writes text, such as ChatGPT or Claude.</dd>
-    <dt>Contraindication</dt><dd>A reason why a food or an exercise is unsuitable for a particular patient (for example, salty dishes for a patient with high blood pressure).</dd>
-    <dt>Rule engine</dt><dd>Program code that applies fixed, written rules, so the same input always gives the same output.</dd>
-    <dt>FITT-VP</dt><dd>Frequency, Intensity, Time, Type, Volume and Progression: the ACSM framework for prescribing exercise.</dd>
-    <dt>Synthetic data</dt><dd>Made-up but realistic data. All patients and model training labels used so far are synthetic.</dd>
-  </dl>
-</div>
+<p>The application also works with no paid AI service. Reports then come from a fixed template in English and Bangla.</p>
 
 <h3><span class="num">1.2</span>Background Study</h3>
-<p><b>Health burden in Bangladesh.</b> In 2024 an estimated 13.9 million Bangladeshi adults had diabetes, and 39.1% of them did not know it [5]. The Bangladesh Demographic and Health Survey 2022 found diabetes in 17% of women and 15% of men aged 18 and over, and high blood pressure in 23% of women and 17% of men [6]. In the 2018 WHO STEPS survey, adults ate on average 9.0 g of salt a day, and 89.6% ate fewer than five servings of fruit and vegetables a day [7]. Diet is therefore central to managing these conditions, yet, as noted above, there is little time for individual advice [1], [2].</p>
-<p><b>Digital health in Bangladesh.</b> Phone-based programmes have been tried. In the DMagic trial, voice messages had no effect on diabetes and intermediate hyperglycaemia, while community groups did [8]; for rural adults with high blood pressure, text messages added nothing over health education alone [9]. One reading of these results is that a digital tool may do more when it supports a health professional than when it sends general advice straight to patients.</p>
-<p><b>Diet recommender systems.</b> A diet recommender suggests foods or meals that suit a person’s health. A 2026 scoping review of diet recommenders for people with chronic conditions found only 15 eligible systems: none had been tested in a randomised controlled trial, accuracy was the most common evaluation criterion, and dietitians checked the recommendations in only three evaluations [10]. The systems closest to ours first remove unsuitable items and then choose among the rest. DIETOS filters foods for kidney disease, high blood pressure and diabetes using guideline flowcharts built with clinicians [11]. PROTEIN AI Advisor uses expert rules to reject unsuitable meals before planning a week [12]. Yera Toledo et al. remove foods that fail nutritional criteria and then build a daily plan by optimisation [13]. These systems use foods from other countries, cover a few conditions, and do not require a clinician to approve each plan before the user sees it.</p>
-<p><b>AI language models in health care.</b> LLMs write fluent advice, but they are not reliable enough to make medical decisions on their own. A study in <i>Nature Medicine</i> found that LLMs followed neither diagnostic nor treatment guidelines and could not interpret laboratory results [14]. ChatGPT’s dietary advice for non-communicable diseases was appropriate in 55.5% to 73.3% of cases, and became contradictory or inappropriate for patients with several conditions [15]. Errors appear even when an LLM only rewrites text: when discharge summaries were rewritten in plain language, 18 of 100 physician reviews noted safety concerns [16]. Physicians who edited LLM-drafted replies stayed close to the drafts, which the authors linked to automation bias [17]. WHO guidance states that humans should remain in control of health-care systems and medical decisions [18]. For these reasons our system makes every medical decision with rules. If an LLM is configured, it has two small jobs: it may phrase the report, which the physician reads before approving, and it may sort a patient’s question by type. It never makes a medical decision and never writes an answer to a patient.</p>
-<p><b>Exercise prescription.</b> ACSM describes exercise prescription with the FITT-VP framework [4]. Digital tools such as EXPERT encode literature-based prescription and safety rules for conditions including diabetes, obesity, hypertension and kidney failure [19]. These rules apply to a condition as a whole. Our literature search did not find a system that rates each individual exercise as safe, needing changes, or to be avoided for named conditions, which our exercise dataset does.</p>
-<p><b>Local food data.</b> The nutrient content of Bangladeshi foods is recorded in the Food Composition Table for Bangladesh (FCTB) [20]; foods missing from it can be taken from the Indian Food Composition Tables [21] and the USDA database [22]. FoodNetBD (2026) compiles 600 Bangladeshi foods from the same three sources and tags them by condition [23]; it is a dataset, not a recommender. Because people eat mixed dishes rather than single foods, the nutrients of a dish have to be calculated from its ingredients, allowing for the vitamins lost in cooking [24].</p>
+<p>In 2024 an estimated 13.9 million Bangladeshi adults had diabetes, and 39.1% of them did not know it [5]. The 2022 Demographic and Health Survey found high blood pressure in 23% of women and 17% of men [6]. Adults ate 9.0 g of salt a day on average in the 2018 WHO STEPS survey, and 89.6% ate fewer than five servings of fruit and vegetables [7]. Sending advice straight to patients’ phones has had limited success: in the DMagic trial, voice messages had no effect on diabetes, while community groups did [8]. We took this as a reason to support the physician instead of bypassing them.</p>
+<p>A 2026 scoping review of diet recommenders for chronic conditions found only 15 eligible systems. None had been tested in a randomised controlled trial, and dietitians checked the recommendations in only three evaluations [9]. The systems closest to ours remove unsuitable items first and then choose among the rest: DIETOS [10], PROTEIN AI Advisor [11] and the planner of Yera Toledo et al. [12]. They use foods from other countries, and none requires a clinician to approve each plan before the user sees it.</p>
+<p>LLMs write fluent advice but make medical mistakes. One study found that they followed neither diagnostic nor treatment guidelines [13]. ChatGPT’s dietary advice was appropriate in 55.5% to 73.3% of cases and became contradictory for patients with several conditions [14]. Even when an LLM only rewrote discharge summaries, 18 of 100 physician reviews noted safety concerns [15]. WHO guidance says humans should stay in control of medical decisions [16]. In our system an LLM, if one is configured, may only phrase the report before the physician reads it and label what type of question a patient has asked.</p>
+<p>For exercise, tools such as EXPERT encode prescription and safety rules for whole conditions [17]. For food, the Food Composition Table for Bangladesh (FCTB) lists local nutrient values [18], and the Indian [19] and USDA [20] tables fill gaps. People eat dishes and not single foods, so a dish’s nutrients have to be calculated from its ingredients, allowing for vitamins lost in cooking [21].</p>
 
 <h3><span class="num">1.3</span>Gap Analysis</h3>
-<p>Table 1 summarises the gaps we observed in the background study and how this project responds to each. The literature search behind it was broad but not systematic, so “not found” means not found in our search, not proof that no such system exists.</p>
+<p>Table 1 lists the gaps we saw and our response. Our literature search was broad but not systematic, so “not found” means not found by us.</p>
 <div class="tcap">Table 1. Gaps observed and the project’s response</div>
 <table class="t">
-  <thead><tr><th style="width:1.15in">Gap</th><th>What we observed</th><th>How this project responds</th></tr></thead>
+  <thead><tr><th style="width:1.05in">Gap</th><th>What we observed</th><th>Our response</th></tr></thead>
   <tbody>
-    <tr><td><b>Local food</b></td><td>Diet recommenders mostly use foods from other countries, or single foods rather than the dishes families cook [10]–[13].</td><td>250 Bangladeshi home recipes whose nutrition is calculated from their ingredients; dishes commonly cooked at home are preferred.</td></tr>
-    <tr><td><b>Several conditions at once</b></td><td>Diabetes dominates the field, while kidney disease, high cholesterol and iron deficiency are covered by few systems [10] and pregnancy rarely; we found no system that handles them together.</td><td>One engine handles diabetes, high blood pressure, anaemia, high cholesterol, chronic kidney disease, pregnancy, knee osteoarthritis and injuries, plus overweight and obesity from BMI, in any combination.</td></tr>
-    <tr><td><b>Physician oversight</b></td><td>Clinicians help build the rules or rate plans in studies, but we found no diet recommender that requires a physician to approve each patient’s plan before the patient sees it.</td><td>The report is locked until the physician approves it. This is enforced by the API and checked by tests.</td></tr>
-    <tr><td><b>Safe use of LLMs</b></td><td>LLM-written health advice contains errors, also when the LLM only rewrites text [14]–[17].</td><td>The LLM is kept out of all clinical code (tested). It may phrase the report, but the physician approves the exact wording; it may sort a patient’s question, but the answer comes from the approved plan. Without an LLM, a fixed template and keyword rules do this work.</td></tr>
-    <tr><td><b>Strength of the safety filter</b></td><td>Existing filters are often weighted scores, so a strong point in one criterion can offset a weak one in another [13].</td><td>A hard gate: an item contraindicated for the patient is removed whatever its other scores, before any ranking. Machine-learning models only reorder what the gate allowed.</td></tr>
-    <tr><td><b>Evaluation</b></td><td>Few diet recommenders have been evaluated with clinicians or patients [10].</td><td>Phase-I compared the plans of 896 synthetic patient types with fixed targets (Section 4.2); Phase-II plans a blinded rating study with Bangladeshi physicians and dietitians (Section 6).</td></tr>
+    <tr><td>Local food</td><td>Recommenders mostly use foreign foods, or single foods instead of cooked dishes [9], [10], [11], [12].</td><td>250 Bangladeshi home recipes with nutrition calculated from their ingredients.</td></tr>
+    <tr><td>Several conditions</td><td>Diabetes dominates; kidney disease and iron deficiency are rarely covered [9].</td><td>One engine for diabetes, high blood pressure, anaemia, high cholesterol, kidney disease, pregnancy, knee osteoarthritis, injuries and excess weight, in any combination.</td></tr>
+    <tr><td>Physician oversight</td><td>We found no diet recommender that needs a physician’s approval for each plan.</td><td>The report stays locked until approval.</td></tr>
+    <tr><td>Safe use of LLMs</td><td>LLM health text contains errors, even when it only rewrites [13], [14], [15].</td><td>LLM code is kept out of all clinical code; the physician approves the exact wording.</td></tr>
+    <tr><td>Safety filter</td><td>Filters are often weighted scores, so a good score can offset a bad one [12].</td><td>A hard gate before ranking. Trained models only reorder what it allows.</td></tr>
+    <tr><td>Evaluation</td><td>Few systems were tested with clinicians or patients [9].</td><td>Checks on 896 synthetic patient types now; a blinded expert study in Phase-II.</td></tr>
   </tbody>
 </table>
-<p>Each part of the system has a precedent somewhere. What we did not find is the combination: Bangladeshi home dishes, several conditions at once, a hard rule-based safety gate before machine-learning ranking, and physician approval of every plan and its wording.</p>
 
 <!-- ======================= 2. OBJECTIVES ======================= -->
 <h2><span class="num">2.</span>Objectives</h2>
-<p>The objectives of Phase-I were:</p>
+<p style="break-after:avoid">For Phase-I we set out to:</p>
 <ol>
-  <li><b>Datasets.</b> Prepare clean, validated and documented datasets of Bangladeshi foods, home recipes and exercises, with every correction to the sources logged.</li>
-  <li><b>Rule engine.</b> Build a deterministic engine that calculates BMI, risk levels and daily nutrient targets, using thresholds taken from published clinical guidelines.</li>
-  <li><b>Safety gate.</b> Remove foods, dishes and exercises that are unsuitable for the patient’s conditions, injuries, age or sex before any ranking.</li>
-  <li><b>Plans.</b> Produce a realistic Saturday-to-Friday meal plan that keeps sodium under 2,000 mg a day, and an exercise prescription that follows ACSM’s FITT-VP method.</li>
-  <li><b>Machine learning.</b> Train models that reorder only the items the gate allowed, and evaluate them fairly on synthetic patient types that were kept out of both training and tuning.</li>
-  <li><b>Web application.</b> Build a role-based web application (admin, doctor and patient portals) in English and Bangla, in which nothing reaches a patient before physician approval and every decision is written to an audit log.</li>
-  <li><b>Patient support.</b> Give the patient a daily checklist and an assistant that answers questions about the plan only from what the physician approved.</li>
-  <li><b>Verification.</b> Check the three guarantees and the guideline thresholds with automated tests, and compare the generated plans with fixed targets.</li>
+  <li>prepare clean, documented datasets of Bangladeshi foods, home recipes and exercises, with every correction logged;</li>
+  <li>build a rule engine that works out BMI, risk levels and nutrient targets from published clinical guidelines;</li>
+  <li>remove items unsuitable for the patient’s conditions, injuries, age or sex before any ranking;</li>
+  <li>produce a realistic weekly meal plan under 2,000 mg of sodium a day, and an ACSM-based exercise prescription;</li>
+  <li>train models that reorder only the allowed items, and evaluate them on synthetic patient types kept out of training and tuning;</li>
+  <li>build admin, doctor and patient portals in English and Bangla, with physician approval, an audit log, a daily checklist and a plan assistant;</li>
+  <li>check the guarantees, the thresholds and the generated plans with automated tests.</li>
 </ol>
 
 <!-- ======================= 3. METHODOLOGY ======================= -->
 <h2><span class="num">3.</span>Methodology/ Requirement Specification:</h2>
 
 <h3><span class="num">3.1</span>Research Design/ Prototype Design</h3>
-<p>We used an iterative prototype design. The system was built in small versions; after each version we ran the tests, reviewed the plans it produced, and fixed what the review found. The engine went from version 0.1 to version 0.18.0 in this way, and every change that alters its behaviour raises the version number and updates the documentation.</p>
-<p><b>Architecture.</b> Figure 1 shows the three layers of the system.</p>
+<p>We worked in small versions. After each one we ran the tests, read the plans it produced and fixed what looked wrong. The engine went from version 0.1 to 0.18.0 this way. Figure 1 shows the system’s three layers and Figure 2 the path of one visit. Table 2 lists the main requirements.</p>
 
-<figure class="diagram">
+<div class="keep-with-table"><div class="tcap">Table 2. Main requirements (FR: functional, NFR: non-functional)</div>
+<table class="t">
+  <thead><tr><th style="width:0.55in">ID</th><th>Requirement</th></tr></thead>
+  <tbody>
+    <tr><td>FR1</td><td>Register patients and record visits: measurements, lab results, conditions, injuries, pregnancy, activity and foods not eaten.</td></tr>
+    <tr><td>FR2</td><td>Produce findings, nutrient targets, food and recipe rankings, a weekly meal plan and an exercise prescription.</td></tr>
+    <tr><td>FR3</td><td>Let the physician edit the plan, preview the report, approve or reject it, and rebuild a plan after an engine update.</td></tr>
+    <tr><td>FR4</td><td>Give the patient the approved report, a daily task list and an assistant that answers only from the approved plan; pass other questions to the doctor.</td></tr>
+    <tr><td>FR5</td><td>Let the admin approve doctor accounts, assign patients and read the audit log.</td></tr>
+    <tr><td>NFR1</td><td>Automated tests check the three guarantees on every change; every threshold cites its source.</td></tr>
+    <tr><td>NFR2</td><td>The system runs without any paid AI service and prepares a plan in well under one second.</td></tr>
+    <tr><td>NFR3</td><td>Each patient belongs to one doctor, and other doctors cannot open the record.</td></tr>
+    <tr><td>NFR4</td><td>The interface, report, cooking steps and exercise instructions are available in English and Bangla.</td></tr>
+  </tbody>
+</table></div>
+
+<div><figure class="diagram">
   <div class="users"><div class="pill">Admin</div><div class="pill">Doctor</div><div class="pill">Patient</div></div>
   <div class="vlink"><span>▼</span> web browser (computer or phone)</div>
   <div class="layer">
@@ -380,16 +384,9 @@ ol.refs a { color: #000; text-decoration: none; word-break: break-all; }
   </div>
   <div class="side-note">Optional outside service: Anthropic Claude API, used only to phrase reports and sort patients’ questions, and only when it is configured; never for medical decisions.</div>
   <figcaption><b>Figure 1.</b> System architecture. Bold boxes mark the parts that carry the guarantees.</figcaption>
-</figure>
+</figure></div>
 
-<ul>
-  <li>The <b>web dashboard</b> is the user interface, with one portal per role. The admin approves doctor accounts and reads the audit log; the doctor registers patients, enters visits, reviews plans and answers patients’ questions; the patient reads approved reports, follows a daily checklist and asks the plan assistant. Patient pages are designed for phones first.</li>
-  <li>The <b>backend API</b> holds the logic. Its clinical engine has three modules: <i>clinical</i> (BMI, risk scoring, targets and the gate), <i>diet</i> (foods, recipes, rankings and the meal plan) and <i>lifestyle</i> (exercises, ranking and the prescription). None of them, nor the plan assistant, may import the optional LLM module.</li>
-  <li>The <b>data layer</b> stores patients, visits, assessments, approvals, patients’ questions and an append-only audit log in a SQL database, next to the datasets, the cited reference files and the trained models.</li>
-</ul>
-
-<p><b>Workflow.</b> Figure 2 shows how one visit moves through the system.</p>
-<figure class="diagram">
+<div><figure class="diagram">
   <div class="flow-row">
     <div class="step"><div class="n">1</div><b>Intake</b><small>Weight, blood pressure, lab results, conditions, injuries, foods not eaten.</small></div>
     <div class="arr">→</div>
@@ -413,161 +410,105 @@ ol.refs a { color: #000; text-decoration: none; word-break: break-all; }
   <div class="audit">Append-only audit log: every assessment, edit, report wording and decision is recorded</div>
   <div class="legend">G1, G2 and G3 are the three guarantees of Section 1.1. If the physician rejects the plan, no report is ever produced (the API answers HTTP 403).</div>
   <figcaption><b>Figure 2.</b> Workflow of one visit, from intake to the patient’s report.</figcaption>
-</figure>
-
-<p>After approval the patient can also use a daily checklist (“Today”): the day’s meals from the approved week and the exercises scheduled for that day, each ticked off when done, with a streak of completed days. The patient’s doctor can see this record. The patient can also ask the plan assistant about the plan (part g of Section 3.3) and send a question to the doctor. When the engine is updated later, the doctor can have an approved plan rebuilt from the same visit; the patient keeps the approved plan until the new one is approved.</p>
-
-<p><b>Requirements.</b> Table 2 lists the main requirements of the prototype.</p>
-<div class="tcap">Table 2. Main requirements</div>
-<table class="t">
-  <thead><tr><th style="width:0.55in">ID</th><th>Requirement</th></tr></thead>
-  <tbody>
-    <tr><td colspan="2" class="sub">Functional requirements</td></tr>
-    <tr><td>FR1</td><td>Register patients and record visits: weight, blood pressure, lab results (fasting glucose, HbA1c, haemoglobin, creatinine or eGFR, potassium and blood fats), conditions, injuries, pregnancy, daily activity and foods not eaten.</td></tr>
-    <tr><td>FR2</td><td>Produce an assessment: findings, nutrient targets, food and recipe rankings, a weekly meal plan and an exercise prescription.</td></tr>
-    <tr><td>FR3</td><td>Let the physician edit the plan, preview the report wording, approve or reject it, and rebuild an approved plan after an engine update.</td></tr>
-    <tr><td>FR4</td><td>Show the approved report to the patient in English or Bangla, on screen or printed.</td></tr>
-    <tr><td>FR5</td><td>Give the patient a daily task list of meals and exercises, with a streak, and show the record to the patient’s doctor.</td></tr>
-    <tr><td>FR6</td><td>Let the admin approve doctor accounts, assign patients and read the audit log.</td></tr>
-    <tr><td>FR7</td><td>Answer the patient’s questions only from the approved plan, and pass other questions to the patient’s doctor.</td></tr>
-    <tr><td>FR8</td><td>Let patients sign in with a mobile number or an email, and let the doctor or admin reset a forgotten password.</td></tr>
-    <tr><td colspan="2" class="sub">Non-functional requirements</td></tr>
-    <tr><td>NFR1</td><td>The three guarantees hold, and automated tests check them on every change.</td></tr>
-    <tr><td>NFR2</td><td>Every clinical threshold cites its source, and every decision is recorded in the audit log.</td></tr>
-    <tr><td>NFR3</td><td>The system runs without any paid AI service.</td></tr>
-    <tr><td>NFR4</td><td>Each patient belongs to one doctor, and other doctors cannot open the record.</td></tr>
-    <tr><td>NFR5</td><td>The whole interface, the report, the cooking steps and the exercise instructions are available in English and Bangla.</td></tr>
-    <tr><td>NFR6</td><td>An assessment is produced in well under one second.</td></tr>
-  </tbody>
-</table>
+</figure></div>
 
 <h3><span class="num">3.2</span>Data Collection/ Need Assessment</h3>
-<p><b>Need assessment.</b> The background study (Section 1.2) showed a high burden of diet-related disease and very short consultations. The tool therefore has to prepare the plan before the physician opens the patient’s file, so that the physician only needs to check and adjust it. The conditions covered were chosen from the most common diet-related problems in Bangladesh (diabetes, high blood pressure, anaemia, overweight and obesity), situations in which diet advice must change (pregnancy and chronic kidney disease), high cholesterol, and knee osteoarthritis and injuries, which mainly affect the choice of exercises.</p>
-<p><b>Data sources.</b> No real patient data was collected in Phase-I. Table 3 lists the data used.</p>
+<p>With consultations this short, the plan has to be ready before the physician opens the file. We chose the conditions from the common diet-related problems in Bangladesh, and added situations where diet or exercise advice must change, such as pregnancy, kidney disease and injuries. No real patient data was collected in Phase-I. Table 3 lists the data used.</p>
 <div class="tcap">Table 3. Data used in Phase-I</div>
 <table class="t">
-  <thead><tr><th style="width:0.85in">Data</th><th style="width:1.25in">Size</th><th>Source</th><th>Processing</th></tr></thead>
+  <thead><tr><th style="width:0.85in">Data</th><th style="width:1.95in">Size and source</th><th>Processing</th></tr></thead>
   <tbody>
-    <tr><td><b>Foods</b></td><td>672 foods; energy and 12 nutrient columns per 100 g</td><td>A compilation of 700 foods: FCTB 2013 (381 rows) [20], IFCT 2017 (294) [21], USDA SR Legacy (23) [22] and the literature (2)</td><td>28 duplicate variety rows left out; 552 values corrected in 273 foods, each logged with its evidence. Of these, 420 were lost or mixed up in the compilation and were restored from the printed FCTB. Folate, missing from the compilation, was added from each food’s own source table (for the USDA rows, release SR28 [25]); 416 foods have a value</td></tr>
-    <tr><td><b>Recipes</b></td><td>250 home dishes; 2,349 ingredient rows using 172 foods; 1,105 cooking steps</td><td>Bangladeshi Recipe Dataset 250 (version 2), which also scores how often each dish is cooked at home, from 1 to 10</td><td>Nutrition per serving calculated from the ingredients with USDA retention factors [24]; with the corrected food values put back, it matches the source workbook for all 250 dishes. The cooking steps also have a Bangla text, written for this project</td></tr>
-    <tr><td><b>Exercises</b></td><td>408 exercises</td><td>An exercise safety dataset drawn from 88 cited sources, such as NHS pages, AAOS OrthoInfo, the US National Institute on Aging, ACE and the Otago programme</td><td>Each exercise is rated safe, modify or avoid for pregnancy, hypertension, diabetes, anaemia, knee osteoarthritis and an injury at each of 12 body regions; every “avoid” becomes a gate rule; energy cost (MET) from the 2024 Compendium of Physical Activities [26]. Names and instructions also have a Bangla text, written for this project</td></tr>
-    <tr><td><b>Clinical reference values</b></td><td>10 cited reference files</td><td>ADA 2024 for glucose and HbA1c [27], ACC/AHA 2017 for blood pressure [28], WHO 2011 for haemoglobin [29], KDIGO 2024 for kidney function and potassium [30], ATP III for blood fats [31], WHO 2004 Asian BMI cut-offs [32], Institute of Medicine dietary reference intakes [33], WHO 2012 sodium limit [3], ACSM [4], IDF-DAR 2021 for fasting in Ramadan [34]</td><td>Stored as YAML files, each value with its citation; changed only with a new citation</td></tr>
-    <tr><td><b>Household food habits</b></td><td>Fruit list and harvest months; average meat and egg amounts</td><td>Fruit items of the Household Income and Expenditure Survey (HIES) 2016–17 [35]; harvest months from Banglapedia [36]; meat and eggs eaten per person from HIES 2022 [37]</td><td>A fruit is offered only if households buy it and it is grown in Bangladesh; the meal plan also requires it to be in season. A week’s meat and eggs stay within the average amounts</td></tr>
-    <tr><td><b>Synthetic patients</b></td><td>4 demo patients; 144 + 1,120 patient types for the models and 896 for the plan checks</td><td>Generated for this project</td><td>Used for testing, for model training (144 types for foods and recipes, 1,120 for exercises) and for checking the generated plans</td></tr>
+    <tr><td>Foods</td><td>672 foods with energy and 12 nutrient columns, from a compilation of FCTB 2013 [18], IFCT 2017 [19], USDA SR Legacy [20] and the literature</td><td>28 duplicate rows left out; 552 values corrected in 273 foods, each logged. Of these, 420 had been lost or mixed up in the compilation and were restored from the printed FCTB. Folate was added from each food’s own source table (for USDA rows, SR28 [22]).</td></tr>
+    <tr><td>Recipes</td><td>250 home dishes, 2,349 ingredient rows (Bangladeshi Recipe Dataset 250, version 2)</td><td>Nutrition per serving calculated with USDA retention factors [21]. Each dish has a score for how often it is cooked at home.</td></tr>
+    <tr><td>Exercises</td><td>408 exercises from a safety dataset drawn from 88 cited sources</td><td>Each is rated safe, modify or avoid for five conditions and for injuries at 12 body regions. Energy costs come from the 2024 Compendium [23].</td></tr>
+    <tr><td>Clinical values</td><td>10 reference files from ADA [24], ACC/AHA [25], WHO [4], [26], [27], KDIGO [28], ATP III [29], Institute of Medicine [30], ACSM [3] and IDF-DAR [31]</td><td>Every value is stored with its citation and changed only with a new one.</td></tr>
+    <tr><td>Food habits</td><td>Household surveys HIES 2016 to 2017 [32] and HIES 2022 [33]; harvest months from Banglapedia [34]</td><td>A fruit is planned only if households buy it, it grows locally and it is in season. Meat and eggs stay within average amounts.</td></tr>
+    <tr><td>Synthetic patients</td><td>4 demo patients; 144 and 1,120 patient types for the models; 896 for the plan checks</td><td>Generated for this project.</td></tr>
   </tbody>
 </table>
-<p><b>Tools and techniques.</b> A conversion script turns each raw source into the cleaned tables and documents every decision it makes; the generated tables are never edited by hand. A validation script then checks data types, value ranges, ID formats and the links between tables (for example, every recipe ingredient must exist in the food table) and writes a validation report. On 26 December 2026 all three datasets passed with 0 errors and 0 warnings. Each released version of a dataset is kept as a dated snapshot.</p>
+<p>Our first plan was to use only 300 foods. Our supervisor, Dr. Md. Abbas Ali Khan, told us to expand the dataset, so we added more foods and then the exercises.</p>
+<p>We chose the 250 recipes by how often a dish is made in a normal household in Bangladesh, and used Claude’s Research feature to find this out. The cooking-frequency scores are therefore AI-assisted estimates and have not been checked dish by dish against a household survey.</p>
+<p>A script turns each raw source into the cleaned tables, which are never edited by hand. A second script checks types, value ranges and the links between tables.</p>
 
 <h3><span class="num">3.3</span>Analysis Techniques</h3>
 <h4>a) Clinical rules</h4>
-<p>Each lab value is placed in the band its guideline defines. For example, a fasting glucose of 100–125 mg/dL or an HbA1c of 5.7–6.4% is prediabetes, and 126 mg/dL or more, or 6.5% or more, is in the diabetes range [27]; blood pressure follows the ACC/AHA 2017 categories [28]; anaemia follows the WHO haemoglobin cut-offs [29]; an eGFR below 60 mL/min per 1.73 m² is treated as kidney disease [30]; and an LDL cholesterol of 160 mg/dL or more, or a total cholesterol of 240 mg/dL or more, counts as high cholesterol [31]. If the lab results give creatinine but no eGFR, the eGFR is calculated with the 2021 CKD-EPI equation [38]. One low eGFR does not prove chronic kidney disease, so the review screen tells the physician when the finding rests on a single value. BMI uses the WHO cut-offs for Asian populations (23.0 for overweight, 27.5 for obesity) [32]. Daily energy need is estimated with the Mifflin–St Jeor equation [39], with extra energy in pregnancy [33], and nutrient targets come from the dietary reference intakes for the patient’s age and sex, with extra weight on the nutrients the findings call for [33].</p>
+<p>Each lab value goes into the band its guideline defines. A fasting glucose of 126 mg/dL or more, or an HbA1c of 6.5% or more, is in the diabetes range [24]. Blood pressure follows ACC/AHA 2017 [25] and anaemia the WHO haemoglobin cut-offs [26]. An eGFR (a measure of kidney function) below 60 mL/min per 1.73 m² is treated as kidney disease [28] and is calculated from creatinine when the lab does not report it [35]. An LDL of 160 mg/dL or more, or a total cholesterol of 240 mg/dL or more, counts as high cholesterol [29]. BMI uses the WHO cut-offs for Asian populations [27]. Energy need comes from the Mifflin-St Jeor equation [36] and nutrient targets from the dietary reference intakes [30].</p>
 
 <h4>b) Contraindication gate</h4>
-<p>Every food, dish and exercise carries tags (such as <span class="mono">high_sodium</span> or “rated avoid in pregnancy”), and every condition lists the tags it excludes (Table 4). The gate runs before any ranking and is <i>hard</i>: no score can bring an excluded item back. Rules for age, sex and injuries, for example no exercise rated unsuitable from age 65, pass through the same gate.</p>
+<p>Every item carries tags and every condition lists the tags it excludes (Table 4). No score can bring an excluded item back. Rules for age and sex pass through the same gate.</p>
 <div class="keep-with-table">
 <div class="tcap">Table 4. What the gate removes for each condition</div>
 <table class="t">
-  <thead><tr><th style="width:1.15in">Condition</th><th>Removed from foods and dishes</th><th>Removed from exercises</th><th style="width:0.6in" class="c">Source</th></tr></thead>
+  <thead><tr><th style="width:1.35in">Condition</th><th>Foods and dishes removed</th><th>Exercises removed</th><th style="width:0.65in" class="c">Source</th></tr></thead>
   <tbody>
-    <tr><td>High blood pressure</td><td>High-sodium items</td><td>Exercises rated “avoid” for hypertension, such as heavy barbell lifts</td><td class="c">[3], [4]</td></tr>
-    <tr><td>Diabetes</td><td>High-sugar items</td><td>None rated “avoid”; cautions are shown with each exercise</td><td class="c">[27]</td></tr>
-    <tr><td>High cholesterol</td><td>Dishes cooked in solid fats: ghee, butter, vanaspati, margarine, coconut or palm oil</td><td>None</td><td class="c">[40]</td></tr>
-    <tr><td>Anaemia</td><td>None</td><td>Vigorous exercises, deferred until treated</td><td class="c">[4]</td></tr>
-    <tr><td>Pregnancy</td><td>Liver, high-mercury fish, alcohol</td><td>Exercises rated “avoid” in pregnancy; from the second trimester, or if no trimester is recorded, also exercises done lying on the back</td><td class="c">[41]</td></tr>
-    <tr><td>Chronic kidney disease</td><td>No blanket exclusion; potassium is no longer emphasised</td><td>None</td><td class="c">[42]</td></tr>
-    <tr><td>Kidney disease with high potassium (above 5.0 mmol/L)</td><td>Potassium-rich vegetables, fruit and pulses, and dishes in which they give 200 mg of potassium or more a serving; no dal is left</td><td>None</td><td class="c">[30], [43]</td></tr>
-    <tr><td>Knee osteoarthritis</td><td>None</td><td>High-impact exercises and deep loaded knee bends</td><td class="c">[44]</td></tr>
-    <tr><td>Injury or pain in a body region</td><td>None</td><td>Exercises rated “avoid” for that region, for example 31 for the knee and 29 for the shoulder</td><td class="c">Table 3</td></tr>
+    <tr><td>High blood pressure</td><td>High-sodium items</td><td>Rated “avoid” for hypertension</td><td class="c">[4], [3]</td></tr>
+    <tr><td>Diabetes</td><td>High-sugar items</td><td>None; cautions are shown</td><td class="c">[24]</td></tr>
+    <tr><td>High cholesterol</td><td>Dishes cooked in solid fats</td><td>None</td><td class="c">[37]</td></tr>
+    <tr><td>Anaemia</td><td>None</td><td>Vigorous exercises, until treated</td><td class="c">[3]</td></tr>
+    <tr><td>Pregnancy</td><td>Liver, high-mercury fish, alcohol</td><td>Rated “avoid” in pregnancy; lying on the back from the second trimester</td><td class="c">[38]</td></tr>
+    <tr><td>Kidney disease with potassium above 5.0 mmol/L</td><td>Potassium-rich vegetables, fruit, pulses and the dishes made from them, all dal included</td><td>None</td><td class="c">[28], [39]</td></tr>
+    <tr><td>Knee osteoarthritis</td><td>None</td><td>High-impact exercises, deep loaded knee bends</td><td class="c">[40]</td></tr>
+    <tr><td>Injury</td><td>None</td><td>Rated “avoid” for that body region</td><td class="c">Table 3</td></tr>
   </tbody>
 </table>
-<p class="tnote">The full citation of every rule, including the separate sources for the food rules in pregnancy, is recorded in the project file <span class="mono">data/reference/contraindications.yaml</span>.</p>
+<p class="tnote">Every rule’s full citation is in <span class="mono">data/reference/contraindications.yaml</span>.</p>
 </div>
 
 <h4>c) Ranking and model evaluation</h4>
-<p>After the gate, the remaining items are ranked in one of two ways.</p>
-<ul>
-  <li><b>Formula.</b> A fixed score of how well an item’s nutrients fit the patient’s targets. For recipes it is multiplied by a familiarity factor, 0.25 + 0.75 × (score − 1)/9, where the score (1 to 10) says how commonly the dish is cooked at home; for single foods, by the share of a week’s 21 main meals at which households eat them. So, among dishes that suit the patient, common ones come first, but a dish that does nothing for the patient’s targets is never lifted.</li>
-  <li><b>Trained models.</b> Regression models that predict how suitable an item is for a given patient. Because no real physician decisions exist yet, the training labels are synthetic: they come from a hand-written suitability function based on cited guidance (the formula plus guideline-based adjustments), computed for synthetic patient types of every age group and both sexes, pregnancy included. Each food and recipe type is scored under every kind of list the application ranks for that patient. We compared a HistGradientBoostingRegressor, a RandomForestRegressor, an untuned GradientBoostingRegressor, a LinearRegression baseline and the formula. The shipped models are trained with monotonic constraints, so more of a helpful nutrient never lowers a score and more sodium never raises one. If no model file is present, the application falls back to the formula.</li>
-  <li><b>Evaluation.</b> Nested, grouped cross-validation [45]. The patient types are split into five groups. Each group is held out in turn, and the hyperparameter search (three inner folds, eight candidates per model) runs only on the other four, so a held-out patient type never influences the model tested on it. The label scores some patient types alike (for the exercises, for example, it takes no account of sex). Such look-alikes are always held out together [46], so a held-out list never has a look-alike in the training data. For each held-out patient we compare the model’s ranking with the label’s ranking, using the Spearman rank correlation (1.0 means exactly the same order) and the overlap of the top 10 items (the top 3 for exercises, because the prescription lists two to four exercises per group).</li>
-</ul>
+<p>The remaining items are ranked by a fixed formula or by a trained model. The formula scores how well an item’s nutrients fit the patient’s targets and favours dishes that households cook often. The models learn from synthetic labels, because no real physician decisions exist yet: a hand-written suitability function, based on cited guidance, scores the items for synthetic patient types. The shipped models have monotonic constraints, so more sodium can never raise a score. Without a model file, the application uses the formula.</p>
+<p>We evaluated with nested, grouped cross-validation [41]. Each of five groups of patient types is held out in turn while tuning runs only on the other four, and types the label scores alike are held out together [42]. We report the Spearman rank correlation with the label and the overlap of the top 10 items (top 3 for exercises).</p>
 
-<h4>d) Meal planning</h4>
-<p>The planner fills each day’s courses: breakfast (a staple with an egg or vegetable side), lunch (rice, dal, a fish, meat or egg dish, and a vegetable), dinner (a staple, a main dish and a vegetable) and a fruit snack. Rules keep the week realistic: everyday dishes eaten across the country come first, breakfast changes every morning, and the fruit must be grown locally and be in season. The week’s meat and eggs stay within the national average per person, about 280 g of meat and 89 g of eggs a week [37]. Each day’s cooking salt is then set so that the day’s sodium stays under 2,000 mg [3]. A patient with anaemia is advised to drink tea between meals and not with them, because tea taken with food lowers the iron the body takes up from it [47], [48].</p>
+<h4>d) Meal and exercise planning</h4>
+<p>The planner fills breakfast, lunch, dinner and a fruit snack. Everyday dishes come first, breakfast changes each morning, and a week holds at most about 280 g of meat and 89 g of eggs, the national averages per person [33]. Patients with anaemia are told to drink tea between meals, because tea with food lowers iron absorption [43]. Exercises are picked from the gated list at the patient’s fitness level, and strength work never falls on two consecutive days. An injured patient starts with the easier version of any exercise rated “modify” for that body part.</p>
 
-<h4>e) Exercise prescription</h4>
-<p>Aerobic, strength and flexibility exercises, and balance work from age 65, are chosen from the gated list at the patient’s fitness level, each with its FITT-VP dose, a target heart-rate range, an easier version, notes for the patient’s conditions and a demonstration video [4]. For a patient with an injury, the exercises rated “modify” for that part of the body are ranked lower and start with their easier version. A scheduler spreads the exercises over the week and never places strength work on two consecutive days.</p>
+<h4>e) Checks for the physician</h4>
+<p>The review screen lists what to check before approving, such as a missing pregnancy trimester. It applies the 2015 ACSM pre-exercise screening [44], shows the IDF-DAR risk score for patients with diabetes who will fast in Ramadan [31], and compares the week with each nutrient target. The patient does not see these checks.</p>
 
-<h4>f) Checks shown only to the physician</h4>
-<p>The review screen lists what to check before approving, for example a missing pregnancy trimester. It also uses the 2015 ACSM screening questions about regular exercise, known disease and symptoms [49]: if the answers call for medical clearance, the exercise plan starts light and the physician is told that approving it is that clearance. For a patient with diabetes who will fast in Ramadan, the screen shows the IDF-DAR 2021 risk score (low, moderate or high) with the guideline’s advice [34]; the meal plan itself is not changed for fasting. A table compares the week’s average day with each daily nutrient target and marks the targets it does not reach; when a condition rules a target out, as kidney disease does for potassium, it says so. The patient does not see these checks.</p>
+<h4>f) Plan assistant</h4>
+<p>Keyword rules work out what the patient is asking, in English, Bangla or Bangla typed in English letters. The answer is taken from the approved plan and shown in fixed sentences. Questions about medicines or symptoms go to the doctor, and signs of an emergency get one fixed answer: call 999 or go to the nearest hospital. No word written by an LLM is ever shown here.</p>
 
-
-<h4>g) Plan assistant</h4>
-<p>After approval, the patient can ask about the plan in English, in Bangla, or in Bangla typed with English letters, for example “Can I eat beef?”. Keyword rules work out what the question asks. The answer is taken from the approved plan and shown in fixed English or Bangla sentences; no new text is generated. A food or dish that the gate removed for the patient is always reported as left out, with the reason. Questions about medicines or symptoms are not answered but can be sent to the doctor, and signs of an emergency, such as chest pain, get one fixed answer: call 999 or go to the nearest hospital. If an LLM is configured, it only labels what a question asks; none of its words are shown. Whatever the assistant cannot answer, the patient can send to their own doctor, who replies in the application.</p>
-
-<h4>h) Checking the generated plans</h4>
-<p>A script runs the whole engine for 896 synthetic patient types: seven groups by age, sex and pregnancy, every combination of six conditions, and two body sizes, each ranked once with the models and once with the formula. It makes two checks. First, each patient is assessed again with the safety gate switched off, which is possible only inside this script, to see which unsuitable items would then have reached the plan. Second, every planned day and week is compared with fixed targets for sodium, energy, nutrients, meat, eggs and variety.</p>
-
-<h4>i) Testing</h4>
-<p>Automated tests (pytest for the backend, the Node.js test runner for the dashboard) check the guarantees, the guideline thresholds, the datasets, the models and the API. Continuous integration on GitHub Actions runs both suites, the code linter and a production build on every push to the main branch and on every pull request.</p>
+<h4>g) Plan checks and testing</h4>
+<p>A script runs the whole engine for 896 synthetic patient types. It repeats each case with the gate switched off, to see what the gate alone keeps out, and compares every planned day with fixed targets. The test suites, the linter and a production build run on GitHub Actions on every push to the main branch and every pull request.</p>
 
 <!-- ======================= 4. PROGRESS ======================= -->
 <h2><span class="num">4.</span>Progress Achieved:</h2>
 <h3><span class="num">4.1</span>Completed Tasks</h3>
-<p>Table 5 lists the milestones completed in Phase-I. Dates come from the project’s Git history and working notes.</p>
+<p>The dates in Table 5 come from the project’s Git history and working notes.</p>
 <div class="tcap">Table 5. Milestones completed in Phase-I</div>
 <table class="t" id="t5">
-  <thead><tr><th style="width:0.95in">When</th><th style="width:1.45in">Milestone</th><th>What was done</th></tr></thead>
+  <thead><tr><th style="width:1.15in">When (2026)</th><th>What was done</th></tr></thead>
   <tbody>
-    <tr><td>Jul–Aug 2026</td><td><b>Requirements and first prototype</b></td><td>Requirement analysis, demonstration datasets (first snapshots dated 25 July 2026) and the first version of the rule engine.</td></tr>
-    <tr><td>Sep 2026</td><td><b>First working system</b></td><td>Rule engine, contraindication gate, FastAPI backend, and the admin, doctor and patient portals with the approval gate (first commit, 24 September 2026).</td></tr>
-    <tr><td>Oct 2026</td><td><b>Engine 0.2 to 0.7</b></td><td>Dish-based weekly meal plans; a daily salt ration under 2,000 mg of sodium; pregnancy energy, age bands, dietary restrictions and a kidney caution; database migrations; a dashboard redesign; continuous integration (committed 10 October 2026).</td></tr>
-    <tr><td>Oct 2026</td><td><b>Real datasets</b></td><td>The 700-food compilation and the 250-recipe dataset were integrated on 8 October, with every correction logged; on 23 October the 408-exercise safety dataset replaced the demonstration exercise data.</td></tr>
-    <tr><td>Oct–Nov 2026</td><td><b>Engine 0.8 to 0.13</b></td><td>Trained food and recipe recommenders (0.8.0); high cholesterol (0.10.0); foods a patient does not eat (0.11.0); the exercise dataset and a third model (0.12.0); food ranking by meals per week, and eat and avoid lists for each condition (0.13.0).</td></tr>
-    <tr><td>Nov 2026</td><td><b>Patient features</b></td><td>Daily checklist with a streak; the whole interface switchable to Bangla; each patient belongs to one doctor (committed 11 November 2026).</td></tr>
-    <tr><td>15–16 Nov 2026</td><td><b>Literature review</b></td><td>Six topic notes and a written synthesis; every paper was checked against its source page.</td></tr>
-    <tr><td>17 Nov 2026</td><td><b>Review fixes and deployment set-up</b></td><td>Report wording moved before approval; nested cross-validation; configuration for a cloud deployment on Vercel with a PostgreSQL database.</td></tr>
-    <tr><td>18 Nov 2026</td><td><b>Engine 0.14.0</b></td><td>A realistic household week: everyday dishes first, a different breakfast each morning, and only local fruit in season.</td></tr>
-    <tr><td>21–22 Nov 2026</td><td><b>Engines 0.15.0 and 0.16.0</b></td><td>More lab values (HbA1c, kidney function, potassium, blood fats) with their rules; weekly limits on meat and eggs; exercise screening and a Ramadan risk score for the physician; rebuilding of approved plans; folate values; injuries; Bangla names for all exercises. The models were trained again on 22 November.</td></tr>
-    <tr><td>21–23 Nov 2026</td><td><b>Plan checks and paper draft</b></td><td>A script that checks the plans of 896 synthetic patient types, with the safety gate on and off and against fixed targets; the first full draft of the research paper (committed 23 November 2026).</td></tr>
-    <tr><td>24–25 Nov 2026</td><td><b>Engine 0.17.0 and accounts</b></td><td>Exercise instructions and cooking steps in Bangla; sign-in with a mobile number; password reset by the doctor or admin; the doctor’s view of the patient’s checklist; lab values typed in mg/dL or mmol/L.</td></tr>
-    <tr><td>30 Nov 2026</td><td><b>Plan assistant</b></td><td>Answers to patients’ questions from the approved plan, in English and Bangla, and an inbox in which the doctor answers the rest.</td></tr>
-    <tr><td>26 Dec 2026</td><td><b>Engines 0.17.1 and 0.18.0</b></td><td>Two faults in the training of the models corrected; the food values lost from the Bangladeshi table restored; nutrient targets shown on the review screen; the models trained again and the plan checks repeated (Section 4.2).</td></tr>
+    <tr><td>Jul to Sep</td><td>Requirements, demonstration data and the first rule engine; then the gate, the backend and the three portals with the approval step (first commit 24 September).</td></tr>
+    <tr><td>Oct</td><td>Weekly dish-based meal plans with a daily salt ration, pregnancy and age rules, continuous integration. The 700-food compilation, 250 recipes and 408 exercises replaced the demonstration data.</td></tr>
+    <tr><td>1 to 18 Nov</td><td>Three trained recommenders, high cholesterol, foods not eaten, daily checklist, full Bangla interface, literature review, nested cross-validation, cloud set-up, and a more realistic household week (engine 0.14.0).</td></tr>
+    <tr><td>21 to 30 Nov</td><td>More lab values, kidney and injury rules, exercise screening, Bangla instructions, mobile-number sign-in, the plan assistant, the checks on 896 patient types and a first draft of the paper.</td></tr>
+    <tr><td>26 Dec</td><td>Two faults in model training corrected, lost food values restored, nutrient targets added to the review screen; models retrained and plan checks repeated (engine 0.18.0).</td></tr>
   </tbody>
 </table>
 
 <h3><span class="num">4.2</span>Results Obtained</h3>
-<p><b>1. A working prototype.</b> The complete workflow runs from intake to approved report (screenshots in Appendix A). A doctor registers a patient and enters the lab values; the system prepares the plan in about 0.18 seconds (0.09 seconds when the formula is used instead of the models); the doctor reviews and approves it; and the patient can then open the report, meals, recipes, exercise plan and daily checklist in English or Bangla, ask the assistant about the plan, and send a question to the doctor. The project has also been configured for a cloud deployment on Vercel with a PostgreSQL database, using synthetic demonstration data only. The code set up for the cloud is that of 17 November 2026 (engine 0.13.0); the newer versions have been run only on the development computer, and testing of the online version was still in progress at the time of writing.</p>
-<p><b>2. Example output for two synthetic patients.</b> For the demonstration patient “Fatema Begum” (pregnant; haemoglobin 9.8 g/dL), the engine found moderate anaemia by the pregnancy cut-off, removed liver, high-mercury fish and alcohol from her foods and the exercises unsuitable in pregnancy or with anaemia, and planned a week whose daily sodium ranged from 1,961 mg to 1,985 mg. Because neither the pregnancy trimester nor the exercise screening had been recorded, the review screen asked the physician to check both before approving (Figure A3). The review screen also compares the plan’s average day with each daily nutrient target: six of the nine are met, while folate (68%), iron (85%) and calcium (99%) fall short (Figure 3).</p>
-<figure>
-  <img class="shot" src="assets/fig_targets.png" style="width:3.2in" alt="Daily nutrient targets on the review page">
-  <figcaption><b>Figure 3.</b> Part of the physician’s review page for this patient: how much of each daily nutrient target the plan’s average day covers. The patient does not see this table.</figcaption>
-</figure>
-<p>“Rahim Uddin” (aged 66, with knee osteoarthritis; intake form in Figure A1) shows the newer lab values. From a creatinine of 1.6 mg/dL the engine worked out an eGFR of 47, treated this as kidney disease and, because his potassium was 5.3 mmol/L, removed the potassium-rich dishes, every dal among them. Potassium is then not counted as a nutrient target for him. The review screen told the physician that seven of the week’s 28 meals therefore lack a dish, that a single eGFR does not prove chronic kidney disease, and that KDIGO advises an assessment by a renal dietitian.</p>
-<p><b>3. Datasets.</b> All three datasets passed validation with 0 errors and 0 warnings: 672 foods, 250 recipes and 408 exercises. The 552 corrected food values are logged one by one, and tests hold the food table to the values printed in the Bangladeshi table. With the corrected values put back, the recipe nutrition calculation reproduces the source workbook for all 250 dishes. Every exercise instruction and cooking step that a patient reads also has a Bangla text, and a test checks that it keeps every number of the English one.</p>
-<p><b>4. Guarantees and guideline thresholds.</b> All 609 backend tests (in 36 files) and all 47 dashboard tests passed on 26 December 2026. Table 6 lists the most important ones.</p>
-<div class="tcap">Table 6. Key automated tests (all passed on 26 December 2026)</div>
+<p><b>Working prototype.</b> The full workflow runs from intake to approved report (Appendix A). The project is also configured for Vercel with a PostgreSQL database and synthetic data only. The cloud code is that of 17 November 2026 (engine 0.13.0); newer versions have run only on our development computer, and online testing was still in progress at the time of writing.</p>
+<p><b>Two synthetic patients.</b> “Fatema Begum” is pregnant with a haemoglobin of 9.8 g/dL. The engine found moderate anaemia, removed liver, high-mercury fish, alcohol and the unsuitable exercises, and planned a week with 1,961 to 1,985 mg of sodium a day. Her plan meets six of the nine nutrient targets; folate (68%), iron (85%) and calcium (99%) fall short, and the review screen says so (Figure A2). “Rahim Uddin”, aged 66, has a creatinine of 1.6 mg/dL and a potassium of 5.3 mmol/L. The engine worked out an eGFR of 47, treated it as kidney disease and removed the potassium-rich dishes, every dal among them. It warned the physician that seven of the week’s 28 meals therefore lack a dish and that one eGFR does not prove chronic kidney disease.</p>
+<p><b>Datasets.</b> All three datasets passed validation with 0 errors and 0 warnings on 26 December 2026. Our recipe calculation reproduces the source workbook for all 250 dishes.</p>
+<p><b>Tests.</b> All 637 backend and 51 dashboard tests passed on 27 December 2026. Table 6 shows the main ones.</p>
+<div class="keep-with-table"><div class="tcap">Table 6. Main automated tests (all passed on 27 December 2026)</div>
 <table class="t t6">
-  <thead><tr><th style="width:2.0in">Test file</th><th>What it checks</th><th class="c" style="width:0.5in">Tests</th></tr></thead>
+  <thead><tr><th style="width:1.95in">Test file</th><th>What it checks</th><th class="c" style="width:0.5in">Tests</th></tr></thead>
   <tbody>
     <tr><td class="mono">test_llm_isolation.py</td><td>Engine code never imports LLM code (guarantee 1)</td><td class="c">2</td></tr>
     <tr><td class="mono">test_contraindication.py</td><td>Gated items never reach a recommendation (guarantee 2)</td><td class="c">13</td></tr>
-    <tr><td class="mono">test_api_gate.py</td><td>No report (HTTP 403) before approval (guarantee 3)</td><td class="c">6</td></tr>
-    <tr><td class="mono">test_report_wording.py</td><td>Report text is exactly the approved wording; no LLM in the report route (guarantee 3)</td><td class="c">26</td></tr>
-    <tr><td class="mono">test_plan_chat.py</td><td>The assistant answers only from the approved plan, never offers an excluded food as suitable, and refers emergencies and medicine questions</td><td class="c">56</td></tr>
-    <tr><td class="mono">test_risk_scoring.py</td><td>Thresholds match the cited guidelines (validation table of 68 cases)</td><td class="c">74</td></tr>
-    <tr><td class="mono">test_lab_rules.py</td><td>Rules for kidney function, potassium, blood fats, meat and eggs, exercise screening and Ramadan work as cited</td><td class="c">24</td></tr>
-    <tr><td class="mono">test_exercise_plan.py</td><td>The exercise prescription; no exercise rated “avoid” for an injury reaches an injured patient’s plan</td><td class="c">47</td></tr>
-    <tr><td class="mono">test_recipe_nutrients.py</td><td>Recipe nutrition matches the source workbook</td><td class="c">13</td></tr>
-    <tr><td class="mono">test_food_table.py</td><td>The food table holds what the printed Bangladeshi table gives, and marks what no source gives</td><td class="c">19</td></tr>
-    <tr><td class="mono">test_bangla_text.py</td><td>Every instruction a patient reads has a Bangla text with the same numbers</td><td class="c">6</td></tr>
-    <tr><td class="mono">test_trained_models.py<br>test_trained_exercise_model.py</td><td>Trained models respect the gate and their monotonic constraints</td><td class="c">11 + 9</td></tr>
-    <tr><td class="mono">test_nested_cv.py<br>test_training_grid.py</td><td>Held-out patient types and their look-alikes never reach training or tuning; training covers every kind of patient, pregnancy included</td><td class="c">12 + 7</td></tr>
+    <tr><td class="mono">test_api_gate.py</td><td>No report before approval (guarantee 3)</td><td class="c">6</td></tr>
+    <tr><td class="mono">test_report_wording.py</td><td>The report is exactly the approved wording (guarantee 3)</td><td class="c">26</td></tr>
+    <tr><td class="mono">test_risk_scoring.py</td><td>Thresholds match the guidelines (68-case table)</td><td class="c">74</td></tr>
+    <tr><td class="mono">test_plan_chat.py</td><td>The assistant answers only from the approved plan</td><td class="c">56</td></tr>
+    <tr><td class="mono">test_food_table.py</td><td>Food values match the printed Bangladeshi table</td><td class="c">19</td></tr>
+    <tr><td class="mono">test_nested_cv.py</td><td>Held-out patient types never reach training or tuning</td><td class="c">12</td></tr>
   </tbody>
-</table>
+</table></div>
 
 <div class="keep-with-table">
-<p><b>5. Recommender models.</b> Table 7 compares the models on synthetic patient types that were kept out of training and tuning.</p>
-<div class="tcap">Table 7. Agreement with the synthetic label on held-out patient types</div>
+<p><b>Recommender models.</b> Table 7 compares the models on held-out synthetic patient types: 144 for foods and recipes, 1,120 for exercises.</p>
+<div class="tcap">Table 7. Agreement with the synthetic label: Spearman correlation (top-10 overlap; top 3 for exercises)</div>
 <table class="t">
   <thead><tr><th>Model</th><th class="c">Foods</th><th class="c">Recipes</th><th class="c">Exercises</th></tr></thead>
   <tbody>
@@ -579,69 +520,61 @@ ol.refs a { color: #000; text-decoration: none; word-break: break-all; }
   </tbody>
 </table>
 </div>
-<p class="tnote">Values are the Spearman rank correlation with the synthetic label, averaged over the lists of held-out patient types; in brackets, the share of the label’s top 10 items that the model also places in its top 10 (top 3 for exercises). Foods and recipes were evaluated on 144 patient types and exercises on 1,120. By nDCG@10 (@3 for exercises), a measure that gives most weight to the top of a list, the shipped models reached 0.999, 0.998 and 0.996. Source: <span class="mono">thesis/results/*_recommender_comparison.csv</span>.</p>
-<p>The shipped HistGradientBoosting models followed the label most closely for all three item types, well ahead of the formula. Tuning on all patient types instead of only the training ones gave almost the same figures (at most 0.0019 apart), so tuning had not inflated the results.</p>
-<p>These models were trained on 26 December 2026. They replaced earlier ones because a check for data leaks found two faults. With patient types held out one by one, 50% of the food and recipe lists and 99.9% of the exercise lists have a look-alike in the training data (the same items, scored alike by the label); and the extra iron, protein and folate that the application emphasises in pregnancy were missing from the food and recipe training data. Both are corrected and checked by automated tests. The shipped models’ figures were 0.999, 0.998 and 0.986 before. Later the same day the food and recipe models were trained once more, on the corrected food table (Section 5); their figures stayed almost the same (0.998 and 0.997). For pregnant patient types alone they are 0.997 (foods) and 0.996 (recipes), against 0.82 and 0.66 for the formula.</p>
-<div class="callout">
-  <p><b>What these numbers mean.</b> The labels are synthetic. The models learn a hand-written suitability function built from cited guidance, so these figures show how faithfully the models reproduce that function for patient types they have not seen. They do not show that the rankings are good for real patients, or that physicians would agree with them; that is what the Phase-II study will test.</p>
-</div>
-<p><b>6. Checks on the generated plans.</b> With the safety gate on, not one of the 244,992 items recommended to the 896 synthetic patient types was an item that the rules exclude for them. With the gate switched off (inside the test script only), salty meat curries entered the week of all 448 patient types with high blood pressure, and exercises rated “avoid” reached up to 12.5% of those with knee osteoarthritis, aged 65 and over, or pregnant, at the two higher fitness levels. For the other rules, another part of the engine had already kept the items out. This shows where the gate is the only barrier. Table 8 compares the planned weeks with fixed targets.</p>
-<div class="tcap">Table 8. Planned weeks of 896 synthetic patient types against fixed targets</div>
+<p>These figures need careful reading. The labels are synthetic, so the table shows how closely each model reproduces our own suitability function for patient types it has not seen. It does not show that the rankings are good for real patients or that physicians would agree with them. The Phase-II study will test that.</p>
+<p><b>Generated plans.</b> With the gate on, none of the 244,992 items recommended to the 896 patient types was one the rules exclude. With the gate off, inside the test script only, salty meat curries entered the week of all 448 types with high blood pressure, and exercises rated “avoid” reached up to 12.5% of those with knee osteoarthritis, aged 65 and over, or pregnant, at the two higher fitness levels. For the other rules, another part of the engine had already kept the items out. Table 8 compares the weeks with fixed targets.</p>
+<div class="keep-with-table"><div class="tcap">Table 8. Planned weeks of 896 synthetic patient types against fixed targets</div>
 <table class="t">
-  <thead><tr><th style="width:1.65in">What was checked</th><th style="width:1.95in">Target</th><th>Result</th></tr></thead>
+  <thead><tr><th style="width:2.3in">Target</th><th>Result</th></tr></thead>
   <tbody>
-    <tr><td><b>Sodium</b></td><td>2,000 mg a day at most</td><td>None of the 6,272 planned days went over the limit</td></tr>
-    <tr><td><b>Energy</b></td><td>Within 10% of the patient’s daily target</td><td>95.1% of the days; the lowest day had 86% of the target and the highest 111%</td></tr>
-    <tr><td><b>Meat and eggs</b></td><td>The national average week at most</td><td>No week went over the amounts</td></tr>
-    <tr><td><b>Variety</b></td><td>No empty course; few repeats</td><td>Every course was filled, with 42 different dishes besides the staples in every week</td></tr>
-    <tr><td><b>Protein, fibre, zinc and vitamin C</b></td><td>Full daily target, as the week’s average</td><td>Reached for every patient type</td></tr>
-    <tr><td><b>Iron</b></td><td>As above</td><td>Reached for 86.2% of patient types, but for only 53% of the women aged 30 and 50% of the pregnant women</td></tr>
-    <tr><td><b>Potassium</b></td><td>As above</td><td>Reached for 81.7% of the 448 patient types without kidney disease; the others have no potassium target</td></tr>
-    <tr><td><b>Folate</b></td><td>As above</td><td>Reached for 29.9% of patient types, but for only 1% of the women</td></tr>
-    <tr><td><b>Calcium</b></td><td>As above</td><td>Reached for 34.6% of patient types; the middle (median) week gave 88% of the target</td></tr>
-    <tr><td><b>Vitamin A</b></td><td>As above</td><td>Reached for 78.6% of patient types, but through one dish of mola a week: without mola’s vitamin A it would be 12.3%</td></tr>
+    <tr><td>Sodium: 2,000 mg a day at most</td><td>None of the 6,272 planned days went over</td></tr>
+    <tr><td>Energy: within 10% of the target</td><td>95.1% of days; lowest 86%, highest 111% of the target</td></tr>
+    <tr><td>Meat and eggs: average week at most</td><td>No week went over</td></tr>
+    <tr><td>Variety</td><td>42 different dishes besides the staples in every week</td></tr>
+    <tr><td>Protein, fibre, zinc, vitamin C</td><td>Reached for every patient type</td></tr>
+    <tr><td>Iron</td><td>Reached for 86.2%, but only 53% of women aged 30 and 50% of pregnant women</td></tr>
+    <tr><td>Potassium</td><td>Reached for 81.7% of the 448 types without kidney disease</td></tr>
+    <tr><td>Folate</td><td>Reached for 29.9%, but only 1% of the women</td></tr>
+    <tr><td>Calcium</td><td>Reached for 34.6%; the median week gave 88% of the target</td></tr>
+    <tr><td>Vitamin A</td><td>Reached for 78.6%, mostly through one weekly dish of mola; without mola’s vitamin A, 12.3%</td></tr>
   </tbody>
-</table>
-<p class="tnote">Plans ranked by the shipped models; the formula’s plans gave similar results, with the vitamin A target reached for 69.6%. The planner was built to meet the sodium, energy, meat and egg targets, so those rows check the program; they say nothing about a patient’s health. Before the lost food values were restored (Section 5), the same check found the calcium and vitamin A targets reached for no patient type. A value missing from the food table counts as zero, so the real folate, calcium and vitamin A may be higher. The rules for potassium, eGFR, blood fats and injuries were not part of this run; the tests in Table 6 cover them. Source: <span class="mono">thesis/results/plan_audit_summary.csv</span>.</p>
-<p><b>7. Plan assistant.</b> Automated tests hold the assistant to the approved plan: it gives no answer before approval, shows nothing meant only for the physician, and, checked for every food and dish in the datasets, never offers an excluded one as suitable. We also asked it questions in the running application. “Can I eat beef?” was answered with “Beef is left out of your plan” and the reason, high in salt (Figure A8); a question about stopping a blood pressure medicine was not answered, and was sent to the doctor instead. All of these questions were written by us. The assistant has not been tried with real patients, and the optional LLM labelling has been tested only with simulated replies.</p>
+</table></div>
+<p class="tnote">The planner was built to meet the sodium, energy, meat and egg targets, so those rows check the program and say nothing about a patient’s health. A value missing from the food table counts as zero, so real folate, calcium and vitamin A may be higher. The rules for potassium, eGFR, blood fats and injuries were not part of this run; separate tests cover them.</p>
+<p><b>Plan assistant.</b> We checked it against every food and dish in the datasets, and it never offered an excluded one as suitable. “Can I eat beef?” got “Beef is left out of your plan” with the reason, high in salt (Figure A5). We wrote all the test questions ourselves; no real patient has tried it, and the optional LLM labelling has been tested only with simulated replies.</p>
 
 <!-- ======================= 5. CHALLENGES ======================= -->
 <h2><span class="num">5.</span>Challenges Faced:</h2>
-<p>Table 9 lists the main challenges of Phase-I and how we dealt with them.</p>
+<p>The hardest parts of Phase-I were making the dataset and verifying the meal planner. Table 9 lists the problems we met and what we did about them.</p>
 <div class="tcap">Table 9. Challenges and strategies</div>
 <table class="t">
-  <thead><tr><th class="c" style="width:0.45in">S.No.</th><th style="width:2.75in">Issues and Challenges</th><th>Strategies or Plans</th></tr></thead>
+  <thead><tr><th class="c" style="width:0.45in">S.No.</th><th style="width:2.6in">Issues and Challenges</th><th>Strategies or Plans</th></tr></thead>
   <tbody>
-    <tr><td class="c">1</td><td>No real patient data or physician decisions to learn from.</td><td>Trained the models on synthetic patient types with labels from a guideline-based function, constrained them to behave sensibly, and kept the formula as a fallback. Physicians’ edits will provide real labels in Phase-II.</td></tr>
-    <tr><td class="c">2</td><td>Errors in the source food tables, for example Indian vitamin A values stored as β-carotene, gaps filled from the wrong food, and placeholder mineral values.</td><td>The conversion script fixes only demonstrable errors and logs every changed cell (552 cells) with its evidence; a validation script runs after every change; generated tables are never edited by hand.</td></tr>
-    <tr><td class="c">3</td><td>LLM text could reach a patient unchecked: an internal code review on 16 November 2026 found that the report was being phrased after approval, so a patient could read wording the physician had never seen.</td><td>The wording is now written before approval, shown to the physician, approved by its fingerprint and stored with the approval; 26 tests hold the report to that text. The plan assistant follows the same idea: an LLM may label a question but never writes the answer.</td></tr>
-    <tr><td class="c">4</td><td>Possibly optimistic model evaluation: the hyperparameter search had used the same patient types as the evaluation, and many held-out patient types had a look-alike in the training data.</td><td>Switched to nested cross-validation and held look-alikes out together (Section 3.3), then trained the models again. The shipped models’ figures fell by less than 0.01 (Section 4.2).</td></tr>
-    <tr><td class="c">5</td><td>Unrealistic meal plans found in review: the same breakfast every day, a regional dish at dinner, and lychee in a November plan.</td><td>Engine 0.14.0: everyday dishes eaten nationwide come first, breakfast changes every morning, and only fruit that households buy, grown locally and in season, is planned. Later versions also keep meat and eggs within the amounts households eat.</td></tr>
-    <tr><td class="c">6</td><td>Missing nutrients: the compilation had no folate, and the food table still has no saturated fat or cholesterol values.</td><td>Folate was added from each food’s own source table (416 of 672 foods). The high-cholesterol plan removes dishes cooked in solid fats and favours fibre, and the review screen tells the physician that saturated fat and cholesterol are not counted.</td></tr>
-    <tr><td class="c">7</td><td>Lost values: the compilation had dropped part of what the printed Bangladeshi table (FCTB) gives, for example all minerals and the vitamin A of mola, a small fish eaten whole. It was first noticed on 24 November 2026 in ten small-fish rows; a comparison of all 381 foods found 169.</td><td>The printed values of all 381 foods were read from the table’s PDF by a script, checked in three ways, and 420 values restored, each one logged. The food table now also marks the values that no source gives, so an unknown value is not taken for a zero. The models were trained and the plans checked again.</td></tr>
+    <tr><td class="c">1</td><td>No real patient data or physician decisions to learn from.</td><td>Synthetic patient types and guideline-based labels, with the formula as a fallback. Physicians’ edits can give real labels in Phase-II.</td></tr>
+    <tr><td class="c">2</td><td>The food compilation had errors, and 169 of the 381 Bangladeshi foods had lost or mixed-up values.</td><td>We read the printed table from its PDF by script, restored 420 values, and logged all 552 corrections with evidence.</td></tr>
+    <tr><td class="c">3</td><td>A code review on 16 November found that reports were phrased after approval, so a patient could read text no physician had seen.</td><td>The wording is now written first, approved by the physician and stored with the approval; 26 tests enforce it.</td></tr>
+    <tr><td class="c">4</td><td>Model scores could have been optimistic, because tuning and testing shared patient types or close look-alikes.</td><td>Nested cross-validation with look-alikes held out together, then retraining. The shipped models’ figures fell by less than 0.01.</td></tr>
+    <tr><td class="c">5</td><td>The first meal plans gave expensive foods like beef, and many dishes that a normal household does not make. Later plans still had the same breakfast every day, and lychee in November.</td><td>We made a food ranking system that puts what households often eat first. We then added a new breakfast each morning, only local fruit in season, and a weekly limit on meat.</td></tr>
+    <tr><td class="c">6</td><td>The food table has no saturated fat or cholesterol values.</td><td>The high-cholesterol plan removes dishes cooked in solid fats, and the review screen tells the physician these values are not counted.</td></tr>
   </tbody>
 </table>
 
 <!-- ======================= 6. NEXT STEPS ======================= -->
-<h2 class="page-break"><span class="num">6.</span>Next Steps:</h2>
-<p>Table 10 lists the tasks planned for Phase-II.</p>
-<div class="tcap">Table 10. Planned tasks for Phase-II</div>
+<h2><span class="num">6.</span>Next Steps:</h2>
+<div class="keep-with-table"><div class="tcap">Table 10. Planned tasks for Phase-II</div>
 <table class="t">
   <thead><tr><th class="c" style="width:0.45in">S.No.</th><th>Next Task</th><th class="c" style="width:1.45in">Estimate completion time (MM-YY)</th></tr></thead>
   <tbody>
-    <tr><td class="c">1</td><td>Bring the online version on Vercel up to the current engine and finish testing it, with synthetic demonstration data only.</td><td class="c">01-27</td></tr>
-    <tr><td class="c">2</td><td>Compare the shipped models with a model trained without the monotonic constraints, and repeat the plan checks after every change to the engine or the data.</td><td class="c">01-27</td></tr>
-    <tr><td class="c">3</td><td>Obtain ethics approval and prepare anonymised case vignettes for an expert rating study.</td><td class="c">01-27</td></tr>
-    <tr><td class="c">4</td><td>Have a clinician and a Bangla reviewer check all Bangla texts and the injury ratings of the exercises.</td><td class="c">02-27</td></tr>
-    <tr><td class="c">5</td><td>Run a blinded study in which Bangladeshi physicians and dietitians rate top-10 lists from the model, the label function, the formula and a dietitian, and measure their agreement.</td><td class="c">03-27</td></tr>
-    <tr><td class="c">6</td><td>Use physicians’ edits as training labels where available, finish the research paper, and complete the final report and defence.</td><td class="c">04-27</td></tr>
+    <tr><td class="c">1</td><td>Bring the online version up to the current engine and finish testing it with synthetic data.</td><td class="c">01-27</td></tr>
+    <tr><td class="c">2</td><td>Compare the shipped models with one trained without monotonic constraints.</td><td class="c">01-27</td></tr>
+    <tr><td class="c">3</td><td>Obtain ethics approval and prepare anonymised case vignettes for the expert study.</td><td class="c">01-27</td></tr>
+    <tr><td class="c">4</td><td>Have a clinician and a Bangla reviewer check the Bangla texts and the exercise injury ratings.</td><td class="c">02-27</td></tr>
+    <tr><td class="c">5</td><td>Run a blinded study in which Bangladeshi physicians and dietitians rate top-10 lists from the model, the label function, the formula and a dietitian.</td><td class="c">03-27</td></tr>
+    <tr><td class="c">6</td><td>Finish the research paper, the final report and the defence.</td><td class="c">04-27</td></tr>
   </tbody>
-</table>
+</table></div>
 
 <!-- ======================= 7. TIMELINE ======================= -->
 <div class="keep-with-table">
 <h2><span class="num">7.</span>Updated Timeline:</h2>
-<p>Figure 4 shows the timeline from July 2026 to April 2027 in half-months: blue cells are the estimated (planned) work periods and green cells the actual ones. Tasks 9 to 12 belong to Phase-II, but the plan checks (task 9) and the first draft of the paper (task 12) were done early.</p>
 <figure>
 <table class="gantt">
   <colgroup><col class="taskcol"><col span="20"></colgroup>
@@ -654,192 +587,151 @@ ol.refs a { color: #000; text-decoration: none; word-break: break-all; }
 <table class="legend-g">
   <tr><td>Estimated Work Period</td><td class="sw" style="background:var(--est)"></td><td>Actual Work Period</td><td class="sw" style="background:var(--act)"></td></tr>
 </table>
-<figcaption><b>Figure 4.</b> Updated project timeline (Phase-I: tasks 1–8; Phase-II: tasks 9–12).</figcaption>
+<figcaption><b>Figure 3.</b> Updated project timeline (blue: planned, green: actual). The plan checks (task 9) and the paper draft (task 12) started early.</figcaption>
 </figure>
 </div>
-<p><b>Adjustments.</b> The main changes to the original plan are:</p>
-<ul>
-  <li>The structured literature search was carried out on 15–16 November to prepare the research paper.</li>
-  <li>Two findings of the November code review added work: report wording before approval, and nested cross-validation (both finished on 17 November).</li>
-  <li>Engine 0.14.0 was added on 18 November after a review of the generated meal plans.</li>
-  <li>Engines 0.15.0 to 0.17.0 and the plan assistant were added between 21 and 30 November: more lab values, injuries, Bangla instructions and answers to patients’ questions.</li>
-  <li>The checks of the generated plans, planned for December, were first done in late November and repeated on 26 December.</li>
-  <li>A check on 26 December found two faults in the training of the models, and all three were trained again that day.</li>
-  <li>Restoring the lost food values and showing the nutrient targets to the physician, first planned for January, were finished on 26 December. The food and recipe models were then trained once more on the corrected food table.</li>
-  <li>Testing of the online version was not finished in December and moves to January 2027.</li>
-</ul>
+<p>Three things changed from the original plan. Code and plan reviews in November added work on report wording, model evaluation and meal realism. The plan checks and the food-table repair, planned for December and January, were finished by 26 December. Testing of the online version slipped to January 2027.</p>
 
 <!-- ======================= 8. RESOURCES ======================= -->
 <h2><span class="num">8.</span>Resources Utilized:</h2>
 <ul>
-  <li><b>Hardware:</b> a personal computer with 16 logical CPU cores, used for development and model training (retraining all three models with nested cross-validation takes about 90 minutes), and a phone-sized browser view for testing the patient pages.</li>
-  <li><b>Software:</b> the open-source packages, languages and development tools listed under “Software packages, tools, and programming languages” on page 2.</li>
-  <li><b>Data:</b> FCTB 2013, IFCT 2017, USDA SR Legacy and SR28, the Bangladeshi Recipe Dataset 250, the exercise safety dataset (88 sources), the 2024 Compendium of Physical Activities, HIES 2016–17, HIES 2022 and Banglapedia (Table 3).</li>
-  <li><b>Clinical guidelines:</b> ADA 2024, ACC/AHA 2017, WHO 2011, WHO 2004, the Institute of Medicine dietary reference intakes, WHO 2012, KDIGO 2024, KDOQI 2020, ATP III, AHA 2021, ACSM (with its 2015 screening recommendations), ACOG Committee Opinion 804, OARSI 2019 and IDF-DAR 2021.</li>
-  <li><b>Online services:</b> GitHub (code hosting and continuous integration), Vercel (web hosting) and Neon (PostgreSQL database); the Anthropic Claude API is optional and not needed to run the system.</li>
+  <li><b>Hardware:</b> one personal computer with 16 logical CPU cores. Retraining all three models takes about 90 minutes.</li>
+  <li><b>Software:</b> the packages and tools listed under Project Insights, including Claude Code as an AI coding assistant.</li>
+  <li><b>Data and guidelines:</b> the sources in Tables 3 and 4.</li>
+  <li><b>Online services:</b> GitHub, Vercel and Neon (PostgreSQL). The Anthropic Claude API is optional.</li>
   <li><b>Literature databases:</b> PubMed, Europe PMC, Crossref, OpenAlex, arXiv and publisher websites.</li>
 </ul>
 
 <!-- ======================= 9. PM & FINANCE ======================= -->
 <h2><span class="num">9.</span>Project Management and Financial Analysis:</h2>
-<p><b>Project management.</b> The project was managed as a series of small, tested releases.</p>
-<ul>
-  <li><b>Versioned increments.</b> Each change to the engine’s behaviour raises the engine version (0.1 to 0.18.0) and updates the README, which describes how the system works.</li>
-  <li><b>Version control.</b> Code and data scripts are kept in Git on GitHub, milestones are saved as commits, and larger changes are developed on separate branches.</li>
-  <li><b>Quality gates.</b> 609 backend and 47 dashboard tests; continuous integration runs them, the linter and a production build on every push to the main branch and every pull request.</li>
-  <li><b>Risk control.</b> The highest risks (an unsuitable recommendation, an unapproved report, an LLM error reaching a patient) are handled by the three guarantees and their tests, and the append-only audit log records every decision.</li>
-  <li><b>Data management.</b> Raw sources are kept unchanged; cleaned tables are regenerated by script, validated and saved as dated snapshots; every correction is logged.</li>
-  <li><b>Review cycles.</b> After each version the generated plans and the code were reviewed, and the findings became the next version’s tasks (for example, engine 0.14.0 and the report-wording fix).</li>
-</ul>
-<p><b>Cost of running the system.</b> All software used is open source. The prototype needs no paid service: AI wording and AI sorting of questions are optional, and the hosting services used (Vercel and Neon) offer free plans for small projects. Running the system in a clinic on an existing computer therefore has no licence cost.</p>
+<p>We managed the project as a series of small, tested releases. Every change to the engine’s behaviour raises its version number and updates the documentation. Code is kept in Git on GitHub, larger changes are developed on separate branches, and what we found in each review became the next version’s task list. The most serious risks, such as an unsuitable recommendation or an unapproved report, are covered by the three guarantees and an append-only audit log.</p>
+<p>Shuvro did most of the work, including the datasets and the software. The main design decisions were also Shuvro’s: a doctor approves every plan before the patient sees it, the meals use local dishes, and the application works in Bangla. Foisal gave suggestions that shaped the project: to build it as an app, to make a mobile version, and to make a recipe dataset.</p>
+<p>The software is open source, and Vercel and Neon offer free plans for small projects, so running the system on an existing clinic computer has no licence cost. Table 11 estimates the Phase-II budget, to be confirmed with the supervisor. We expect the system to save physician time, but we have not measured this; Phase-II will record how long a review takes.</p>
 <div class="keep-with-table">
-<p><b>Estimated budget for Phase-II.</b> Table 11 gives a planning estimate for the remaining work; the amounts will be confirmed with the supervisor.</p>
 <div class="tcap">Table 11. Estimated Phase-II budget (planning estimate)</div>
 <table class="t">
-  <thead><tr><th>Item</th><th>Purpose</th><th class="r" style="width:1.1in">Estimate (BDT)</th></tr></thead>
+  <thead><tr><th>Item</th><th class="r" style="width:1.1in">Estimate (BDT)</th></tr></thead>
   <tbody>
-    <tr><td>Honorarium for expert reviewers</td><td>6 physicians or dietitians × 2,000 BDT for the rating study</td><td class="r">12,000</td></tr>
-    <tr><td>Travel</td><td>Meetings with clinicians</td><td class="r">2,000</td></tr>
-    <tr><td>Printing</td><td>Study materials, consent forms and copies of the final report</td><td class="r">1,500</td></tr>
-    <tr><td>Domain name</td><td>A named address for the demonstration site (one year)</td><td class="r">1,500</td></tr>
-    <tr><td>Paid hosting</td><td>Only if the free limits are exceeded during the study</td><td class="r">2,500</td></tr>
-    <tr><td>Optional AI service</td><td>Testing AI-worded Bangla reports</td><td class="r">1,000</td></tr>
-    <tr><td>Contingency</td><td>10% of the items above</td><td class="r">2,050</td></tr>
-    <tr><td colspan="2"><b>Total</b></td><td class="r"><b>22,550</b></td></tr>
+    <tr><td>Honorarium for expert reviewers (6 physicians or dietitians × 2,000 BDT)</td><td class="r">12,000</td></tr>
+    <tr><td>Travel to meet clinicians</td><td class="r">2,000</td></tr>
+    <tr><td>Printing of study materials, consent forms and the final report</td><td class="r">1,500</td></tr>
+    <tr><td>Domain name for one year</td><td class="r">1,500</td></tr>
+    <tr><td>Paid hosting, only if the free limits are exceeded</td><td class="r">2,500</td></tr>
+    <tr><td>Optional AI service, for testing AI-worded Bangla reports</td><td class="r">1,000</td></tr>
+    <tr><td>Contingency (10%)</td><td class="r">2,050</td></tr>
+    <tr><td><b>Total</b></td><td class="r"><b>22,550</b></td></tr>
   </tbody>
 </table>
 </div>
-<p>The expected economic benefit is less physician time per patient plan than writing one by hand. This has not been measured yet; Phase-II will record how long a review takes.</p>
 
 <!-- ======================= 10. FUTURE ======================= -->
 <h2><span class="num">10.</span>Future Considerations:</h2>
 <ul>
-  <li><b>Ethics and privacy.</b> Before any real patient data is used, the study needs ethics approval and informed consent, and the data must be stored securely. With an LLM switched on for the plan assistant, the text of a patient’s question, and nothing else about the patient, is sent to an outside company, so it needs a clear consent policy or should stay switched off for real patients; with it switched off, keyword rules read every question.</li>
-  <li><b>The physician’s role.</b> The system recommends; the physician decides. Approval is a workflow step, not proof that the engine is correct. Reviewers may approve drafts without enough checking (automation bias [17]); the review screen lists what to check first, and Phase-II will measure review time and how often physicians edit plans.</li>
-  <li><b>Regulation.</b> International guidance on AI in health care, such as WHO’s [18], will serve as a reference standard. It does not govern Bangladesh directly, and the system must not be presented as a medical device.</li>
-  <li><b>Access.</b> In Bangladesh, 25% of women own a smartphone, against 40% of men [50]. The printable report and clinic workflow help, but some patients will remain hard to reach.</li>
-  <li><b>Known data gaps.</b> The food table has no saturated fat or cholesterol values and no food prices, so affordability is not considered. Folate is known for 416 of the 672 foods. For 106 foods at least one nutrient, most often folate or vitamin A, is given by no source; these gaps are marked and count as zero. Every planned week takes much of its vitamin A from one dish of mola. The Bangladeshi table prints mola’s value in brackets (another method or lower quality), though a later analysis found a similar one [51]; and in a trial, mola curry did not raise the vitamin A in Bangladeshi children’s blood [52]. Some mineral values of three dried fish are calculated from unsalted fresh fish; salted shutki has far more sodium.</li>
-  <li><b>Unreviewed content.</b> The injury ratings of the exercises come from the dataset’s author, and the Bangla names, instructions and cooking steps were written for this project. The tests check that they are complete and keep every number, but no clinician or translator has reviewed them.</li>
-  <li><b>Limits of the rules.</b> With kidney disease and high potassium the plan has no dal, and the rule uses the potassium of raw food, without the loss in cooking; such a patient needs a renal dietitian’s advice. The meat and egg limits are averages per person, not per adult. The meal plan is not re-timed for fasting in Ramadan. The exercise screening and the Ramadan score are only as good as the answers the physician records.</li>
-  <li><b>The plan assistant.</b> It recognises only the words and names in its lists, and so far it has been tried only with questions we wrote. Its answers are no better than the approved plan.</li>
-  <li><b>Generalisation.</b> The models learned a synthetic function. Real physicians may rank items differently, and results measured offline may not hold in practice.</li>
+  <li><b>Ethics and privacy.</b> Real patient data needs ethics approval, informed consent and secure storage. If an LLM is switched on for the assistant, the text of a patient’s question goes to an outside company, so patients must consent or it should stay off.</li>
+  <li><b>The physician’s role.</b> Approval is a workflow step and does not prove the engine correct. Physicians may also approve drafts too easily (automation bias [45]); Phase-II will measure review time and how often they edit.</li>
+  <li><b>Access.</b> Only 25% of women in Bangladesh own a smartphone, against 40% of men [46]. The printable report helps, but some patients will be hard to reach.</li>
+  <li><b>Food data.</b> The table has no saturated fat, cholesterol or price data. Folate is known for 416 of the 672 foods, and 106 foods lack at least one nutrient in every source. The vitamin A results rest on mola, whose value the FCTB prints in brackets (another method or lower quality), and in a trial mola curry did not raise vitamin A in Bangladeshi children’s blood [47]. Some mineral values of three dried fish are calculated from unsalted fresh fish; salted shutki has far more sodium.</li>
+  <li><b>Sodium.</b> This is the part of the system we trust least. The planner stays under 2,000 mg by cutting the cooking salt, which it did on 84% of the planned days, to about 4.2 g a day on average. We do not think this is realistic, because ordinary people do not count sodium and may not take the limit seriously. The app now gives patients the salt in teaspoons instead: 4.2&nbsp;g is shown as ⅔ of a level teaspoon, rounded down so the day stays under the limit. We do not know yet whether people will measure it. Salt added at the table and food eaten outside are not counted either.</li>
+  <li><b>Unreviewed content.</b> The injury ratings are the dataset author’s, and we wrote the Bangla texts for this project. No clinician or translator has reviewed them.</li>
+  <li><b>Limits of the rules.</b> The potassium rule uses raw-food values and leaves some kidney patients no dal, so they need a renal dietitian. Meat and egg limits are averages per person, not per adult. Meals are not re-timed for Ramadan. The assistant knows only the words in its lists.</li>
 </ul>
 
 <!-- ======================= 11. CONCLUSION ======================= -->
 <h2><span class="num">11.</span>Conclusion:</h2>
-<p>In Phase-I we built a working prototype of a physician-supervised diet and exercise recommendation system for Bangladeshi patients. It combines cleaned datasets of 672 foods, 250 home recipes and 408 exercises; a rule engine whose thresholds come from cited guidelines; a hard contraindication gate that runs before any ranking; trained models that only reorder what the gate allows; a realistic weekly meal plan that keeps sodium under 2,000 mg a day; an ACSM-based exercise prescription; an assistant that answers patients only from the approved plan; and a web application in English and Bangla in which no report reaches a patient before the physician approves its exact wording. All 656 automated tests pass, including the tests of the three guarantees. In the checks on 896 synthetic patient types, no excluded item reached a plan and no planned day went over the sodium limit.</p>
-<p>The main limitation is evidence. No real patients have used the system, and the model labels are synthetic, so the results show that the system works as designed, not how good its plans are for real patients. Phase-II will address this with a blinded rating study by Bangladeshi physicians and dietitians, a clinician review of the Bangla wording, and a research paper.</p>
+<p>In Phase-I we built a working prototype that drafts a week of Bangladeshi meals and an exercise prescription from a patient’s measurements, and shows the patient nothing until a physician has approved it. All 688 automated tests pass, including those for the three guarantees. Across 896 synthetic patient types, no excluded item reached a plan and no planned day went over the sodium limit.</p>
+<p>We do not yet know how good the plans are for real patients. No real patient has used the system and the model labels are synthetic, so our results only show that it works as designed. The blinded study with Bangladeshi physicians and dietitians in Phase-II is meant to answer that question.</p>
 
-<!-- ======================= REFERENCES ======================= -->
 <h2>References</h2>
 <ol class="refs">
   <li><span class="rn">[1]</span><span>World Health Organization, “Medical doctors (per 10 000 population),” Global Health Observatory, indicator HWF_0001, data for Bangladesh. [Online]. Available: https://ghoapi.azureedge.net/api/HWF_0001</span></li>
   <li><span class="rn">[2]</span><span>G. Irving, A. L. Neves, H. Dambha-Miller, A. Oishi, H. Tagashira, A. Verho, and J. Holden, “International variations in primary care physician consultation time: A systematic review of 67 countries,” <i>BMJ Open</i>, vol. 7, no. 10, Art. no. e017902, 2017, doi: 10.1136/bmjopen-2017-017902.</span></li>
-  <li><span class="rn">[3]</span><span>World Health Organization, <i>Guideline: Sodium Intake for Adults and Children</i>. Geneva, Switzerland: WHO, 2012.</span></li>
-  <li><span class="rn">[4]</span><span>American College of Sports Medicine, <i>ACSM’s Guidelines for Exercise Testing and Prescription</i>, 11th ed. Philadelphia, PA, USA: Lippincott Williams &amp; Wilkins, 2021.</span></li>
+  <li><span class="rn">[3]</span><span>American College of Sports Medicine, <i>ACSM’s Guidelines for Exercise Testing and Prescription</i>, 11th ed. Philadelphia, PA, USA: Lippincott Williams &amp; Wilkins, 2021.</span></li>
+  <li><span class="rn">[4]</span><span>World Health Organization, <i>Guideline: Sodium Intake for Adults and Children</i>. Geneva, Switzerland: WHO, 2012.</span></li>
   <li><span class="rn">[5]</span><span>International Diabetes Federation, “IDF Diabetes Atlas, 11th edition: South-East Asia factsheet,” 2025. [Online]. Available: https://international-diabetes-federation.s3.eu-west-1.amazonaws.com/media/uploads/sites/3/2025/08/IDF_Atlas_11_2025_SEA_Factsheet.pdf</span></li>
   <li><span class="rn">[6]</span><span>National Institute of Population Research and Training (NIPORT) and ICF, <i>Bangladesh Demographic and Health Survey 2022: Final Report</i>. Dhaka, Bangladesh, and Rockville, MD, USA: NIPORT and ICF, 2024. [Online]. Available: https://www.dhsprogram.com/pubs/pdf/FR386/FR386.pdf</span></li>
   <li><span class="rn">[7]</span><span>World Health Organization and NIPSOM, “2018 STEPS fact sheet: Bangladesh,” 2018. [Online]. Available: https://cdn.who.int/media/docs/default-source/searo/bangladesh/publications/2018-steps-fact-sheet-bangladesh.pdf</span></li>
   <li><span class="rn">[8]</span><span>E. Fottrell <i>et al.</i>, “Community groups or mobile phone messaging to prevent and control type 2 diabetes and intermediate hyperglycaemia in Bangladesh (DMagic): A cluster-randomised controlled trial,” <i>Lancet Diabetes Endocrinol.</i>, vol. 7, no. 3, pp. 200–212, 2019, doi: 10.1016/S2213-8587(19)30001-4.</span></li>
-  <li><span class="rn">[9]</span><span>Y. Jahan <i>et al.</i>, “Awareness development and usage of mobile health technology among individuals with hypertension in a rural community of Bangladesh: Randomized controlled trial,” <i>J. Med. Internet Res.</i>, vol. 22, no. 12, Art. no. e19137, 2020, doi: 10.2196/19137.</span></li>
-  <li><span class="rn">[10]</span><span>X. Dong <i>et al.</i>, “Diet-related health recommender systems for patients with chronic health conditions: Scoping review,” <i>J. Med. Internet Res.</i>, vol. 28, Art. no. e77726, 2026, doi: 10.2196/77726.</span></li>
-  <li><span class="rn">[11]</span><span>G. Agapito <i>et al.</i>, “DIETOS: A dietary recommender system for chronic diseases monitoring and management,” <i>Comput. Methods Programs Biomed.</i>, vol. 153, pp. 93–104, 2018, doi: 10.1016/j.cmpb.2017.10.014.</span></li>
-  <li><span class="rn">[12]</span><span>K. Stefanidis <i>et al.</i>, “PROTEIN AI Advisor: A knowledge-based recommendation framework using expert-validated meals for healthy diets,” <i>Nutrients</i>, vol. 14, no. 20, Art. no. 4435, 2022, doi: 10.3390/nu14204435.</span></li>
-  <li><span class="rn">[13]</span><span>R. Yera Toledo, A. A. Alzahrani, and L. Martínez, “A food recommender system considering nutritional information and user preferences,” <i>IEEE Access</i>, vol. 7, pp. 96695–96711, 2019, doi: 10.1109/ACCESS.2019.2929413.</span></li>
-  <li><span class="rn">[14]</span><span>P. Hager <i>et al.</i>, “Evaluation and mitigation of the limitations of large language models in clinical decision-making,” <i>Nat. Med.</i>, vol. 30, no. 9, pp. 2613–2622, 2024, doi: 10.1038/s41591-024-03097-1.</span></li>
-  <li><span class="rn">[15]</span><span>V. Ponzo <i>et al.</i>, “Is ChatGPT an effective tool for providing dietary advice?,” <i>Nutrients</i>, vol. 16, no. 4, Art. no. 469, 2024, doi: 10.3390/nu16040469.</span></li>
-  <li><span class="rn">[16]</span><span>J. Zaretsky <i>et al.</i>, “Generative artificial intelligence to transform inpatient discharge summaries to patient-friendly language and format,” <i>JAMA Netw. Open</i>, vol. 7, no. 3, Art. no. e240357, 2024, doi: 10.1001/jamanetworkopen.2024.0357.</span></li>
-  <li><span class="rn">[17]</span><span>S. Chen <i>et al.</i>, “The effect of using a large language model to respond to patient messages,” <i>Lancet Digit. Health</i>, vol. 6, no. 6, pp. e379–e381, 2024, doi: 10.1016/S2589-7500(24)00060-8.</span></li>
-  <li><span class="rn">[18]</span><span>World Health Organization, <i>Ethics and Governance of Artificial Intelligence for Health: WHO Guidance</i>. Geneva, Switzerland: WHO, 2021, ISBN 978-92-4-002920-0.</span></li>
-  <li><span class="rn">[19]</span><span>D. Hansen <i>et al.</i>, “The European Association of Preventive Cardiology Exercise Prescription in Everyday Practice and Rehabilitative Training (EXPERT) tool: A digital training and decision support system for optimized exercise prescription in cardiovascular disease. Concept, definitions and construction methodology,” <i>Eur. J. Prev. Cardiol.</i>, vol. 24, no. 10, pp. 1017–1031, 2017, doi: 10.1177/2047487317702042.</span></li>
-  <li><span class="rn">[20]</span><span>N. Shaheen <i>et al.</i>, <i>Food Composition Table for Bangladesh</i>. Dhaka, Bangladesh: Institute of Nutrition and Food Science, University of Dhaka, 2013, ISBN 978-984-33-7522-3.</span></li>
-  <li><span class="rn">[21]</span><span>T. Longvah, R. Ananthan, K. Bhaskarachary, and K. Venkaiah, <i>Indian Food Composition Tables 2017</i>. Hyderabad, India: National Institute of Nutrition (ICMR), 2017.</span></li>
-  <li><span class="rn">[22]</span><span>U.S. Department of Agriculture, Agricultural Research Service, “FoodData Central: SR Legacy.” [Online]. Available: https://fdc.nal.usda.gov/</span></li>
-  <li><span class="rn">[23]</span><span>S. R. Suma, K. M. A. Hasan, and A. A. Shafi, “FoodNetBD: A bilingual, disease-annotated nutritional dataset for Bangladesh,” Mendeley Data, 2026, doi: 10.17632/23f7yxnvy7.</span></li>
-  <li><span class="rn">[24]</span><span>USDA Agricultural Research Service, Nutrient Data Laboratory, <i>USDA Table of Nutrient Retention Factors, Release 6</i>. Beltsville, MD, USA, 2007, doi: 10.15482/USDA.ADC/1409034.</span></li>
-  <li><span class="rn">[25]</span><span>U.S. Department of Agriculture, Agricultural Research Service, Nutrient Data Laboratory, “USDA National Nutrient Database for Standard Reference, Release 28,” 2015. [Online]. Available: https://www.ars.usda.gov/ARSUserFiles/80400535/DATA/SR/sr28/dnload/sr28asc.zip</span></li>
-  <li><span class="rn">[26]</span><span>S. D. Herrmann <i>et al.</i>, “2024 Adult Compendium of Physical Activities: A third update of the energy costs of human activities,” <i>J. Sport Health Sci.</i>, vol. 13, no. 1, pp. 6–12, 2024.</span></li>
-  <li><span class="rn">[27]</span><span>American Diabetes Association, “Standards of Care in Diabetes—2024,” <i>Diabetes Care</i>, vol. 47, suppl. 1, 2024.</span></li>
-  <li><span class="rn">[28]</span><span>P. K. Whelton <i>et al.</i>, “2017 ACC/AHA guideline for the prevention, detection, evaluation, and management of high blood pressure in adults,” <i>Hypertension</i>, vol. 71, no. 6, pp. e13–e115, 2018.</span></li>
-  <li><span class="rn">[29]</span><span>World Health Organization, “Haemoglobin concentrations for the diagnosis of anaemia and assessment of severity,” WHO/NMH/NHD/MNM/11.1, Geneva, Switzerland, 2011.</span></li>
-  <li><span class="rn">[30]</span><span>Kidney Disease: Improving Global Outcomes (KDIGO) CKD Work Group, “KDIGO 2024 clinical practice guideline for the evaluation and management of chronic kidney disease,” <i>Kidney Int.</i>, vol. 105, no. 4S, pp. S117–S314, 2024, doi: 10.1016/j.kint.2023.10.018.</span></li>
-  <li><span class="rn">[31]</span><span>National Cholesterol Education Program (NCEP) Expert Panel, “Third report of the National Cholesterol Education Program (NCEP) Expert Panel on Detection, Evaluation, and Treatment of High Blood Cholesterol in Adults (Adult Treatment Panel III) final report,” <i>Circulation</i>, vol. 106, no. 25, pp. 3143–3421, 2002, doi: 10.1161/circ.106.25.3143.</span></li>
-  <li><span class="rn">[32]</span><span>WHO Expert Consultation, “Appropriate body-mass index for Asian populations and its implications for policy and intervention strategies,” <i>Lancet</i>, vol. 363, no. 9403, pp. 157–163, 2004, doi: 10.1016/S0140-6736(03)15268-3.</span></li>
-  <li><span class="rn">[33]</span><span>Institute of Medicine, <i>Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids</i>. Washington, DC, USA: National Academies Press, 2005.</span></li>
-  <li><span class="rn">[34]</span><span>International Diabetes Federation and DAR International Alliance, <i>Diabetes and Ramadan: Practical Guidelines 2021</i>. Brussels, Belgium: International Diabetes Federation, 2021. [Online]. Available: https://media.idf.org/media/uploads/2024/07/IDF_DaR_Practical_Guidelines_Ramadan.pdf</span></li>
-  <li><span class="rn">[35]</span><span>Bangladesh Bureau of Statistics, <i>Household Income and Expenditure Survey 2016–17</i>, household questionnaire, section 9A. [Online]. Available: https://catalog.ihsn.org/catalog/7399</span></li>
-  <li><span class="rn">[36]</span><span>Asiatic Society of Bangladesh, “Fruit,” in <i>Banglapedia: National Encyclopedia of Bangladesh</i>. [Online]. Available: https://en.banglapedia.org/index.php/Fruit</span></li>
-  <li><span class="rn">[37]</span><span>Bangladesh Bureau of Statistics, <i>Household Income and Expenditure Survey HIES 2022: Final Report</i>. Dhaka, Bangladesh: Bangladesh Bureau of Statistics, 2023, Table 5.2, ISBN 978-984-475-203-0.</span></li>
-  <li><span class="rn">[38]</span><span>L. A. Inker <i>et al.</i>, “New creatinine- and cystatin C-based equations to estimate GFR without race,” <i>N. Engl. J. Med.</i>, vol. 385, no. 19, pp. 1737–1749, 2021, doi: 10.1056/NEJMoa2102953.</span></li>
-  <li><span class="rn">[39]</span><span>M. D. Mifflin <i>et al.</i>, “A new predictive equation for resting energy expenditure in healthy individuals,” <i>Am. J. Clin. Nutr.</i>, vol. 51, no. 2, pp. 241–247, 1990, doi: 10.1093/ajcn/51.2.241.</span></li>
-  <li><span class="rn">[40]</span><span>A. H. Lichtenstein <i>et al.</i>, “2021 dietary guidance to improve cardiovascular health: A scientific statement from the American Heart Association,” <i>Circulation</i>, vol. 144, no. 23, pp. e472–e487, 2021, doi: 10.1161/CIR.0000000000001031.</span></li>
-  <li><span class="rn">[41]</span><span>American College of Obstetricians and Gynecologists, “Physical activity and exercise during pregnancy and the postpartum period: ACOG Committee Opinion No. 804,” <i>Obstet. Gynecol.</i>, vol. 135, no. 4, pp. e178–e188, 2020, doi: 10.1097/AOG.0000000000003772.</span></li>
-  <li><span class="rn">[42]</span><span>T. A. Ikizler <i>et al.</i>, “KDOQI clinical practice guideline for nutrition in CKD: 2020 update,” <i>Am. J. Kidney Dis.</i>, vol. 76, no. 3, suppl. 1, pp. S1–S107, 2020, doi: 10.1053/j.ajkd.2020.05.006.</span></li>
-  <li><span class="rn">[43]</span><span>National Kidney Foundation, “Potassium in your CKD diet,” updated May 5, 2023. [Online]. Available: https://www.kidney.org/kidney-topics/potassium-your-ckd-diet</span></li>
-  <li><span class="rn">[44]</span><span>R. R. Bannuru <i>et al.</i>, “OARSI guidelines for the non-surgical management of knee, hip, and polyarticular osteoarthritis,” <i>Osteoarthritis Cartilage</i>, vol. 27, no. 11, pp. 1578–1589, 2019, doi: 10.1016/j.joca.2019.06.011.</span></li>
-  <li><span class="rn">[45]</span><span>S. Varma and R. Simon, “Bias in error estimation when using cross-validation for model selection,” <i>BMC Bioinformatics</i>, vol. 7, Art. no. 91, 2006, doi: 10.1186/1471-2105-7-91.</span></li>
-  <li><span class="rn">[46]</span><span>D. R. Roberts <i>et al.</i>, “Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure,” <i>Ecography</i>, vol. 40, no. 8, pp. 913–929, 2017, doi: 10.1111/ecog.02881.</span></li>
-  <li><span class="rn">[47]</span><span>P. B. Disler <i>et al.</i>, “The effect of tea on iron absorption,” <i>Gut</i>, vol. 16, no. 3, pp. 193–200, 1975, doi: 10.1136/gut.16.3.193.</span></li>
-  <li><span class="rn">[48]</span><span>S. F. Ahmad Fuzi <i>et al.</i>, “A 1-h time interval between a meal containing iron and consumption of tea attenuates the inhibitory effects on iron absorption: A controlled trial in a cohort of healthy UK women using a stable iron isotope,” <i>Am. J. Clin. Nutr.</i>, vol. 106, no. 6, pp. 1413–1421, 2017, doi: 10.3945/ajcn.117.161364.</span></li>
-  <li><span class="rn">[49]</span><span>D. Riebe <i>et al.</i>, “Updating ACSM’s recommendations for exercise preparticipation health screening,” <i>Med. Sci. Sports Exerc.</i>, vol. 47, no. 11, pp. 2473–2479, 2015, doi: 10.1249/MSS.0000000000000664.</span></li>
-  <li><span class="rn">[50]</span><span>GSMA, “The Mobile Gender Gap Report 2025,” 2025. [Online]. Available: https://www.gsma.com/wp-content/uploads/2025/12/The-Mobile-Gender-Gap-Report-2025.pdf</span></li>
-  <li><span class="rn">[51]</span><span>J. R. Bogard, S. H. Thilsted, G. C. Marks, M. A. Wahab, M. A. R. Hossain, J. Jakobsen, and J. Stangoulis, “Nutrient composition of important fish species in Bangladesh and potential contribution to recommended nutrient intakes,” <i>J. Food Compos. Anal.</i>, vol. 42, pp. 120–133, 2015, doi: 10.1016/j.jfca.2015.03.002.</span></li>
-  <li><span class="rn">[52]</span><span>K. Kongsbak, S. H. Thilsted, and M. A. Wahed, “Effect of consumption of the nutrient-dense, freshwater small fish <i>Amblypharyngodon mola</i> on biochemical indicators of vitamin A status in Bangladeshi children: a randomised, controlled study of efficacy,” <i>Br. J. Nutr.</i>, vol. 99, no. 3, pp. 581–597, 2008, doi: 10.1017/S000711450781912X.</span></li>
+  <li><span class="rn">[9]</span><span>X. Dong <i>et al.</i>, “Diet-related health recommender systems for patients with chronic health conditions: Scoping review,” <i>J. Med. Internet Res.</i>, vol. 28, Art. no. e77726, 2026, doi: 10.2196/77726.</span></li>
+  <li><span class="rn">[10]</span><span>G. Agapito <i>et al.</i>, “DIETOS: A dietary recommender system for chronic diseases monitoring and management,” <i>Comput. Methods Programs Biomed.</i>, vol. 153, pp. 93–104, 2018, doi: 10.1016/j.cmpb.2017.10.014.</span></li>
+  <li><span class="rn">[11]</span><span>K. Stefanidis <i>et al.</i>, “PROTEIN AI Advisor: A knowledge-based recommendation framework using expert-validated meals for healthy diets,” <i>Nutrients</i>, vol. 14, no. 20, Art. no. 4435, 2022, doi: 10.3390/nu14204435.</span></li>
+  <li><span class="rn">[12]</span><span>R. Yera Toledo, A. A. Alzahrani, and L. Martínez, “A food recommender system considering nutritional information and user preferences,” <i>IEEE Access</i>, vol. 7, pp. 96695–96711, 2019, doi: 10.1109/ACCESS.2019.2929413.</span></li>
+  <li><span class="rn">[13]</span><span>P. Hager <i>et al.</i>, “Evaluation and mitigation of the limitations of large language models in clinical decision-making,” <i>Nat. Med.</i>, vol. 30, no. 9, pp. 2613–2622, 2024, doi: 10.1038/s41591-024-03097-1.</span></li>
+  <li><span class="rn">[14]</span><span>V. Ponzo <i>et al.</i>, “Is ChatGPT an effective tool for providing dietary advice?,” <i>Nutrients</i>, vol. 16, no. 4, Art. no. 469, 2024, doi: 10.3390/nu16040469.</span></li>
+  <li><span class="rn">[15]</span><span>J. Zaretsky <i>et al.</i>, “Generative artificial intelligence to transform inpatient discharge summaries to patient-friendly language and format,” <i>JAMA Netw. Open</i>, vol. 7, no. 3, Art. no. e240357, 2024, doi: 10.1001/jamanetworkopen.2024.0357.</span></li>
+  <li><span class="rn">[16]</span><span>World Health Organization, <i>Ethics and Governance of Artificial Intelligence for Health: WHO Guidance</i>. Geneva, Switzerland: WHO, 2021, ISBN 978-92-4-002920-0.</span></li>
+  <li><span class="rn">[17]</span><span>D. Hansen <i>et al.</i>, “The European Association of Preventive Cardiology Exercise Prescription in Everyday Practice and Rehabilitative Training (EXPERT) tool: A digital training and decision support system for optimized exercise prescription in cardiovascular disease. Concept, definitions and construction methodology,” <i>Eur. J. Prev. Cardiol.</i>, vol. 24, no. 10, pp. 1017–1031, 2017, doi: 10.1177/2047487317702042.</span></li>
+  <li><span class="rn">[18]</span><span>N. Shaheen <i>et al.</i>, <i>Food Composition Table for Bangladesh</i>. Dhaka, Bangladesh: Institute of Nutrition and Food Science, University of Dhaka, 2013, ISBN 978-984-33-7522-3.</span></li>
+  <li><span class="rn">[19]</span><span>T. Longvah, R. Ananthan, K. Bhaskarachary, and K. Venkaiah, <i>Indian Food Composition Tables 2017</i>. Hyderabad, India: National Institute of Nutrition (ICMR), 2017.</span></li>
+  <li><span class="rn">[20]</span><span>U.S. Department of Agriculture, Agricultural Research Service, “FoodData Central: SR Legacy.” [Online]. Available: https://fdc.nal.usda.gov/</span></li>
+  <li><span class="rn">[21]</span><span>USDA Agricultural Research Service, Nutrient Data Laboratory, <i>USDA Table of Nutrient Retention Factors, Release 6</i>. Beltsville, MD, USA, 2007, doi: 10.15482/USDA.ADC/1409034.</span></li>
+  <li><span class="rn">[22]</span><span>U.S. Department of Agriculture, Agricultural Research Service, Nutrient Data Laboratory, “USDA National Nutrient Database for Standard Reference, Release 28,” 2015. [Online]. Available: https://www.ars.usda.gov/ARSUserFiles/80400535/DATA/SR/sr28/dnload/sr28asc.zip</span></li>
+  <li><span class="rn">[23]</span><span>S. D. Herrmann <i>et al.</i>, “2024 Adult Compendium of Physical Activities: A third update of the energy costs of human activities,” <i>J. Sport Health Sci.</i>, vol. 13, no. 1, pp. 6–12, 2024.</span></li>
+  <li><span class="rn">[24]</span><span>American Diabetes Association, “Standards of Care in Diabetes—2024,” <i>Diabetes Care</i>, vol. 47, suppl. 1, 2024.</span></li>
+  <li><span class="rn">[25]</span><span>P. K. Whelton <i>et al.</i>, “2017 ACC/AHA guideline for the prevention, detection, evaluation, and management of high blood pressure in adults,” <i>Hypertension</i>, vol. 71, no. 6, pp. e13–e115, 2018.</span></li>
+  <li><span class="rn">[26]</span><span>World Health Organization, “Haemoglobin concentrations for the diagnosis of anaemia and assessment of severity,” WHO/NMH/NHD/MNM/11.1, Geneva, Switzerland, 2011.</span></li>
+  <li><span class="rn">[27]</span><span>WHO Expert Consultation, “Appropriate body-mass index for Asian populations and its implications for policy and intervention strategies,” <i>Lancet</i>, vol. 363, no. 9403, pp. 157–163, 2004, doi: 10.1016/S0140-6736(03)15268-3.</span></li>
+  <li><span class="rn">[28]</span><span>Kidney Disease: Improving Global Outcomes (KDIGO) CKD Work Group, “KDIGO 2024 clinical practice guideline for the evaluation and management of chronic kidney disease,” <i>Kidney Int.</i>, vol. 105, no. 4S, pp. S117–S314, 2024, doi: 10.1016/j.kint.2023.10.018.</span></li>
+  <li><span class="rn">[29]</span><span>National Cholesterol Education Program (NCEP) Expert Panel, “Third report of the National Cholesterol Education Program (NCEP) Expert Panel on Detection, Evaluation, and Treatment of High Blood Cholesterol in Adults (Adult Treatment Panel III) final report,” <i>Circulation</i>, vol. 106, no. 25, pp. 3143–3421, 2002, doi: 10.1161/circ.106.25.3143.</span></li>
+  <li><span class="rn">[30]</span><span>Institute of Medicine, <i>Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids</i>. Washington, DC, USA: National Academies Press, 2005.</span></li>
+  <li><span class="rn">[31]</span><span>International Diabetes Federation and DAR International Alliance, <i>Diabetes and Ramadan: Practical Guidelines 2021</i>. Brussels, Belgium: International Diabetes Federation, 2021. [Online]. Available: https://media.idf.org/media/uploads/2024/07/IDF_DaR_Practical_Guidelines_Ramadan.pdf</span></li>
+  <li><span class="rn">[32]</span><span>Bangladesh Bureau of Statistics, <i>Household Income and Expenditure Survey 2016–17</i>, household questionnaire, section 9A. [Online]. Available: https://catalog.ihsn.org/catalog/7399</span></li>
+  <li><span class="rn">[33]</span><span>Bangladesh Bureau of Statistics, <i>Household Income and Expenditure Survey HIES 2022: Final Report</i>. Dhaka, Bangladesh: Bangladesh Bureau of Statistics, 2023, Table 5.2, ISBN 978-984-475-203-0.</span></li>
+  <li><span class="rn">[34]</span><span>Asiatic Society of Bangladesh, “Fruit,” in <i>Banglapedia: National Encyclopedia of Bangladesh</i>. [Online]. Available: https://en.banglapedia.org/index.php/Fruit</span></li>
+  <li><span class="rn">[35]</span><span>L. A. Inker <i>et al.</i>, “New creatinine- and cystatin C-based equations to estimate GFR without race,” <i>N. Engl. J. Med.</i>, vol. 385, no. 19, pp. 1737–1749, 2021, doi: 10.1056/NEJMoa2102953.</span></li>
+  <li><span class="rn">[36]</span><span>M. D. Mifflin <i>et al.</i>, “A new predictive equation for resting energy expenditure in healthy individuals,” <i>Am. J. Clin. Nutr.</i>, vol. 51, no. 2, pp. 241–247, 1990, doi: 10.1093/ajcn/51.2.241.</span></li>
+  <li><span class="rn">[37]</span><span>A. H. Lichtenstein <i>et al.</i>, “2021 dietary guidance to improve cardiovascular health: A scientific statement from the American Heart Association,” <i>Circulation</i>, vol. 144, no. 23, pp. e472–e487, 2021, doi: 10.1161/CIR.0000000000001031.</span></li>
+  <li><span class="rn">[38]</span><span>American College of Obstetricians and Gynecologists, “Physical activity and exercise during pregnancy and the postpartum period: ACOG Committee Opinion No. 804,” <i>Obstet. Gynecol.</i>, vol. 135, no. 4, pp. e178–e188, 2020, doi: 10.1097/AOG.0000000000003772.</span></li>
+  <li><span class="rn">[39]</span><span>National Kidney Foundation, “Potassium in your CKD diet,” updated May 5, 2023. [Online]. Available: https://www.kidney.org/kidney-topics/potassium-your-ckd-diet</span></li>
+  <li><span class="rn">[40]</span><span>R. R. Bannuru <i>et al.</i>, “OARSI guidelines for the non-surgical management of knee, hip, and polyarticular osteoarthritis,” <i>Osteoarthritis Cartilage</i>, vol. 27, no. 11, pp. 1578–1589, 2019, doi: 10.1016/j.joca.2019.06.011.</span></li>
+  <li><span class="rn">[41]</span><span>S. Varma and R. Simon, “Bias in error estimation when using cross-validation for model selection,” <i>BMC Bioinformatics</i>, vol. 7, Art. no. 91, 2006, doi: 10.1186/1471-2105-7-91.</span></li>
+  <li><span class="rn">[42]</span><span>D. R. Roberts <i>et al.</i>, “Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure,” <i>Ecography</i>, vol. 40, no. 8, pp. 913–929, 2017, doi: 10.1111/ecog.02881.</span></li>
+  <li><span class="rn">[43]</span><span>P. B. Disler <i>et al.</i>, “The effect of tea on iron absorption,” <i>Gut</i>, vol. 16, no. 3, pp. 193–200, 1975, doi: 10.1136/gut.16.3.193.</span></li>
+  <li><span class="rn">[44]</span><span>D. Riebe <i>et al.</i>, “Updating ACSM’s recommendations for exercise preparticipation health screening,” <i>Med. Sci. Sports Exerc.</i>, vol. 47, no. 11, pp. 2473–2479, 2015, doi: 10.1249/MSS.0000000000000664.</span></li>
+  <li><span class="rn">[45]</span><span>S. Chen <i>et al.</i>, “The effect of using a large language model to respond to patient messages,” <i>Lancet Digit. Health</i>, vol. 6, no. 6, pp. e379–e381, 2024, doi: 10.1016/S2589-7500(24)00060-8.</span></li>
+  <li><span class="rn">[46]</span><span>GSMA, “The Mobile Gender Gap Report 2025,” 2025. [Online]. Available: https://www.gsma.com/wp-content/uploads/2025/12/The-Mobile-Gender-Gap-Report-2025.pdf</span></li>
+  <li><span class="rn">[47]</span><span>K. Kongsbak, S. H. Thilsted, and M. A. Wahed, “Effect of consumption of the nutrient-dense, freshwater small fish <i>Amblypharyngodon mola</i> on biochemical indicators of vitamin A status in Bangladeshi children: a randomised, controlled study of efficacy,” <i>Br. J. Nutr.</i>, vol. 99, no. 3, pp. 581–597, 2008, doi: 10.1017/S000711450781912X.</span></li>
 </ol>
 
-<!-- ======================= APPENDIX ======================= -->
 <h2 class="page-break">Appendix</h2>
 <h3>A. Screenshots of the prototype</h3>
-<p>All patients shown are synthetic; no real patient data was used. The screenshots were taken from the running application (engine 0.18.0) on 26 December 2026.</p>
-<div><figure>
-  <img class="shot" src="assets/fig_intake_form.png" style="width:4.0in" alt="Intake form of a visit">
-  <figcaption><b>Figure A1.</b> Part of the intake form for the synthetic patient “Rahim Uddin”. The blood pressure and lab fields show their guideline bands, glucose can be entered in mg/dL or mmol/L, and a value that was not measured is left empty.</figcaption>
-</figure></div>
-<div><figure>
-  <img class="shot" src="assets/fig_queue.png" style="width:4.4in" alt="Review queue">
-  <figcaption><b>Figure A2.</b> The physician’s review queue: plans waiting for a decision, highest risk first.</figcaption>
-</figure></div>
-<div><figure>
-  <img class="shot" src="assets/fig_review.png" style="width:5.15in" alt="Physician review page">
-  <figcaption><b>Figure A3.</b> The physician’s review page for a synthetic pregnant patient: the findings with their guideline bands, two things to “check before approving”, the safety exclusions applied, one day of the meal plan, and (bottom) the bar where the physician previews the report before approving or rejecting.</figcaption>
-</figure></div>
-<div><figure>
-  <img class="shot" src="assets/fig_report.png" style="width:5.3in" alt="Approved patient report">
-  <figcaption><b>Figure A4.</b> The approved report as the patient sees it: the approving physician and date, the physician’s note, the findings, and why this plan was chosen.</figcaption>
-</figure></div>
-<div><figure>
-  <img class="shot" src="assets/fig_exercise.png" style="width:4.8in" alt="Patient exercise page">
-  <figcaption><b>Figure A5.</b> The patient’s exercise page: weekly minutes of brisk activity, the target heart-rate range, and the chosen exercises with their condition notes and demonstration videos. (The time per day is rounded to 5 minutes: 90 minutes over 5 days is 18, shown as 20.)</figcaption>
-</figure></div>
+<p>All patients shown are synthetic. The screenshots were taken from the running application (engine 0.18.0) on 26 and 27 December 2026.</p>
 <div class="shots-row keep">
-  <figure style="width:1.95in">
-    <img class="shot" src="assets/fig_today_bn.png" style="width:1.93in" alt="Daily checklist in Bangla">
-    <figcaption><b>Figure A6.</b> The patient’s daily checklist on a phone, in Bangla.</figcaption>
+  <figure style="width:3.6in">
+    <img class="shot" src="assets/fig_review_teaspoons.png" style="width:3.6in" alt="Physician review page">
+    <figcaption><b>Figure A1.</b> The physician’s review page for a pregnant patient: findings, things to check before approving, and the safety exclusions.</figcaption>
   </figure>
-  <figure style="width:1.95in">
-    <img class="shot" src="assets/fig_exercise_bn.png" style="width:1.93in" alt="Exercise page in Bangla">
-    <figcaption><b>Figure A7.</b> The exercise page of Figure A5 on a phone, in Bangla.</figcaption>
-  </figure>
-  <figure style="width:1.95in">
-    <img class="shot" src="assets/fig_chat.png" style="width:1.93in" alt="Plan assistant">
-    <figcaption><b>Figure A8.</b> The plan assistant: beef is left out of this patient’s plan, with the reason.</figcaption>
+  <figure style="width:2.6in">
+    <img class="shot" src="assets/fig_targets.png" style="width:2.6in" alt="Daily nutrient targets on the review page">
+    <figcaption><b>Figure A2.</b> Nutrient targets on the same review page. The patient does not see this table.</figcaption>
   </figure>
 </div>
-
-<h3>B. Where the numbers in this report come from</h3>
+<div class="shots-row keep" style="margin-top:12pt">
+  <figure style="width:1.75in">
+    <img class="shot" src="assets/fig_today_bn.png" style="width:1.73in" alt="Daily checklist in Bangla">
+    <figcaption><b>Figure A3.</b> The patient’s daily checklist, in Bangla.</figcaption>
+  </figure>
+  <figure style="width:1.75in">
+    <img class="shot" src="assets/fig_exercise_bn.png" style="width:1.73in" alt="Exercise page in Bangla">
+    <figcaption><b>Figure A4.</b> The exercise page, in Bangla.</figcaption>
+  </figure>
+  <figure style="width:1.75in">
+    <img class="shot" src="assets/fig_chat.png" style="width:1.73in" alt="Plan assistant">
+    <figcaption><b>Figure A5.</b> The plan assistant explains why beef is left out.</figcaption>
+  </figure>
+</div>
+<div class="keep">
+<h3>B. Where the numbers come from</h3>
 <table class="t">
-  <thead><tr><th style="width:2.3in">Figure or result</th><th>Source in the project repository</th></tr></thead>
+  <thead><tr><th style="width:2.1in">Result</th><th>Source in the project repository</th></tr></thead>
   <tbody>
-    <tr><td>Dataset sizes and validation status</td><td><span class="mono">data/food</span>, <span class="mono">data/recipe</span>, <span class="mono">data/lifestyle</span>: <span class="mono">schema.md</span> and <span class="mono">validation_report.md</span>; corrections in <span class="mono">data/food/corrections_log.csv</span>; counts in <span class="mono">thesis/results/dataset_facts.csv</span></td></tr>
-    <tr><td>Clinical thresholds and gate rules</td><td><span class="mono">data/reference/*.yaml</span>; validation table <span class="mono">tests/test_risk_scoring.py</span></td></tr>
-    <tr><td>Model comparison (Table 7), models trained on 26 December 2026</td><td><span class="mono">thesis/results/*_recommender_comparison.csv</span> and <span class="mono">*_recommender_nested_cv.csv</span>; <span class="mono">data/models/*_metrics.json</span></td></tr>
-    <tr><td>Checks on the generated plans (Section 4.2, Table 8)</td><td><span class="mono">scripts/evaluate_plans.py</span>, run on 26 December 2026; <span class="mono">thesis/results/gate_ablation_*.csv</span> and <span class="mono">plan_audit_*.csv</span></td></tr>
-    <tr><td>Test counts (Table 6)</td><td>Run of <span class="mono">pytest</span> (609 passed) and <span class="mono">npm test</span> in <span class="mono">dashboard/</span> (47 passed) on 26 December 2026</td></tr>
-    <tr><td>Time to prepare a plan</td><td>Median of 48 timed runs on the four demonstration patients, on the development computer, 26 December 2026</td></tr>
-    <tr><td>Restored food values (Table 3, Section 5)</td><td><span class="mono">data/food/raw/fctb_printed.csv</span>, <span class="mono">data/food/corrections_log.csv</span> and <span class="mono">data/food/schema.md</span> (correction 7); <span class="mono">tests/test_food_table.py</span></td></tr>
-    <tr><td>Example output (Section 4.2), Figure 3 and Figures A1–A8</td><td>The four synthetic demonstration patients from <span class="mono">scripts/seed_db.py</span>, run through engine 0.18.0, and one more synthetic visit, with made-up lab values, entered for this report</td></tr>
+    <tr><td>Dataset sizes, corrections</td><td><span class="mono">thesis/results/dataset_facts.csv</span>, <span class="mono">data/food/corrections_log.csv</span></td></tr>
+    <tr><td>Thresholds and gate rules</td><td><span class="mono">data/reference/*.yaml</span></td></tr>
+    <tr><td>Model comparison (Table 7)</td><td><span class="mono">thesis/results/*_recommender_comparison.csv</span></td></tr>
+    <tr><td>Plan checks (Table 8)</td><td><span class="mono">thesis/results/gate_ablation_*.csv</span>, <span class="mono">plan_audit_*.csv</span></td></tr>
+    <tr><td>Tests, time per plan</td><td>Test run (27 December 2026) and 48 timed runs (26 December 2026) on the development computer</td></tr>
   </tbody>
 </table>
+</div>
 
 <script>
 /* Gantt rows: [label, estimated half-month cells, actual half-month cells];
