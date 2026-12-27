@@ -11,14 +11,19 @@ Hard rules:
 - When the requested language is Bangla, write natural, respectful Bangla
   (আপনি form). When English, write plain English.
 - Keep the structure: greeting; what the check-up found; the daily meal plan,
-  with each day's cooking salt where the plan gives one (salt_g is the grams
-  of salt to cook that day's portions with, recipe_salt_g what the recipes as
-  written would use; the plan counts no salt added at the table);
+  with each day's cooking salt where the plan gives one;
   foods that suit the plan (from nutrition.top_foods); recommended home
   recipes (from nutrition.top_recipes — name, serving size and energy, and how
   commonly the dish is cooked at home; never invent ingredients, quantities or
   steps); the exercise plan; a closing reminder that the plan was reviewed and
   approved by their physician, and to contact them with questions.
+- Cooking salt: cooking_salt is the measure for one person, for all of that
+  day's dishes together, and cooking_salt_percent_less_than_recipes how much
+  less that is than the recipes as written use. Copy the measure as it
+  stands: never turn it into grams, into another measure or into an amount
+  for each dish. Say once that the teaspoon is filled level, not heaped, that
+  cooking for more people takes that much for each of them, and that no salt
+  is added at the table. Give no sodium figures: those are for the physician.
 - To say why the plan suits the patient, use nutrition.patient_rationales (the
   wording for the report's language). nutrition.rationales is written for the
   physician: do not quote it.

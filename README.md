@@ -623,7 +623,8 @@ constraints say.
    band + emphasis from lab findings and recorded conditions), two
    gate-filtered rankings — **foods** and **home recipes**, separately — a
    week of meals with each day's cooking salt set to stay under the sodium
-   limit, and an ACSM FITT-VP exercise prescription: aerobic, strength and
+   limit (the patient reads it in teaspoons, see "Cooking salt in teaspoons"
+   below), and an ACSM FITT-VP exercise prescription: aerobic, strength and
    flexibility work, and balance training from 65 (WHO 2020), each group
    ranked after the gate and picked for variety from exercises done at home
    at the patient's fitness level (beginner exercises only when the plan
@@ -915,6 +916,42 @@ Nothing the engine chooses, ranks or excludes changed in 0.17.0.
   for every request the API has). On Vercel both share one address, so it
   worked there.
 
+### Cooking salt in teaspoons
+
+The planner sets each day's cooking salt in grams: the most the day can take
+and stay under 2,000 mg of sodium. Few homes weigh salt or count sodium, so
+what the patient reads is a teaspoon measure, in the report, on the meal
+pages, on the printed week and from the plan assistant.
+
+- **The spoon.** A level teaspoon holds 6 g of salt (USDA FoodData Central,
+  cited in `data/reference/household_measures.yaml`). The recipes count with
+  the same spoon: their "2/3 tsp salt" is 4 g.
+- **Rounded down.** The measure is the largest of ¼, ⅓, ½, ⅔ and ¾ teaspoon
+  (whole teaspoons too, though no day needs one) that holds no more salt than
+  the plan allows. 4.2 g reads as ⅔ teaspoon (4 g), because ¾ (4.5 g) would
+  take the day over the limit. Of the 12,544 days in the plan audit
+  (`thesis/results/plan_audit_days.csv`, 3.6 to 4.7 g) 9,770 read as ⅔,
+  1,424 as ½ and 1,350 as ¾ teaspoon.
+- **Whose salt.** The amount is for one person and for all of the day's dishes
+  together. The text says so, says to fill the spoon level, and says to use
+  the same amount for each person when cooking for more.
+- **Where grams stay.** The plan, the physician's figures (sodium in mg, the
+  average day's salt in grams) and, in brackets beside the measure on the meal
+  pages, the most in grams for anyone who weighs it.
+- **One rule in two places.** `src/diet/salt_spoons.py` words the report and
+  `dashboard/lib/salt-spoons.ts` the pages; both are tested against
+  `tests/fixtures/salt_spoons.json`. An LLM wording a report is given the
+  measure and no salt in grams, so it has nothing to convert.
+- **Earlier reports.** A report approved before this keeps the wording its
+  physician approved, in grams. In plans made since, "why this plan" tells a
+  patient with high blood pressure that the salt is always less than one
+  teaspoon a day, where it said 2000 mg of sodium.
+
+A household teaspoon is not a measuring spoon and can hold more or less than
+6 g, and ⅔ of one is judged by eye. The plan counts neither salt added at the
+table nor food eaten outside. Nothing the engine chooses, ranks or excludes
+changed, so this came without a new engine version.
+
 ### The plan assistant and questions to the doctor
 
 A patient can ask about their plan in a chat (`/patient/chat`; on a phone,
@@ -1011,7 +1048,9 @@ food model to being judged on the foods the app offers.
 `tests/test_food_table.py` holds the 0.18.0 food table to what FCTB 2013
 prints, to its corrections log and to listing every gap, and
 `tests/test_cors.py` lets the dashboard, and no other site, make every request
-the API has.
+the API has. `tests/test_salt_spoons.py` holds the teaspoon measure a patient
+reads to never hold more salt than the plan allows, and the report, the pages
+and the LLM's input to the same measure.
 `tests/test_bangla_text.py` holds the 0.17.0 Bangla instructions to full
 coverage and to the numbers of the English; `tests/test_auth.py` the phone
 sign-in and the password reset; `tests/test_daily_tasks.py` the doctor's view

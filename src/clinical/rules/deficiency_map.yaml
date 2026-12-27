@@ -53,19 +53,20 @@ findings:
       contraindication gate, and each day's cooking salt is set so the day
       stays under 2000 mg of sodium.
     patient_en: >
-      For high blood pressure, this plan leaves out dishes high in salt, keeps
-      each day's cooking salt low enough to stay under 2000 mg of sodium, and
+      For high blood pressure, this plan leaves out dishes high in salt, sets
+      how much salt to cook with each day (always less than one teaspoon), and
       favours vegetables, pulses and fruit, which help lower blood pressure.
     patient_bn: >
       উচ্চ রক্তচাপের জন্য এই পরিকল্পনায় বেশি লবণযুক্ত রান্না বাদ দেওয়া হয়েছে,
-      প্রতিদিনের রান্নার লবণ এমনভাবে ঠিক করা হয়েছে যাতে সোডিয়াম ২০০০ মিলিগ্রামের
-      নিচে থাকে, এবং শাকসবজি, ডাল ও ফলকে গুরুত্ব দেওয়া হয়েছে, যা রক্তচাপ কমাতে
+      প্রতিদিন কতটুকু লবণ দিয়ে রান্না করবেন তা ঠিক করে দেওয়া হয়েছে (সব সময় এক চা
+      চামচের কম), এবং শাকসবজি, ডাল ও ফলকে গুরুত্ব দেওয়া হয়েছে, যা রক্তচাপ কমাতে
       সাহায্য করে।
     citation: >
       Appel LJ et al. A clinical trial of the effects of dietary patterns on
       blood pressure (DASH). N Engl J Med 1997;336:1117-24; WHO potassium
       guideline (2012); WHO Guideline: Sodium intake for adults and children
-      (2012).
+      (2012). The patient reads the 2000 mg limit as the WHO words it, "just
+      under a teaspoon" of salt (data/reference/household_measures.yaml).
 
   diabetes:
     # prediabetes or diabetes_range bands trigger this finding

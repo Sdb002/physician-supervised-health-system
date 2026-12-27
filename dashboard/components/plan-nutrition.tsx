@@ -64,7 +64,7 @@ const L = {
       `Sodium is above the ${limit} mg daily limit (${total} mg).`,
     sodiumWithin: (limit: string) => `Sodium stays within the ${limit} mg daily limit on every day.`,
     sodiumWithinSalted: (limit: string, salt: string, recipe: string) =>
-      `Sodium stays under the ${limit} mg daily limit on every day when each day's dishes are cooked with the salt shown: ${salt} g a day on average, where their recipes list ${recipe} g.`,
+      `Sodium stays under the ${limit} mg daily limit on every day when each day's dishes are cooked with that day's salt: ${salt} g on average, where their recipes list ${recipe} g. The meal plan gives it in teaspoons, rounded down.`,
     basis:
       "Portions are cooked weights, as served; fruit is weighed as eaten. The figures are worked out from each recipe's raw ingredients, including its cooking oil and salt.",
     basisSalted:
@@ -144,7 +144,7 @@ const L = {
       `সোডিয়াম দৈনিক ${limit} মিলিগ্রাম সীমার বেশি (${total} মিলিগ্রাম)।`,
     sodiumWithin: (limit: string) => `প্রতিদিন সোডিয়াম দৈনিক ${limit} মিলিগ্রাম সীমার মধ্যে আছে।`,
     sodiumWithinSalted: (limit: string, salt: string, recipe: string) =>
-      `প্রতিদিনের রান্নায় দেখানো পরিমাণ লবণ দিলে সোডিয়াম প্রতিদিন দৈনিক ${limit} মিলিগ্রাম সীমার নিচে থাকে: গড়ে দিনে ${salt} গ্রাম, যেখানে রেসিপিতে লেখা আছে ${recipe} গ্রাম।`,
+      `প্রতিদিনের রান্নায় ওই দিনের জন্য ঠিক করা লবণ দিলে সোডিয়াম দৈনিক ${limit} মিলিগ্রাম সীমার নিচে থাকে: গড়ে দিনে ${salt} গ্রাম, যেখানে রেসিপিতে লেখা আছে ${recipe} গ্রাম। খাবারের পরিকল্পনায় এই লবণ চা চামচের হিসাবে, একটু কমিয়ে দেওয়া আছে।`,
     basis:
       "পরিমাণগুলো রান্না করা খাবারের ওজন, যেভাবে পরিবেশন করা হয়; ফলের ওজন খাওয়ার অবস্থায়। হিসাবগুলো প্রতিটি রান্নার কাঁচা উপকরণ থেকে করা, রান্নার তেল ও লবণসহ।",
     basisSalted:

@@ -8,9 +8,19 @@
 
 import Link from "next/link";
 import type { ChatCheck, ChatPlannedExercise, ChatRecipe, ChatReply, MealItem } from "@/lib/api";
-import { MEAL_ORDER, conditionName, formatDate, localName, mealName, portionText, weekdayName } from "@/lib/clinical-terms";
+import {
+  MEAL_ORDER,
+  conditionName,
+  formatDate,
+  localName,
+  mealName,
+  portionText,
+  saltCutPercent,
+  weekdayName,
+} from "@/lib/clinical-terms";
 import { STARTERS, joinList, leftOutReason, whenText } from "@/lib/chat";
 import { dietaryRestrictionLabel } from "@/lib/patient-options";
+import { TEASPOON_HOW, saltTeaspoons } from "@/lib/salt-spoons";
 import { translate } from "@/lib/ui-text";
 import type { Lang } from "@/lib/use-lang";
 import { ExerciseItemView } from "@/components/exercise-item";
@@ -27,7 +37,8 @@ const L = {
     noMealPlan: "Your plan has no meal plan to show here. Your report has the details.",
     dayKcal: (kcal: string) => `About ${kcal} kcal is planned for the day.`,
     target: (kcal: string) => `Your daily target is ${kcal} kcal.`,
-    daySalt: (g: string) => `Cooking salt for the day: ${g} g, for all the day's dishes together.`,
+    daySalt: (spoons: string) => `Cooking salt: ${spoons} per person for all the day's dishes together.`,
+    dayNoSalt: "Cook the day's dishes without salt.",
     seeWeek: "See the week's meals",
     exerciseOn: (on: string) => `Your exercise ${on}`,
     restDay: "No exercise is planned: it is a rest day.",
@@ -77,9 +88,11 @@ const L = {
     whyTopicMissing: "Your plan has no rule about that. This is why your plan is as it is:",
     whyNone: "Your report explains why your plan is as it is.",
     gate: "For your safety, foods and exercises that are not suitable for your condition were removed before this plan was made.",
-    saltOn: (on: string, g: string) => `Cooking salt ${on}: ${g} g, for all the day's dishes together.`,
-    saltLess: (recipe: string) => `That is less than the ${recipe} g the recipes list: use the smaller amount.`,
-    saltLimit: (mg: string) => `It keeps the day under ${mg} mg of sodium.`,
+    saltOn: (on: string, spoons: string) =>
+      `Cooking salt ${on}: ${spoons} per person for all the day's dishes together.`,
+    noSaltOn: (on: string) => `Cooking salt ${on}: none. Cook the day's dishes without it.`,
+    saltLess: (percent: string) => `That is ${percent}% less than the recipes list: use the smaller amount.`,
+    saltLimit: (g: string) => `It is ${g} g at most, which keeps the day under your plan's salt limit.`,
     noTable: "Add no salt at the table.",
     noSalt: "Your plan does not set a daily salt amount. Your report has the details.",
     doctorComment: (name: string) => `${name} wrote, with your plan:`,
@@ -104,7 +117,8 @@ const L = {
     noMealPlan: "আপনার পরিকল্পনায় এখানে দেখানোর মতো খাবারের তালিকা নেই। বিস্তারিত আপনার রিপোর্টে আছে।",
     dayKcal: (kcal: string) => `দিনে প্রায় ${kcal} কিলোক্যালরি পরিকল্পিত।`,
     target: (kcal: string) => `আপনার দৈনিক লক্ষ্য ${kcal} কিলোক্যালরি।`,
-    daySalt: (g: string) => `সারা দিনের রান্নার লবণ: ${g} গ্রাম, ওই দিনের সব রান্না মিলিয়ে।`,
+    daySalt: (spoons: string) => `রান্নার লবণ: একজনের জন্য ওই দিনের সব রান্না মিলিয়ে ${spoons}।`,
+    dayNoSalt: "ওই দিনের রান্নায় লবণ দেবেন না।",
     seeWeek: "সপ্তাহের খাবার দেখুন",
     exerciseOn: (on: string) => `${on} ব্যায়াম`,
     restDay: "কোনো ব্যায়াম নেই: সেদিন বিশ্রামের দিন।",
@@ -154,9 +168,11 @@ const L = {
     whyTopicMissing: "এ বিষয়ে আপনার পরিকল্পনায় আলাদা কোনো নিয়ম নেই। আপনার পরিকল্পনা কেন এমন, তা এখানে:",
     whyNone: "আপনার পরিকল্পনা কেন এমন, তা আপনার রিপোর্টে লেখা আছে।",
     gate: "আপনার নিরাপত্তার জন্য, আপনার অবস্থার সাথে মানানসই নয় এমন খাবার ও ব্যায়াম এই পরিকল্পনা তৈরির আগেই বাদ দেওয়া হয়েছে।",
-    saltOn: (on: string, g: string) => `${on} রান্নার লবণ: ${g} গ্রাম, ওই দিনের সব রান্না মিলিয়ে।`,
-    saltLess: (recipe: string) => `এটি রেসিপিতে লেখা ${recipe} গ্রামের চেয়ে কম: কম পরিমাণটিই ব্যবহার করুন।`,
-    saltLimit: (mg: string) => `এতে দিনের সোডিয়াম ${mg} মিলিগ্রামের নিচে থাকে।`,
+    saltOn: (on: string, spoons: string) =>
+      `${on} রান্নার লবণ: একজনের জন্য ওই দিনের সব রান্না মিলিয়ে ${spoons}।`,
+    noSaltOn: (on: string) => `${on} রান্নায় লবণ দেবেন না।`,
+    saltLess: (percent: string) => `এটি রেসিপিতে লেখা পরিমাণের চেয়ে ${percent}% কম: কম পরিমাণটিই ব্যবহার করুন।`,
+    saltLimit: (g: string) => `সর্বোচ্চ ${g} গ্রাম, এতে দিনের লবণ আপনার পরিকল্পনার সীমার নিচে থাকে।`,
     noTable: "পাতে আলাদা লবণ নেবেন না।",
     noSalt: "আপনার পরিকল্পনায় দিনের লবণের পরিমাণ ঠিক করা নেই। বিস্তারিত আপনার রিপোর্টে আছে।",
     doctorComment: (name: string) => `${name} পরিকল্পনার সাথে লিখেছেন:`,
@@ -241,7 +257,9 @@ function Meals({ reply, lang }: { reply: Extract<ChatReply, { kind: "meals" }>; 
         <p className="text-sm text-ink-soft">
           {t.dayKcal(num(reply.kcal, lang))}
           {reply.target_kcal ? ` ${t.target(num(reply.target_kcal, lang))}` : ""}
-          {reply.salt_g != null ? ` ${t.daySalt(num(reply.salt_g, lang))}` : ""}
+          {reply.salt_g == null
+            ? ""
+            : ` ${reply.salt_g > 0 ? t.daySalt(saltTeaspoons(reply.salt_g, lang)) : t.dayNoSalt}`}
         </p>
       )}
       <MoreLink href="/patient/foods" label={t.seeWeek} />
@@ -524,14 +542,24 @@ function Why({ reply, lang }: { reply: Extract<ChatReply, { kind: "why" }>; lang
 function Salt({ reply, lang }: { reply: Extract<ChatReply, { kind: "salt" }>; lang: Lang }) {
   const t = L[lang];
   if (reply.salt_g == null) return <p>{t.noSalt}</p>;
+  const on = dayPhrase(reply.day, reply.relative, lang);
+  if (reply.salt_g <= 0) {
+    return (
+      <div className="space-y-1">
+        <p className="font-semibold text-ink">{t.noSaltOn(on)}</p>
+        <p className="text-sm text-ink-soft">{t.noTable}</p>
+      </div>
+    );
+  }
+  const cut = saltCutPercent({ salt_g: reply.salt_g, recipe_salt_g: reply.recipe_salt_g ?? undefined });
   return (
     <div className="space-y-1">
-      <p className="font-semibold text-ink">{t.saltOn(dayPhrase(reply.day, reply.relative, lang), num(reply.salt_g, lang))}</p>
-      {reply.recipe_salt_g != null && reply.salt_g < reply.recipe_salt_g && (
-        <p className="text-sm text-ink-soft">{t.saltLess(num(reply.recipe_salt_g, lang))}</p>
-      )}
-      {reply.sodium_limit_mg != null && <p className="text-sm text-ink-soft">{t.saltLimit(num(reply.sodium_limit_mg, lang))}</p>}
-      <p className="text-sm text-ink-soft">{t.noTable}</p>
+      <p className="font-semibold text-ink">{t.saltOn(on, saltTeaspoons(reply.salt_g, lang))}</p>
+      {cut > 0 && <p className="text-sm text-ink-soft">{t.saltLess(num(cut, lang))}</p>}
+      {reply.sodium_limit_mg != null && <p className="text-sm text-ink-soft">{t.saltLimit(num(reply.salt_g, lang))}</p>}
+      <p className="text-sm text-ink-soft">
+        {TEASPOON_HOW[lang]} {t.noTable}
+      </p>
     </div>
   );
 }

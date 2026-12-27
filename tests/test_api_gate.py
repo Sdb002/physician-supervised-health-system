@@ -2,6 +2,8 @@
 report is 403 until a physician approves, 200 after, 403 forever if rejected.
 """
 
+from src.diet.salt_spoons import teaspoons
+
 PATIENT = {
     "name": "Test Patient",
     "sex": "female",
@@ -112,9 +114,10 @@ def test_foods_and_recipes_are_separate_gated_sections(client):
     assert "## Foods that suit your plan" in text
     assert "## Recommended home recipes" in text
     assert recipes[0]["name_en"] in text
-    # each day's cooking salt is part of the plan the patient reads
+    # each day's cooking salt is part of the plan the patient reads, in
+    # teaspoons (tests/test_salt_spoons.py)
     saturday = nutrition["meal_plan"]["days"][0]
-    assert f"Cooking salt for the day: {saturday['salt_g']} g in your portions" in text
+    assert f"Cooking salt for the day: {teaspoons(saturday['salt_g'])}" in text
     assert "add no salt at the table" in text
     text_bn = client.get(f"/report/{assessment['visit_id']}?lang=bn").json()["text"]
     assert "## সুপারিশকৃত ঘরোয়া রান্না" in text_bn

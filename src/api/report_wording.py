@@ -29,6 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from src.api.report_template import for_patient, template_report
 from src.db.models import utcnow
+from src.diet.salt_spoons import cut_percent, teaspoons
 from src.llm.client import (
     LLMIncompleteError,
     LLMNotConfiguredError,
@@ -66,6 +67,34 @@ def basis(source: str, lang: str, patient_name: str, result: dict, comment: str)
     return _digest(written_from)
 
 
+def _salt_in_teaspoons(result: dict, lang: str) -> dict:
+    """The plan as the LLM is given it to word: each day's cooking salt as the
+    teaspoon measure the patient is told (src/diet/salt_spoons.py), and no
+    salt in grams. The LLM copies amounts; it is never left to turn one into
+    another."""
+    grams = ("salt_g", "recipe_salt_g")
+
+    def worded(plan: dict) -> dict:
+        said = {key: value for key, value in plan.items() if key not in grams}
+        if plan.get("meals"):
+            said["meals"] = {
+                meal: [{key: value for key, value in item.items() if key not in grams} for item in items]
+                for meal, items in plan["meals"].items()}
+        if plan.get("days"):
+            # a week's own figure is its average day's, which no day is cooked with
+            said["days"] = [worded(day) for day in plan["days"]]
+        elif plan.get("salt_g") is not None:
+            said["cooking_salt"] = teaspoons(plan["salt_g"], lang)
+            if plan["salt_g"] > 0 and cut_percent(plan):
+                said["cooking_salt_percent_less_than_recipes"] = cut_percent(plan)
+        return said
+
+    nutrition = result.get("nutrition") or {}
+    if not nutrition.get("meal_plan"):
+        return result
+    return {**result, "nutrition": {**nutrition, "meal_plan": worded(nutrition["meal_plan"])}}
+
+
 def _write(source: str, lang: str, patient_name: str, result: dict, comment: str) -> dict:
     """One language's wording. `fallback` says why the standard wording
     stands where the LLM's was asked for."""
@@ -74,7 +103,8 @@ def _write(source: str, lang: str, patient_name: str, result: dict, comment: str
         from src.llm.report_writer import write_report
 
         try:
-            return {"text": write_report(patient_name, for_patient(result), lang),
+            told = _salt_in_teaspoons(for_patient(result), lang)
+            return {"text": write_report(patient_name, told, lang),
                     "source": "llm", "fallback": None,
                     "basis": basis("llm", lang, patient_name, result, comment)}
         except LLMRefusedError as exc:

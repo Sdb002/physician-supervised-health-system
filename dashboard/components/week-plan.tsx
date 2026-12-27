@@ -2,6 +2,7 @@
 
 import { KeyboardEvent, useId, useRef, useState } from "react";
 import type { Lang } from "@/lib/use-lang";
+import { TEASPOON_HOW, saltTeaspoons } from "@/lib/salt-spoons";
 import {
   MEAL_ORDER,
   PlanDayView,
@@ -20,31 +21,50 @@ const L = {
     today: "Today", days: "Days of the week", everyDay: "Every day", kcal: "kcal", kcalShort: "kcal", day: "Day",
     carbs: (grams: string) => `${grams} g carbohydrate`,
     salt: "Cooking salt",
-    saltDay: (grams: string) => `${grams} g for the day`,
-    saltLess: (grams: string, recipe: string, percent: string) =>
-      `Cook this day's dishes with ${percent}% less salt than their recipes list: ${grams} g in your portions, not ${recipe} g. Add no salt at the table.`,
-    saltAsListed: "Cook this day's dishes with the salt their recipes list. Add no salt at the table.",
-    saltShort: (grams: string) => `salt ${grams} g`,
+    saltFor: "per person for the day",
+    saltLess: (grams: string, percent: string) =>
+      `Use this much for all the day's dishes together (${grams} g at most), ${percent}% less than their recipes list.`,
+    saltAsListed: (grams: string) =>
+      `Use this much for all the day's dishes together (${grams} g at most), as their recipes list.`,
+    saltNone: "Cook this day's dishes without salt.",
+    noTableSalt: "Add no salt at the table.",
+    saltShort: "salt",
     saltFootnote:
-      "Salt is the most cooking salt your portions should carry that day, which can be less than the recipes list. Add no salt at the table.",
+      "Salt is the most cooking salt per person that day for all the dishes together, in teaspoons (tsp). It can be less than the recipes list.",
   },
   bn: {
     today: "আজ", days: "সপ্তাহের দিন", everyDay: "প্রতিদিন", kcal: "কিলোক্যালরি", kcalShort: "কিলোক্যালরি", day: "দিন",
     carbs: (grams: string) => `শর্করা ${grams} গ্রাম`,
     salt: "রান্নার লবণ",
-    saltDay: (grams: string) => `সারা দিনে ${grams} গ্রাম`,
-    saltLess: (grams: string, recipe: string, percent: string) =>
-      `এই দিনের রান্নায় রেসিপিতে লেখা পরিমাণের চেয়ে ${percent}% কম লবণ দিন: আপনার অংশে ${recipe} গ্রামের বদলে ${grams} গ্রাম। পাতে আলাদা লবণ নেবেন না।`,
-    saltAsListed: "এই দিনের রান্নায় রেসিপিতে লেখা পরিমাণ লবণ দিন। পাতে আলাদা লবণ নেবেন না।",
-    saltShort: (grams: string) => `লবণ ${grams} গ্রাম`,
+    saltFor: "একজনের জন্য সারা দিনে",
+    saltLess: (grams: string, percent: string) =>
+      `দিনের সব রান্না মিলিয়ে এই পরিমাণ লবণ দিন (সর্বোচ্চ ${grams} গ্রাম), যা রেসিপিতে লেখা পরিমাণের চেয়ে ${percent}% কম।`,
+    saltAsListed: (grams: string) =>
+      `দিনের সব রান্না মিলিয়ে এই পরিমাণ লবণ দিন (সর্বোচ্চ ${grams} গ্রাম), যা রেসিপিতে লেখা পরিমাণের সমান।`,
+    saltNone: "এই দিনের রান্নায় লবণ দেবেন না।",
+    noTableSalt: "পাতে আলাদা লবণ নেবেন না।",
+    saltShort: "লবণ",
     saltFootnote:
-      "লবণ বলতে ওই দিনের রান্নায় আপনার অংশে সর্বোচ্চ যতটুকু লবণ থাকবে, যা রেসিপিতে লেখা পরিমাণের চেয়ে কম হতে পারে। পাতে আলাদা লবণ নেবেন না।",
+      "লবণ বলতে একজনের জন্য ওই দিনের সব রান্না মিলিয়ে সর্বোচ্চ যতটুকু লবণ, চা চামচের হিসাবে। এটি রেসিপিতে লেখা পরিমাণের চেয়ে কম হতে পারে।",
   },
 } as const;
 
-/** Salt in grams to one decimal place, as the engine states it. */
+/** The plan's own figure for a day's salt, in grams to one decimal place:
+ * the most the day takes, for anyone who weighs it. */
 const saltGrams = (grams: number, lang: Lang) =>
   grams.toLocaleString(lang === "bn" ? "bn-BD" : "en", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** What to do with the day's cooking salt, beside its measure: how it
+ * compares with the recipes, and how to use it. */
+function saltText(day: PlanDayView, lang: Lang): string {
+  const t = L[lang];
+  if (!day.salt_g) return `${t.saltNone} ${t.noTableSalt}`;
+  const grams = saltGrams(day.salt_g, lang);
+  const cut = saltCutPercent(day);
+  const use =
+    cut > 0 ? t.saltLess(grams, cut.toLocaleString(lang === "bn" ? "bn-BD" : "en")) : t.saltAsListed(grams);
+  return `${use} ${TEASPOON_HOW[lang]} ${t.noTableSalt}`;
+}
 
 /** A line's energy as staff screens show it beside the portion. */
 const itemKcal = (kcal: number, lang: Lang) => (lang === "bn" ? kcal.toLocaleString("bn-BD") : String(kcal));
@@ -122,9 +142,9 @@ export function DayPicker({
 }
 
 /** One day's meals as a schedule, read top to bottom like the dosage times
- * on a prescription. The day's cooking salt closes it: the plan's sodium
- * holds only if the dishes are cooked with that much (engine 0.6.0 onwards;
- * older plans carry no salt figure and show none). */
+ * on a prescription. The day's cooking salt closes it, in teaspoons: the
+ * plan's sodium holds only if the dishes are cooked with that much (engine
+ * 0.6.0 onwards; older plans carry no salt figure and show none). */
 export function DayMeals({
   day,
   lang,
@@ -137,7 +157,6 @@ export function DayMeals({
 }) {
   const t = L[lang];
   const { meals } = day;
-  const saltCut = saltCutPercent(day);
   return (
     <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
       {MEAL_ORDER.filter((m) => meals[m]?.length).map((meal) => {
@@ -179,17 +198,11 @@ export function DayMeals({
         <div className="grid gap-x-6 gap-y-2 px-5 py-4 sm:grid-cols-[10rem_1fr]">
           <div>
             <h3 className="font-semibold text-ink">{t.salt}</h3>
-            <p className="text-sm text-ink-muted">{t.saltDay(saltGrams(day.salt_g, lang))}</p>
+            {/* larger than the figures above it: a fraction misread is a wrong amount */}
+            <p className="font-medium text-ink-strong">{saltTeaspoons(day.salt_g, lang)}</p>
+            {day.salt_g > 0 && <p className="text-sm text-ink-muted">{t.saltFor}</p>}
           </div>
-          <p className="text-sm leading-6 text-ink-soft">
-            {saltCut > 0
-              ? t.saltLess(
-                  saltGrams(day.salt_g, lang),
-                  saltGrams(day.recipe_salt_g ?? day.salt_g, lang),
-                  saltCut.toLocaleString(lang === "bn" ? "bn-BD" : "en")
-                )
-              : t.saltAsListed}
-          </p>
+          <p className="text-sm leading-6 text-ink-soft">{saltText(day, lang)}</p>
         </div>
       )}
     </div>
@@ -254,8 +267,9 @@ function WeekTable({
                   {lang === "bn" ? dayKcal.toLocaleString("bn-BD") : dayKcal} {t.kcal}
                 </span>
                 {d.salt_g != null && (
-                  <span className="block whitespace-nowrap font-normal text-ink-muted">
-                    {t.saltShort(saltGrams(d.salt_g, lang))}
+                  <span className="block font-normal text-ink-muted">
+                    {t.saltShort}{" "}
+                    <span className="whitespace-nowrap">{saltTeaspoons(d.salt_g, lang, true)}</span>
                   </span>
                 )}
               </th>
@@ -328,7 +342,9 @@ export function WeekPlan({
       </div>
       <WeekTable days={days} lang={lang} showItemKcal={showItemKcal} />
       {days.some((d) => d.salt_g != null) && (
-        <p className="hidden text-sm text-ink-muted print:block">{t.saltFootnote}</p>
+        <p className="hidden text-sm text-ink-muted print:block">
+          {t.saltFootnote} {TEASPOON_HOW[lang]} {t.noTableSalt}
+        </p>
       )}
     </div>
   );

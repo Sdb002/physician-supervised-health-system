@@ -1,0 +1,20 @@
+# Kitchen measures a patient is told an amount in. Consumed by
+# src/diet/salt_spoons.py; the dashboard holds the same figure
+# (dashboard/lib/salt-spoons.ts, kept in step by its test).
+# Real, cited figures; do not edit without a citation.
+#
+# Salt: U.S. Department of Agriculture, Agricultural Research Service.
+# FoodData Central, SR Legacy (April 2019), "Salt, table", FDC ID 173468
+# (NDB 2047): 1 tsp = 6 g, 1 tbsp = 18 g, 1 cup = 292 g. Read from the
+# FoodData Central API on 27 December 2026. That is a measuring spoon (5 ml)
+# filled level; a heaped one holds more, and a household teaspoon can be
+# larger or smaller. The recipe dataset counts with the same spoon
+# (data/recipe/recipe_ingredients.csv: "1 tsp salt" is 6 g, "2/3 tsp" 4 g).
+#
+# The WHO puts its limit the same way: "less than 2000 mg/day of sodium
+# (equivalent to less than 5 g/day salt), or just under a teaspoon" (WHO,
+# Sodium reduction, fact sheet, 11 May 2026,
+# https://www.who.int/news-room/fact-sheets/detail/sodium-reduction).
+
+salt:
+  grams_per_teaspoon: 6

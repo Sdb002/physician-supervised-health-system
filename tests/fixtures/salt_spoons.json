@@ -1,0 +1,24 @@
+{
+  "about": "Grams of cooking salt and the teaspoon measure a patient reads for them. Checked against src/diet/salt_spoons.py (tests/test_salt_spoons.py) and dashboard/lib/salt-spoons.ts (its test), so the report and the pages say the same amount.",
+  "cases": [
+    { "grams": 0, "en": "none", "bn": "একটুও নয়" },
+    { "grams": 0.1, "en": "less than ¼ teaspoon", "bn": "¼ চা চামচের কম" },
+    { "grams": 1.4, "en": "less than ¼ teaspoon", "bn": "¼ চা চামচের কম" },
+    { "grams": 1.5, "en": "¼ teaspoon", "bn": "¼ চা চামচ" },
+    { "grams": 1.9, "en": "¼ teaspoon", "bn": "¼ চা চামচ" },
+    { "grams": 2, "en": "⅓ teaspoon", "bn": "⅓ চা চামচ" },
+    { "grams": 2.9, "en": "⅓ teaspoon", "bn": "⅓ চা চামচ" },
+    { "grams": 3, "en": "½ teaspoon", "bn": "½ চা চামচ" },
+    { "grams": 3.9, "en": "½ teaspoon", "bn": "½ চা চামচ" },
+    { "grams": 4, "en": "⅔ teaspoon", "bn": "⅔ চা চামচ" },
+    { "grams": 4.2, "en": "⅔ teaspoon", "bn": "⅔ চা চামচ" },
+    { "grams": 4.4, "en": "⅔ teaspoon", "bn": "⅔ চা চামচ" },
+    { "grams": 4.5, "en": "¾ teaspoon", "bn": "¾ চা চামচ" },
+    { "grams": 5.9, "en": "¾ teaspoon", "bn": "¾ চা চামচ" },
+    { "grams": 6, "en": "1 teaspoon", "bn": "১ চা চামচ" },
+    { "grams": 7.4, "en": "1 teaspoon", "bn": "১ চা চামচ" },
+    { "grams": 7.5, "en": "1¼ teaspoons", "bn": "১¼ চা চামচ" },
+    { "grams": 10, "en": "1⅔ teaspoons", "bn": "১⅔ চা চামচ" },
+    { "grams": 12, "en": "2 teaspoons", "bn": "২ চা চামচ" }
+  ]
+}

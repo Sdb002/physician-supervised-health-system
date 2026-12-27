@@ -8,6 +8,7 @@ data. Either wording is written before approval and read by the physician
 """
 
 from src.clinical.contraindication import injury_label
+from src.diet.salt_spoons import cut_percent, grams_per_teaspoon, teaspoons
 
 # The engine's notes to the reviewing physician: the cautions, the pre-exercise
 # screening and the Ramadan risk score (engine 0.15.0).
@@ -34,9 +35,10 @@ _LABELS = {
         "diet_week": "Your food plan for the week (target: {kcal} kcal a day)",
         "diet_total": "Planned total: about {kcal} kcal/day",
         "diet_week_total": "Planned: about {kcal} kcal a day on average",
-        "salt": "Cooking salt for the day: {g} g in your portions",
-        "salt_less": "Cooking salt for the day: {g} g in your portions, less than the {recipe} g the recipes list",
+        "salt": "Cooking salt for the day: {spoons}",
+        "salt_less": "Cooking salt for the day: {spoons}, {percent}% less than the recipes list",
         "salt_note": "Cook each day's dishes with no more salt than the amount shown for that day, and add no salt at the table.",
+        "salt_measure": "The amount of salt is for one person, for all of that day's dishes together. Fill the teaspoon level, not heaped: a level teaspoon holds {g} g of salt. When you cook for more people, use that much for each of them.",
         "foods": "Foods that suit your plan",
         "recipes": "Recommended home recipes",
         "recipe_line": "{name} ({category}) — 1 serving ≈ {grams} g, {kcal} kcal; {tier}",
@@ -66,9 +68,10 @@ _LABELS = {
         "diet_week": "আপনার সপ্তাহের খাবারের পরিকল্পনা (লক্ষ্য: দিনে {kcal} কিলোক্যালরি)",
         "diet_total": "পরিকল্পিত মোট: প্রায় {kcal} কিলোক্যালরি/দিন",
         "diet_week_total": "পরিকল্পিত: গড়ে দিনে প্রায় {kcal} কিলোক্যালরি",
-        "salt": "সারা দিনের রান্নার লবণ: আপনার অংশে {g} গ্রাম",
-        "salt_less": "সারা দিনের রান্নার লবণ: আপনার অংশে {g} গ্রাম, রেসিপিতে লেখা {recipe} গ্রামের চেয়ে কম",
+        "salt": "সারা দিনের রান্নার লবণ: {spoons}",
+        "salt_less": "সারা দিনের রান্নার লবণ: {spoons}, রেসিপিতে লেখা পরিমাণের চেয়ে {percent}% কম",
         "salt_note": "প্রতিদিনের রান্নায় ওই দিনের জন্য দেখানো পরিমাণের বেশি লবণ দেবেন না, আর পাতে আলাদা লবণ নেবেন না।",
+        "salt_measure": "লবণের এই পরিমাণ একজনের জন্য, ওই দিনের সব রান্না মিলিয়ে। চা চামচ সমান করে ভরুন, উঁচু করে নয়: সমান করে ভরা এক চা চামচে {g} গ্রাম লবণ থাকে। কয়েকজনের জন্য একসাথে রাঁধলে জনপ্রতি এই পরিমাণ লবণ দিন।",
         "foods": "আপনার পরিকল্পনার উপযোগী খাবার",
         "recipes": "সুপারিশকৃত ঘরোয়া রান্না",
         "recipe_line": "{name} ({category}) — ১ পরিবেশন ≈ {grams} গ্রাম, {kcal} কিলোক্যালরি; {tier}",
@@ -339,11 +342,13 @@ def template_report(patient_name: str, result: dict, lang: str = "en",
 
     def salt_line(day: dict, indent: str) -> None:
         # engine 0.6.0 onwards: the cooking salt that keeps the day under the
-        # sodium limit, which can be less than the recipes as written use
+        # sodium limit, which can be less than the recipes as written use. The
+        # plan has it in grams; the patient reads a teaspoon measure
         if day.get("salt_g") is None:
             return
-        key = "salt_less" if day["salt_g"] < day.get("recipe_salt_g", 0) else "salt"
-        lines.append(f"{indent}- " + t[key].format(g=day["salt_g"], recipe=day.get("recipe_salt_g")))
+        percent = cut_percent(day) if day["salt_g"] > 0 else 0
+        lines.append(f"{indent}- " + t["salt_less" if percent else "salt"].format(
+            spoons=teaspoons(day["salt_g"], lang), percent=percent))
 
     totals = meal_plan.get("totals") or {}
     if meal_plan.get("days"):
@@ -364,6 +369,7 @@ def template_report(patient_name: str, result: dict, lang: str = "en",
             lines.append("- " + t["diet_total"].format(kcal=round(totals["kcal"])))
     if meal_plan.get("salt_g") is not None:
         lines.append("- " + t["salt_note"])
+        lines.append("- " + t["salt_measure"].format(g=grams_per_teaspoon()))
     lines.append("")
 
     nutrition = result.get("nutrition", {})
